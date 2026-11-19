@@ -1,0 +1,31 @@
+# Fearless Draft Planner: agent guidelines
+
+## What this is
+Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a best-of-1/3/5 series under Fearless Draft rules. No backend.
+
+## Domain rules (do not guess)
+- After each game, every champion PICKED by either team is locked for all later games in that series, for both teams.
+- Bans are per-game and never create locks.
+- Each game has 5 picks per side. No champion is picked twice in one game.
+- A series ends when a team reaches the wins needed (Bo1: 1, Bo3: 2, Bo5: 3).
+
+## Data licence
+- A licensed dataset lives in a sibling folder outside this project. Read it (read-only) only when a task explicitly asks.
+- Never copy any of its files or contents into this project, in any form (samples, extracts, caches). Tests and fixtures use invented data only.
+
+## How to work
+- Only edit files inside this project folder.
+- For non-trivial tasks, show a short plan and wait for approval.
+- Ask before adding any dependency. No backend, state library, UI kit or router without asking.
+
+## Code
+- src/engine holds the rules as pure functions with immutable state. It imports nothing from src/data or src/ui and uses no React or browser APIs. src/data loads and parses files. src/ui is React.
+- Expected failures (such as an illegal pick) return a typed result. Exceptions are for programmer errors only.
+- Do the simplest thing that works and build only what the current task needs. Extract shared code only on the third repetition, and only when the copies encode the same rule.
+- Named exports only, except where Vite's template requires a default. Tests sit beside the code as name.test.ts.
+- Before every commit: run npm run format, then make sure npm run build, npm run lint and npm test pass.
+
+## Git
+- Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
+- Imperative messages, such as "Add Fearless lockout calculation".
+- Never push or rewrite history. I review and push manually.
