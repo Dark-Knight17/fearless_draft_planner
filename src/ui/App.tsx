@@ -13,8 +13,8 @@ export function App() {
       : []
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6">
         <header className="text-center">
           <h1 className="text-3xl font-semibold tracking-tight">
             Fearless Draft Planner
@@ -72,6 +72,16 @@ export function App() {
           )}
         </section>
       </main>
+
+      <footer className="border-t border-slate-900 px-4 py-6 text-center text-xs text-slate-500 sm:px-6">
+        <p className="mx-auto max-w-3xl">
+          Fearless Draft Planner isn't endorsed by Riot Games and doesn't
+          reflect the views or opinions of Riot Games or anyone officially
+          involved in producing or managing Riot Games properties. Riot Games,
+          and all associated properties are trademarks or registered trademarks
+          of Riot Games, Inc.
+        </p>
+      </footer>
     </div>
   )
 }
