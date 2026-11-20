@@ -1,23 +1,13 @@
 import { useState } from 'react'
-import { createSeries, getLockedChampions } from '../engine/rules'
+import { createSeries } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
-import { ChampionGrid } from './ChampionGrid'
+import { DraftBoard } from './DraftBoard'
 import { SeriesSetup } from './SeriesSetup'
-import { filterChampions } from './championSearch'
-import { createInitialDraftState } from './draftSlots'
 import { useChampionCatalog } from './useChampionCatalog'
-
-const EMPTY_DRAFT_STATE = createInitialDraftState()
 
 export function App() {
   const catalogState = useChampionCatalog()
   const [series, setSeries] = useState<Series | null>(null)
-  const [query, setQuery] = useState('')
-
-  const filteredChampions =
-    catalogState.status === 'ready'
-      ? filterChampions(catalogState.champions, query)
-      : []
 
   function handleStartSeries(
     bestOf: BestOf,
@@ -25,12 +15,10 @@ export function App() {
     team2Name: string,
   ) {
     setSeries(createSeries(bestOf, team1Name, team2Name))
-    setQuery('')
   }
 
   function handleStartOver() {
     setSeries(null)
-    setQuery('')
   }
 
   return (
@@ -112,41 +100,10 @@ export function App() {
               )}
 
               {catalogState.status === 'ready' && (
-                <>
-                  <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Search champions…"
-                      aria-label="Search champions"
-                      className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:max-w-xs"
-                    />
-                    <p className="text-sm text-slate-400">
-                      {filteredChampions.length}{' '}
-                      {filteredChampions.length === 1 ? 'champion' : 'champions'}
-                    </p>
-                  </div>
-
-                  {filteredChampions.length === 0 ? (
-                    <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300">
-                      No champions match &ldquo;{query.trim()}&rdquo;. Try a
-                      different name.
-                    </p>
-                  ) : (
-                    <ChampionGrid
-                      champions={filteredChampions}
-                      draftUsage={EMPTY_DRAFT_STATE}
-                      lockedIds={getLockedChampions(series)}
-                      selectedTeam={null}
-                      teamNames={{
-                        team1: series.team1Name,
-                        team2: series.team2Name,
-                      }}
-                      onChampionClick={() => {}}
-                    />
-                  )}
-                </>
+                <DraftBoard
+                  series={series}
+                  champions={catalogState.champions}
+                />
               )}
             </section>
           </>
