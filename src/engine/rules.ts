@@ -24,3 +24,35 @@ export function isSeriesOver(series: Series): boolean {
 
   return wins.team1 >= winsNeeded || wins.team2 >= winsNeeded
 }
+
+export function getLockedChampions(
+  series: Series,
+  beforeGameNumber: number = series.games.length + 1,
+): Set<string> {
+  const locked = new Set<string>()
+
+  for (const game of series.games) {
+    if (game.gameNumber >= beforeGameNumber) continue
+
+    for (const team of ['team1', 'team2'] as const) {
+      for (const championId of game.picks[team]) {
+        locked.add(championId)
+      }
+    }
+  }
+
+  return locked
+}
+
+export function getAvailableChampions(
+  series: Series,
+  allChampionIds: string[],
+): string[] {
+  const locked = getLockedChampions(series)
+
+  return allChampionIds.filter((championId) => !locked.has(championId))
+}
+
+export function undoLastGame(series: Series): Series {
+  return { ...series, games: series.games.slice(0, -1) }
+}
