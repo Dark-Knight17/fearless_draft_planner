@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { createSeries } from '../engine/rules'
+import { createSeries, getLockedChampions } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { ChampionGrid } from './ChampionGrid'
 import { SeriesSetup } from './SeriesSetup'
 import { filterChampions } from './championSearch'
+import { createInitialDraftState } from './draftSlots'
 import { useChampionCatalog } from './useChampionCatalog'
+
+const EMPTY_DRAFT_STATE = createInitialDraftState()
 
 export function App() {
   const catalogState = useChampionCatalog()
@@ -131,7 +134,17 @@ export function App() {
                       different name.
                     </p>
                   ) : (
-                    <ChampionGrid champions={filteredChampions} />
+                    <ChampionGrid
+                      champions={filteredChampions}
+                      draftUsage={EMPTY_DRAFT_STATE}
+                      lockedIds={getLockedChampions(series)}
+                      selectedTeam={null}
+                      teamNames={{
+                        team1: series.team1Name,
+                        team2: series.team2Name,
+                      }}
+                      onChampionClick={() => {}}
+                    />
                   )}
                 </>
               )}
