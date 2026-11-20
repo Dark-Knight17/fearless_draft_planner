@@ -1,4 +1,4 @@
-import type { BestOf, Series, Team } from './types'
+import type { BestOf, Game, Result, Series, Team } from './types'
 
 export function createSeries(
   bestOf: BestOf,
@@ -55,4 +55,78 @@ export function getAvailableChampions(
 
 export function undoLastGame(series: Series): Series {
   return { ...series, games: series.games.slice(0, -1) }
+}
+
+export function recordGame(series: Series, game: Game): Result<Series> {
+  if (isSeriesOver(series)) {
+    return { ok: false, error: { code: 'SeriesOver' } }
+  }
+
+  if (game.gameNumber !== series.games.length + 1) {
+    return { ok: false, error: { code: 'WrongGameNumber' } }
+  }
+
+  for (const team of ['team1', 'team2'] as const) {
+    if (game.picks[team].length !== 5) {
+      return { ok: false, error: { code: 'WrongPickCount', team } }
+    }
+  }
+
+  for (const team of ['team1', 'team2'] as const) {
+    if ((game.bans?.[team]?.length ?? 0) > 5) {
+      return { ok: false, error: { code: 'WrongBanCount', team } }
+    }
+  }
+
+  const championIds = [
+    ...game.picks.team1,
+    ...game.picks.team2,
+    ...(game.bans?.team1 ?? []),
+    ...(game.bans?.team2 ?? []),
+  ]
+  const seen = new Set<string>()
+
+  for (const championId of championIds) {
+    if (seen.has(championId)) {
+      return {
+        ok: false,
+        error: { code: 'DuplicateInGame', championId },
+      }
+    }
+
+    seen.add(championId)
+  }
+
+  const locked = getLockedChampions(series)
+
+  for (const championId of championIds) {
+    if (locked.has(championId)) {
+      return { ok: false, error: { code: 'ChampionLocked', championId } }
+    }
+  }
+
+  const copiedGame: Game = {
+    ...game,
+    picks: {
+      team1: [...game.picks.team1],
+      team2: [...game.picks.team2],
+    },
+    ...(game.bans === undefined
+      ? {}
+      : {
+          bans: {
+            ...(game.bans.team1 === undefined
+              ? {}
+              : { team1: [...game.bans.team1] }),
+            ...(game.bans.team2 === undefined
+              ? {}
+              : { team2: [...game.bans.team2] }),
+          },
+        }),
+  }
+
+  return {
+    ok: true,
+    value: { ...series, games: [...series.games, copiedGame] },
+  }
 }

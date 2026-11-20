@@ -6,6 +6,7 @@ import {
   getLockedChampions,
   getWins,
   isSeriesOver,
+  recordGame,
   undoLastGame,
 } from './rules'
 
@@ -149,5 +150,158 @@ describe('undoLastGame', () => {
     const series = makeSeries(1)
 
     expect(undoLastGame(series).games).toEqual([])
+  })
+})
+
+describe('recordGame', () => {
+  it('records a copied game without mutating the source series', () => {
+    const series = makeSeries(3)
+    const game = makeGame(1, 'team1')
+    const bans = { team1: ['champ-99'] }
+    game.bans = bans
+
+    const result = recordGame(series, game)
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('Expected the game to be recorded')
+
+    game.picks.team1[0] = 'changed-pick'
+    bans.team1[0] = 'changed-ban'
+
+    expect(series.games).toEqual([])
+    expect(result.value.games[0].picks.team1[0]).toBe('champ-01')
+    expect(result.value.games[0].bans?.team1).toEqual(['champ-99'])
+  })
+
+  it('rejects a game number that is not the next in sequence', () => {
+    const result = recordGame(makeSeries(3), makeGame(2, 'team1'))
+
+    expect(result).toEqual({ ok: false, error: { code: 'WrongGameNumber' } })
+  })
+
+  it('reports the team with too few picks', () => {
+    const game = makeGame(1, 'team1')
+    game.picks.team1.pop()
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'WrongPickCount', team: 'team1' },
+    })
+  })
+
+  it('reports the team with too many picks', () => {
+    const game = makeGame(1, 'team1')
+    game.picks.team2.push('champ-99')
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'WrongPickCount', team: 'team2' },
+    })
+  })
+
+  it('reports the team with too many bans', () => {
+    const game = makeGame(1, 'team1')
+    game.bans = { team1: Array.from({ length: 6 }, (_, index) => `ban-${index}`) }
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'WrongBanCount', team: 'team1' },
+    })
+  })
+
+  it('reports too many bans for team2', () => {
+    const game = makeGame(1, 'team1')
+    game.bans = { team2: Array.from({ length: 6 }, (_, index) => `ban-${index}`) }
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'WrongBanCount', team: 'team2' },
+    })
+  })
+
+  it('rejects a champion picked more than once in a game', () => {
+    const game = makeGame(1, 'team1')
+    game.picks.team2[0] = game.picks.team1[0]
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'DuplicateInGame', championId: 'champ-01' },
+    })
+  })
+
+  it('rejects a champion appearing in both a pick and a ban', () => {
+    const game = makeGame(1, 'team1')
+    game.bans = { team2: ['champ-01'] }
+
+    expect(recordGame(makeSeries(3), game)).toEqual({
+      ok: false,
+      error: { code: 'DuplicateInGame', championId: 'champ-01' },
+    })
+  })
+
+  it('rejects picks locked by an earlier game', () => {
+    const first = recordGame(makeSeries(3), makeGame(1, 'team1'))
+    if (!first.ok) throw new Error('Expected the first game to be recorded')
+    const nextGame = makeGame(2, 'team2')
+    nextGame.picks.team2[0] = 'champ-01'
+
+    expect(recordGame(first.value, nextGame)).toEqual({
+      ok: false,
+      error: { code: 'ChampionLocked', championId: 'champ-01' },
+    })
+  })
+
+  it('rejects bans of champions locked by an earlier game', () => {
+    const first = recordGame(makeSeries(3), makeGame(1, 'team1'))
+    if (!first.ok) throw new Error('Expected the first game to be recorded')
+    const nextGame = makeGame(2, 'team2')
+    nextGame.bans = { team1: ['champ-01'] }
+
+    expect(recordGame(first.value, nextGame)).toEqual({
+      ok: false,
+      error: { code: 'ChampionLocked', championId: 'champ-01' },
+    })
+  })
+
+  it('allows a champion banned in one game to be picked in the next', () => {
+    const firstGame = makeGame(1, 'team1')
+    firstGame.bans = { team1: ['champ-99'] }
+    const first = recordGame(makeSeries(3), firstGame)
+    if (!first.ok) throw new Error('Expected the first game to be recorded')
+    const nextGame = makeGame(2, 'team2')
+    nextGame.picks.team1[0] = 'champ-99'
+
+    const result = recordGame(first.value, nextGame)
+
+    expect(result.ok).toBe(true)
+  })
+
+  it('accumulates locks while recording all five games of a series', () => {
+    let series = makeSeries(5)
+    const winners: Game['winner'][] = [
+      'team1',
+      'team2',
+      'team1',
+      'team2',
+      'team1',
+    ]
+
+    for (const [index, winner] of winners.entries()) {
+      const result = recordGame(series, makeGame(index + 1, winner))
+      if (!result.ok) throw new Error('Expected each game to be recorded')
+      series = result.value
+    }
+
+    expect(getLockedChampions(series).size).toBe(50)
+  })
+
+  it('rejects recording a game after a best-of-one is over', () => {
+    const first = recordGame(makeSeries(1), makeGame(1, 'team1'))
+    if (!first.ok) throw new Error('Expected the first game to be recorded')
+
+    expect(recordGame(first.value, makeGame(2, 'team2'))).toEqual({
+      ok: false,
+      error: { code: 'SeriesOver' },
+    })
   })
 })
