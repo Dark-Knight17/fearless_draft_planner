@@ -1,12 +1,77 @@
+import { useState } from 'react'
+import { ChampionGrid } from './ChampionGrid'
+import { filterChampions } from './championSearch'
+import { useChampionCatalog } from './useChampionCatalog'
+
 export function App() {
+  const catalogState = useChampionCatalog()
+  const [query, setQuery] = useState('')
+
+  const filteredChampions =
+    catalogState.status === 'ready'
+      ? filterChampions(catalogState.champions, query)
+      : []
+
   return (
-    <main className="min-h-screen bg-slate-950 px-6 py-16 text-center text-slate-100">
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Fearless Draft Planner
-      </h1>
-      <p className="mt-2 text-slate-300">
-        Plan a League of Legends best-of series with Fearless Draft rules.
-      </p>
-    </main>
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <main className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        <header className="text-center">
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Fearless Draft Planner
+          </h1>
+          <p className="mt-2 text-slate-300">
+            Plan a League of Legends best-of series with Fearless Draft rules.
+          </p>
+        </header>
+
+        <section aria-label="Champion catalog" className="mt-8">
+          {catalogState.status === 'loading' && (
+            <p
+              role="status"
+              className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+            >
+              Loading champion catalog…
+            </p>
+          )}
+
+          {catalogState.status === 'error' && (
+            <div
+              role="alert"
+              className="rounded-lg border border-rose-800/80 bg-rose-950/40 px-4 py-6 text-center text-rose-200"
+            >
+              {catalogState.message}
+            </div>
+          )}
+
+          {catalogState.status === 'ready' && (
+            <>
+              <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search champions…"
+                  aria-label="Search champions"
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-sky-400 focus:outline-none sm:max-w-xs"
+                />
+                <p className="text-sm text-slate-400">
+                  {filteredChampions.length}{' '}
+                  {filteredChampions.length === 1 ? 'champion' : 'champions'}
+                </p>
+              </div>
+
+              {filteredChampions.length === 0 ? (
+                <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300">
+                  No champions match &ldquo;{query.trim()}&rdquo;. Try a
+                  different name.
+                </p>
+              ) : (
+                <ChampionGrid champions={filteredChampions} />
+              )}
+            </>
+          )}
+        </section>
+      </main>
+    </div>
   )
 }
