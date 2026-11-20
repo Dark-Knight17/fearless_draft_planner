@@ -25,6 +25,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - Do the simplest thing that works and build only what the current task needs. Extract shared code only on the third repetition, and only when the copies encode the same rule.
 - Named exports only, except where Vite's template requires a default. Tests sit beside the code as name.test.ts.
 - Before every commit: make sure npm run build and npm run lint pass, and npm test once tests exist.
+- Styling uses Tailwind CSS utility classes. No component libraries or CSS-in-JS.
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
