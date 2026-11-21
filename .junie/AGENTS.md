@@ -26,6 +26,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - Named exports only, except where Vite's template requires a default. Tests sit beside the code as name.test.ts.
 - Before every commit: make sure npm run build and npm run lint pass, and npm test once tests exist.
 - Styling uses Tailwind CSS utility classes. No component libraries or CSS-in-JS.
+- UI wording: Pick, Ban, Locked and Pool. Roles are Top, Jungle, Mid, Bot and Support. Priority levels are High Prio, Semi Prio and Fearless Prio; never call them "tiers".
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
