@@ -4,12 +4,14 @@ export interface SeriesStatusSectionProps {
   series: Series
   wins: Record<Team, number>
   isOver: boolean
+  statusAnnouncement?: string | null
 }
 
 export function SeriesStatusSection({
   series,
   wins,
   isOver,
+  statusAnnouncement = null,
 }: SeriesStatusSectionProps) {
   if (series.games.length === 0 && !isOver) {
     return null
@@ -91,7 +93,8 @@ export function SeriesStatusSection({
             </span>
           </h2>
           <p className="mt-2 text-sm text-slate-300">
-            All games for this Bo{series.bestOf} series are complete.
+            {statusAnnouncement ??
+              `All games for this Bo${series.bestOf} series are complete.`}
           </p>
         </div>
       )}

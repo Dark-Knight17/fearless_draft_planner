@@ -9,6 +9,9 @@ import { useChampionCatalog } from './useChampionCatalog'
 export function App() {
   const catalogState = useChampionCatalog()
   const [series, setSeries] = useState<Series | null>(null)
+  const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(
+    null,
+  )
 
   function handleStartSeries(
     bestOf: BestOf,
@@ -16,10 +19,17 @@ export function App() {
     team2Name: string,
   ) {
     setSeries(createSeries(bestOf, team1Name, team2Name))
+    setStatusAnnouncement(null)
   }
 
   function handleStartOver() {
     setSeries(null)
+    setStatusAnnouncement(null)
+  }
+
+  function handleRecordGame(nextSeries: Series, announcement: string) {
+    setSeries(nextSeries)
+    setStatusAnnouncement(announcement)
   }
 
   const wins = series === null ? null : getWins(series)
@@ -89,6 +99,7 @@ export function App() {
               series={series}
               wins={wins}
               isOver={seriesOver}
+              statusAnnouncement={statusAnnouncement}
             />
 
             {!seriesOver && (
@@ -113,8 +124,11 @@ export function App() {
 
                 {catalogState.status === 'ready' && (
                   <DraftBoard
+                    key={series.games.length}
                     series={series}
                     champions={catalogState.champions}
+                    initialStatusMessage={statusAnnouncement}
+                    onRecordGame={handleRecordGame}
                   />
                 )}
               </section>

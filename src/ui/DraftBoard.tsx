@@ -1,29 +1,46 @@
 import { useMemo, useReducer, useState } from 'react'
 import type { Champion } from '../data/championParser'
-import { getLockedChampions } from '../engine/rules'
+import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionGrid } from './ChampionGrid'
+import { RecordGameBar } from './RecordGameBar'
 import { TeamDraftCard } from './TeamDraftCard'
 import { filterChampions } from './championSearch'
 import type { ChampionStatus } from './championStatus'
+import { draftToGame } from './draftConversion'
 import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
 import type { DraftSlot } from './draftSlots'
+import { formatEngineError, formatRecordedGameStatus } from './recordFeedback'
 
 export interface DraftBoardProps {
   series: Series
   champions: readonly Champion[]
+  initialStatusMessage?: string | null
+  onRecordGame: (nextSeries: Series, announcement: string) => void
 }
 
-export function DraftBoard({ series, champions }: DraftBoardProps) {
+export function DraftBoard({
+  series,
+  champions,
+  initialStatusMessage = null,
+  onRecordGame,
+}: DraftBoardProps) {
   const [draftState, dispatch] = useReducer(
     draftSlotsReducer,
     undefined,
     createInitialDraftState,
   )
   const [query, setQuery] = useState('')
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null)
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(
+    initialStatusMessage,
+  )
+  const [selectedWinner, setSelectedWinner] = useState<Team | null>(null)
 
+  const currentGameNumber = series.games.length + 1
   const lockedIds = getLockedChampions(series)
+  const allPicksFilled =
+    draftState.picks.team1.every((championId) => championId !== null) &&
+    draftState.picks.team2.every((championId) => championId !== null)
 
   const teamNames: Record<Team, string> = {
     team1: series.team1Name,
@@ -83,6 +100,34 @@ export function DraftBoard({ series, champions }: DraftBoardProps) {
     dispatch({ type: 'assignChampion', championId: champion.id })
   }
 
+  function handleRecordGame() {
+    if (selectedWinner === null) {
+      return
+    }
+
+    const game = draftToGame(draftState, currentGameNumber, selectedWinner)
+    if (game === null) {
+      return
+    }
+
+    const result = recordGame(series, game)
+    if (!result.ok) {
+      setFeedbackMessage(
+        formatEngineError(result.error, {
+          teamNames,
+          resolveChampionName: (championId) =>
+            championsById.get(championId)?.name,
+        }),
+      )
+      return
+    }
+
+    onRecordGame(
+      result.value,
+      formatRecordedGameStatus(result.value, currentGameNumber),
+    )
+  }
+
   const activeSlotPrompt =
     draftState.selectedSlot === null
       ? 'Select a slot to begin'
@@ -129,6 +174,15 @@ export function DraftBoard({ series, champions }: DraftBoardProps) {
           onClearSlot={handleClearSlot}
         />
       </div>
+
+      <RecordGameBar
+        gameNumber={currentGameNumber}
+        teamNames={teamNames}
+        allPicksFilled={allPicksFilled}
+        selectedWinner={selectedWinner}
+        onSelectWinner={setSelectedWinner}
+        onRecord={handleRecordGame}
+      />
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
         <p
