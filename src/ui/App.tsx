@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { createSeries } from '../engine/rules'
+import { createSeries, getWins, isSeriesOver } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
 import { SeriesSetup } from './SeriesSetup'
+import { SeriesStatusSection } from './SeriesStatusSection'
 import { useChampionCatalog } from './useChampionCatalog'
 
 export function App() {
@@ -21,10 +22,13 @@ export function App() {
     setSeries(null)
   }
 
+  const wins = series === null ? null : getWins(series)
+  const seriesOver = series === null ? false : isSeriesOver(series)
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        {series === null ? (
+        {series === null || wins === null ? (
           <>
             <header className="pt-2 text-center">
               <h1 className="text-3xl font-semibold tracking-tight">
@@ -54,8 +58,8 @@ export function App() {
                       />
                       {series.team1Name}
                     </span>
-                    <span className="text-sm font-normal text-slate-500">
-                      vs
+                    <span className="rounded-md bg-slate-800/90 px-2 py-0.5 text-base font-bold text-slate-100 tabular-nums">
+                      {wins.team1} - {wins.team2}
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-amber-300">
                       <span
@@ -66,7 +70,8 @@ export function App() {
                     </span>
                   </h1>
                   <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                    Bo{series.bestOf} · Game {series.games.length + 1}
+                    Bo{series.bestOf} ·{' '}
+                    {seriesOver ? 'Final' : `Game ${series.games.length + 1}`}
                   </span>
                 </div>
               </div>
@@ -80,32 +85,40 @@ export function App() {
               </button>
             </header>
 
-            <section aria-label="Draft workspace" className="mt-6">
-              {catalogState.status === 'loading' && (
-                <p
-                  role="status"
-                  className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
-                >
-                  Loading champion catalog…
-                </p>
-              )}
+            <SeriesStatusSection
+              series={series}
+              wins={wins}
+              isOver={seriesOver}
+            />
 
-              {catalogState.status === 'error' && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
-                >
-                  {catalogState.message}
-                </div>
-              )}
+            {!seriesOver && (
+              <section aria-label="Draft workspace" className="mt-6">
+                {catalogState.status === 'loading' && (
+                  <p
+                    role="status"
+                    className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                  >
+                    Loading champion catalog…
+                  </p>
+                )}
 
-              {catalogState.status === 'ready' && (
-                <DraftBoard
-                  series={series}
-                  champions={catalogState.champions}
-                />
-              )}
-            </section>
+                {catalogState.status === 'error' && (
+                  <div
+                    role="alert"
+                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                  >
+                    {catalogState.message}
+                  </div>
+                )}
+
+                {catalogState.status === 'ready' && (
+                  <DraftBoard
+                    series={series}
+                    champions={catalogState.champions}
+                  />
+                )}
+              </section>
+            )}
           </>
         )}
       </main>
