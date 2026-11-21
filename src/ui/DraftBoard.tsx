@@ -9,12 +9,13 @@ import { filterChampions } from './championSearch'
 import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
 import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
-import type { DraftSlot } from './draftSlots'
+import type { DraftSlot, DraftState } from './draftSlots'
 import { formatEngineError, formatRecordedGameStatus } from './recordFeedback'
 
 export interface DraftBoardProps {
   series: Series
   champions: readonly Champion[]
+  initialDraft?: DraftState
   initialStatusMessage?: string | null
   onRecordGame: (nextSeries: Series, announcement: string) => void
 }
@@ -22,13 +23,14 @@ export interface DraftBoardProps {
 export function DraftBoard({
   series,
   champions,
+  initialDraft,
   initialStatusMessage = null,
   onRecordGame,
 }: DraftBoardProps) {
   const [draftState, dispatch] = useReducer(
     draftSlotsReducer,
-    undefined,
-    createInitialDraftState,
+    initialDraft,
+    (seedDraft) => seedDraft ?? createInitialDraftState(),
   )
   const [query, setQuery] = useState('')
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(

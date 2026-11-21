@@ -1,14 +1,22 @@
 import { useState } from 'react'
-import { createSeries, getWins, isSeriesOver } from '../engine/rules'
+import {
+  createSeries,
+  getWins,
+  isSeriesOver,
+  undoLastGame,
+} from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
+import { draftFromGame } from './draftConversion'
+import type { DraftState } from './draftSlots'
 import { useChampionCatalog } from './useChampionCatalog'
 
 export function App() {
   const catalogState = useChampionCatalog()
   const [series, setSeries] = useState<Series | null>(null)
+  const [restoredDraft, setRestoredDraft] = useState<DraftState | null>(null)
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(
     null,
   )
@@ -19,17 +27,35 @@ export function App() {
     team2Name: string,
   ) {
     setSeries(createSeries(bestOf, team1Name, team2Name))
+    setRestoredDraft(null)
     setStatusAnnouncement(null)
   }
 
   function handleStartOver() {
     setSeries(null)
+    setRestoredDraft(null)
     setStatusAnnouncement(null)
   }
 
   function handleRecordGame(nextSeries: Series, announcement: string) {
     setSeries(nextSeries)
+    setRestoredDraft(null)
     setStatusAnnouncement(announcement)
+  }
+
+  function handleUndoLastGame() {
+    if (series === null || series.games.length === 0) {
+      return
+    }
+
+    const removedGame = series.games[series.games.length - 1]
+    if (removedGame === undefined) {
+      return
+    }
+
+    setRestoredDraft(draftFromGame(removedGame))
+    setSeries(undoLastGame(series))
+    setStatusAnnouncement(null)
   }
 
   const wins = series === null ? null : getWins(series)
@@ -86,13 +112,25 @@ export function App() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={handleStartOver}
-                className="self-start rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none sm:self-auto"
-              >
-                Start over
-              </button>
+              <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+                {series.games.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleUndoLastGame}
+                    className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+                  >
+                    Undo last game
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleStartOver}
+                  className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+                >
+                  Start over
+                </button>
+              </div>
             </header>
 
             <SeriesStatusSection
@@ -127,6 +165,7 @@ export function App() {
                     key={series.games.length}
                     series={series}
                     champions={catalogState.champions}
+                    initialDraft={restoredDraft ?? undefined}
                     initialStatusMessage={statusAnnouncement}
                     onRecordGame={handleRecordGame}
                   />
