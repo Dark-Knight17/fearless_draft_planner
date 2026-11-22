@@ -1,11 +1,18 @@
-import { useMemo, useReducer, useState } from 'react'
+import { useId, useMemo, useReducer, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionGrid } from './ChampionGrid'
 import { RecordGameBar } from './RecordGameBar'
 import { TeamDraftCard } from './TeamDraftCard'
+import {
+  CHAMPION_CLASSES,
+  filterByClass,
+  groupChampionsByStatus,
+} from './championFilters'
+import type { ChampionClass, StatusFilter } from './championFilters'
 import { filterChampions } from './championSearch'
+import { getChampionStatus } from './championStatus'
 import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
 import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
@@ -20,6 +27,25 @@ export interface DraftBoardProps {
   onRecordGame: (nextSeries: Series, announcement: string) => void
 }
 
+const STATUS_FILTER_OPTIONS: readonly {
+  value: StatusFilter
+  label: string
+}[] = [
+  { value: 'all', label: 'All' },
+  { value: 'available', label: 'Available' },
+  { value: 'locked', label: 'Locked' },
+  { value: 'banned', label: 'Banned' },
+  { value: 'picked', label: 'Picked' },
+]
+
+function getFilterChipClasses(isActive: boolean): string {
+  return `rounded-full border px-3 py-1 text-xs transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
+    isActive
+      ? 'border-slate-200 bg-slate-200 font-semibold text-slate-950 shadow-sm'
+      : 'border-slate-700 bg-slate-950/80 font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-900 hover:text-slate-100'
+  }`
+}
+
 export function DraftBoard({
   series,
   champions,
@@ -27,19 +53,25 @@ export function DraftBoard({
   initialStatusMessage = null,
   onRecordGame,
 }: DraftBoardProps) {
+  const filterGroupId = useId()
+  const classLabelId = `${filterGroupId}-class`
+  const statusLabelId = `${filterGroupId}-status`
+
   const [draftState, dispatch] = useReducer(
     draftSlotsReducer,
     initialDraft,
     (seedDraft) => seedDraft ?? createInitialDraftState(),
   )
   const [query, setQuery] = useState('')
+  const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
+  const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all')
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(
     initialStatusMessage,
   )
   const [selectedWinner, setSelectedWinner] = useState<Team | null>(null)
 
   const currentGameNumber = series.games.length + 1
-  const lockedIds = getLockedChampions(series)
+  const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled =
     draftState.picks.team1.every((championId) => championId !== null) &&
     draftState.picks.team2.every((championId) => championId !== null)
@@ -54,10 +86,36 @@ export function DraftBoard({
     [champions],
   )
 
-  const filteredChampions = useMemo(
-    () => filterChampions(champions, query),
-    [champions, query],
+  const draftUsage = useMemo(
+    () => ({ picks: draftState.picks, bans: draftState.bans }),
+    [draftState.picks, draftState.bans],
   )
+
+  const filteredBySearchAndClass = useMemo(
+    () => filterByClass(filterChampions(champions, query), selectedClass),
+    [champions, query, selectedClass],
+  )
+
+  const groups = useMemo(
+    () =>
+      groupChampionsByStatus(filteredBySearchAndClass, (championId) =>
+        getChampionStatus(championId, draftUsage, lockedIds),
+      ),
+    [filteredBySearchAndClass, draftUsage, lockedIds],
+  )
+
+  const visibleCount =
+    selectedStatus === 'all'
+      ? filteredBySearchAndClass.length
+      : groups[selectedStatus].length
+
+  const trimmedQuery = query.trim()
+  const emptyStateMessage =
+    trimmedQuery.length === 0
+      ? 'No champions match the selected filters.'
+      : selectedClass === null && selectedStatus === 'all'
+        ? `No champions match “${trimmedQuery}”. Try a different name.`
+        : `No champions match “${trimmedQuery}” with the selected filters.`
 
   function handleSelectSlot(slot: DraftSlot | null) {
     setFeedbackMessage(null)
@@ -186,38 +244,108 @@ export function DraftBoard({
         onRecord={handleRecordGame}
       />
 
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
-        <p
-          aria-live="polite"
-          className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
-        >
-          {statusLineText}
-        </p>
-
-        <div className="flex items-center gap-3 sm:justify-end">
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search champions…"
-            aria-label="Search champions"
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:w-64"
-          />
-          <p className="shrink-0 text-sm text-slate-400">
-            {filteredChampions.length}{' '}
-            {filteredChampions.length === 1 ? 'champion' : 'champions'}
+      <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p
+            aria-live="polite"
+            className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
+          >
+            {statusLineText}
           </p>
+
+          <div className="flex items-center gap-3 sm:justify-end">
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search champions…"
+              aria-label="Search champions"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:w-64"
+            />
+            <p className="shrink-0 text-sm text-slate-400 tabular-nums">
+              {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5 border-t border-slate-800/80 pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              id={classLabelId}
+              className="w-12 shrink-0 text-xs font-semibold tracking-wider text-slate-400 uppercase"
+            >
+              Class
+            </span>
+            <div
+              role="group"
+              aria-labelledby={classLabelId}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              <button
+                type="button"
+                aria-pressed={selectedClass === null}
+                onClick={() => setSelectedClass(null)}
+                className={getFilterChipClasses(selectedClass === null)}
+              >
+                All
+              </button>
+              {CHAMPION_CLASSES.map((championClass) => {
+                const isActive = selectedClass === championClass
+                return (
+                  <button
+                    key={championClass}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setSelectedClass(championClass)}
+                    className={getFilterChipClasses(isActive)}
+                  >
+                    {championClass}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              id={statusLabelId}
+              className="w-12 shrink-0 text-xs font-semibold tracking-wider text-slate-400 uppercase"
+            >
+              Status
+            </span>
+            <div
+              role="group"
+              aria-labelledby={statusLabelId}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {STATUS_FILTER_OPTIONS.map((option) => {
+                const isActive = selectedStatus === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => setSelectedStatus(option.value)}
+                    className={getFilterChipClasses(isActive)}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
-      {filteredChampions.length === 0 ? (
+      {visibleCount === 0 ? (
         <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300">
-          No champions match &ldquo;{query.trim()}&rdquo;. Try a different name.
+          {emptyStateMessage}
         </p>
       ) : (
         <ChampionGrid
-          champions={filteredChampions}
-          draftUsage={draftState}
+          groups={groups}
+          statusFilter={selectedStatus}
+          draftUsage={draftUsage}
           lockedIds={lockedIds}
           selectedTeam={selectedTeam}
           teamNames={teamNames}
