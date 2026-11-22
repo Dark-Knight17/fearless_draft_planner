@@ -14,24 +14,28 @@ const makeChampionPayload = (version = '99.1.1') => ({
       id: 'Thornbark',
       key: '901',
       name: 'Thornbark',
+      tags: ['Tank', 'Support'],
     },
     StoneSimian: {
       version,
       id: 'StoneSimian',
       key: '902',
       name: 'Bramble',
+      tags: ['Fighter', 'Assassin'],
     },
     Ashpaw: {
       version,
       id: 'Ashpaw',
       key: '903',
       name: 'Ashpaw',
+      tags: ['Marksman'],
     },
     Coraline: {
       version,
       id: 'Coraline',
       key: '904',
       name: 'Coraline',
+      tags: ['Mage', 'Support'],
     },
   },
 })
@@ -191,6 +195,99 @@ describe('loadChampionCatalog', () => {
     expect(onFailedChampionFetch).toEqual({ ok: true, value: seeded.value })
   })
 
+  it('treats a cached catalog saved without tags as stale when online and refetches even if the version matches', async () => {
+    const legacyCacheJson = JSON.stringify({
+      version: '99.1.1',
+      champions: [
+        {
+          id: 'Ashpaw',
+          name: 'Ashpaw',
+          iconUrl:
+            'https://ddragon.leagueoflegends.com/cdn/99.1.1/img/champion/Ashpaw.png',
+        },
+      ],
+    })
+    const storage = makeMemoryStorage({ [CACHE_KEY]: legacyCacheJson })
+    const requestedUrls: string[] = []
+
+    const result = await loadChampionCatalog(async (url) => {
+      requestedUrls.push(url)
+      if (url.endsWith('/versions.json')) {
+        return jsonResponse(['99.1.1'])
+      }
+      return jsonResponse(makeChampionPayload('99.1.1'))
+    }, storage)
+
+    expect(requestedUrls).toEqual([
+      'https://ddragon.leagueoflegends.com/api/versions.json',
+      'https://ddragon.leagueoflegends.com/cdn/99.1.1/data/en_US/champion.json',
+    ])
+    expect(result.ok).toBe(true)
+    if (!result.ok) throw new Error('Expected stale cache refresh to succeed')
+    expect(result.value[0]?.tags).toEqual(['Marksman'])
+    expect(JSON.parse(storage.entries.get(CACHE_KEY) ?? '')).toEqual({
+      version: '99.1.1',
+      champions: result.value,
+    })
+  })
+
+  it('uses a cached catalog saved without tags with empty tags when offline', async () => {
+    const legacyCacheJson = JSON.stringify({
+      version: '99.1.1',
+      champions: [
+        {
+          id: 'Ashpaw',
+          name: 'Ashpaw',
+          iconUrl:
+            'https://ddragon.leagueoflegends.com/cdn/99.1.1/img/champion/Ashpaw.png',
+        },
+        {
+          id: 'Thornbark',
+          name: 'Thornbark',
+          iconUrl:
+            'https://ddragon.leagueoflegends.com/cdn/99.1.1/img/champion/Thornbark.png',
+        },
+      ],
+    })
+    const storage = makeMemoryStorage({ [CACHE_KEY]: legacyCacheJson })
+
+    const onVersionsFailure = await loadChampionCatalog(async () => {
+      throw new Error('offline')
+    }, storage)
+
+    const onChampionJsonFailure = await loadChampionCatalog(
+      async (url) =>
+        url.endsWith('/versions.json')
+          ? jsonResponse(['99.1.1'])
+          : jsonResponse(null, false),
+      storage,
+    )
+
+    const expectedFallback = {
+      ok: true,
+      value: [
+        {
+          id: 'Ashpaw',
+          name: 'Ashpaw',
+          iconUrl:
+            'https://ddragon.leagueoflegends.com/cdn/99.1.1/img/champion/Ashpaw.png',
+          tags: [],
+        },
+        {
+          id: 'Thornbark',
+          name: 'Thornbark',
+          iconUrl:
+            'https://ddragon.leagueoflegends.com/cdn/99.1.1/img/champion/Thornbark.png',
+          tags: [],
+        },
+      ],
+    }
+
+    expect(onVersionsFailure).toEqual(expectedFallback)
+    expect(onChampionJsonFailure).toEqual(expectedFallback)
+    expect(storage.entries.get(CACHE_KEY)).toBe(legacyCacheJson)
+  })
+
   it('returns NetworkFailed when the network fails and no valid cache exists', async () => {
     const emptyStorage = makeMemoryStorage()
 
@@ -256,6 +353,27 @@ describe('loadChampionCatalog', () => {
       throw new Error('offline')
     }, corruptedStorage)
     expect(offlineWithCorruptedCache).toEqual({
+      ok: false,
+      error: { code: 'NetworkFailed' },
+    })
+
+    const malformedTagsStorage = makeMemoryStorage({
+      [CACHE_KEY]: JSON.stringify({
+        version: '99.1.1',
+        champions: [
+          {
+            id: 'Ashpaw',
+            name: 'Ashpaw',
+            iconUrl: 'https://example.test/Ashpaw.png',
+            tags: [123],
+          },
+        ],
+      }),
+    })
+    const offlineWithMalformedTags = await loadChampionCatalog(async () => {
+      throw new Error('offline')
+    }, malformedTagsStorage)
+    expect(offlineWithMalformedTags).toEqual({
       ok: false,
       error: { code: 'NetworkFailed' },
     })

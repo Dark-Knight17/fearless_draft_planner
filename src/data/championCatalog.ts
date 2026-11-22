@@ -24,6 +24,10 @@ interface CachedChampionCatalog {
   champions: Champion[]
 }
 
+interface LoadedCachedCatalog extends CachedChampionCatalog {
+  stale: boolean
+}
+
 type FetchOutcome =
   | { status: 'ok'; payload: unknown }
   | { status: 'network_failed' }
@@ -52,7 +56,7 @@ export async function loadChampionCatalog(
     return invalidResponseResult()
   }
 
-  if (cached !== null && cached.version === latestVersion) {
+  if (cached !== null && !cached.stale && cached.version === latestVersion) {
     return { ok: true, value: cached.champions }
   }
 
@@ -110,7 +114,7 @@ function parseLatestVersion(raw: unknown): string | null {
 
 function readCachedCatalog(
   storage: StorageLike | undefined,
-): CachedChampionCatalog | null {
+): LoadedCachedCatalog | null {
   if (!storage) return null
 
   let rawText: string | null
@@ -139,6 +143,7 @@ function readCachedCatalog(
   }
 
   const champions: Champion[] = []
+  let stale = false
   for (const item of parsed.champions) {
     if (
       !isRecord(item) ||
@@ -149,14 +154,25 @@ function readCachedCatalog(
       return null
     }
 
+    let tags: readonly string[]
+    if (item.tags === undefined) {
+      stale = true
+      tags = []
+    } else if (isValidTags(item.tags)) {
+      tags = [...item.tags]
+    } else {
+      return null
+    }
+
     champions.push({
       id: item.id,
       name: item.name,
       iconUrl: item.iconUrl,
+      tags,
     })
   }
 
-  return { version: parsed.version, champions }
+  return { version: parsed.version, champions, stale }
 }
 
 function writeCachedCatalog(
@@ -195,6 +211,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
+}
+
+function isValidTags(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isNonEmptyString)
 }
 
 function fallbackOrNetworkFailed(

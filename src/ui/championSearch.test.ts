@@ -7,31 +7,37 @@ const makeCatalog = (): readonly Champion[] => [
     id: 'Ashpaw',
     name: 'Ashpaw',
     iconUrl: 'https://example.test/img/Ashpaw.png',
+    tags: ['Marksman'],
   },
   {
     id: 'DrQuill',
     name: 'Dr. Quill',
     iconUrl: 'https://example.test/img/DrQuill.png',
+    tags: ['Fighter', 'Tank'],
   },
   {
     id: 'KorvanIV',
     name: 'Korvan IV',
     iconUrl: 'https://example.test/img/KorvanIV.png',
+    tags: ['Tank', 'Fighter'],
   },
   {
     id: 'Thornbark',
     name: 'Thornbark',
     iconUrl: 'https://example.test/img/Thornbark.png',
+    tags: ['Tank', 'Support'],
   },
   {
     id: 'VelOra',
     name: "Vel'Ora",
     iconUrl: 'https://example.test/img/VelOra.png',
+    tags: ['Mage', 'Assassin'],
   },
   {
     id: 'ZephRa',
     name: 'Zeph’Ra',
     iconUrl: 'https://example.test/img/ZephRa.png',
+    tags: ['Support', 'Mage'],
   },
 ]
 

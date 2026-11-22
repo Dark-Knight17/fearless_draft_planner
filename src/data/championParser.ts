@@ -2,6 +2,7 @@ export interface Champion {
   id: string
   name: string
   iconUrl: string
+  tags: readonly string[]
 }
 
 export type ParseChampionsResult =
@@ -27,7 +28,8 @@ export function parseChampions(
     if (
       !isRecord(entry) ||
       !isNonEmptyString(entry.id) ||
-      !isNonEmptyString(entry.name)
+      !isNonEmptyString(entry.name) ||
+      !isValidTags(entry.tags)
     ) {
       return invalidResponseResult()
     }
@@ -36,6 +38,7 @@ export function parseChampions(
       id: entry.id,
       name: entry.name,
       iconUrl: `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${entry.id}.png`,
+      tags: [...entry.tags],
     })
   }
 
@@ -53,6 +56,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
+}
+
+function isValidTags(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isNonEmptyString)
 }
 
 function invalidResponseResult(): ParseChampionsResult {
