@@ -1,5 +1,6 @@
-import { useId, useMemo, useReducer, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
+import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionGrid } from './ChampionGrid'
@@ -24,6 +25,7 @@ export interface DraftBoardProps {
   champions: readonly Champion[]
   initialDraft?: DraftState
   initialStatusMessage?: string | null
+  onDraftChange?: (draft: SavedDraft) => void
   onRecordGame: (nextSeries: Series, announcement: string) => void
 }
 
@@ -51,16 +53,15 @@ export function DraftBoard({
   champions,
   initialDraft,
   initialStatusMessage = null,
+  onDraftChange,
   onRecordGame,
 }: DraftBoardProps) {
   const filterGroupId = useId()
   const classLabelId = `${filterGroupId}-class`
   const statusLabelId = `${filterGroupId}-status`
 
-  const [draftState, dispatch] = useReducer(
-    draftSlotsReducer,
-    initialDraft,
-    (seedDraft) => seedDraft ?? createInitialDraftState(),
+  const [draftState, setDraftState] = useState<DraftState>(
+    () => initialDraft ?? createInitialDraftState(),
   )
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
@@ -119,12 +120,24 @@ export function DraftBoard({
 
   function handleSelectSlot(slot: DraftSlot | null) {
     setFeedbackMessage(null)
-    dispatch({ type: 'selectSlot', slot })
+    setDraftState((current) =>
+      draftSlotsReducer(current, { type: 'selectSlot', slot }),
+    )
   }
 
   function handleClearSlot(slot: DraftSlot) {
     setFeedbackMessage(null)
-    dispatch({ type: 'clearSlot', slot })
+    const nextState = draftSlotsReducer(draftState, {
+      type: 'clearSlot',
+      slot,
+    })
+    setDraftState(nextState)
+    if (
+      nextState.picks !== draftState.picks ||
+      nextState.bans !== draftState.bans
+    ) {
+      onDraftChange?.({ picks: nextState.picks, bans: nextState.bans })
+    }
   }
 
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
@@ -157,7 +170,17 @@ export function DraftBoard({
     }
 
     setFeedbackMessage(null)
-    dispatch({ type: 'assignChampion', championId: champion.id })
+    const nextState = draftSlotsReducer(draftState, {
+      type: 'assignChampion',
+      championId: champion.id,
+    })
+    setDraftState(nextState)
+    if (
+      nextState.picks !== draftState.picks ||
+      nextState.bans !== draftState.bans
+    ) {
+      onDraftChange?.({ picks: nextState.picks, bans: nextState.bans })
+    }
   }
 
   function handleRecordGame() {

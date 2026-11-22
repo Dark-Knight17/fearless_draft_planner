@@ -1,4 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import {
+  clearSeriesProgress,
+  createEmptySavedDraft,
+  loadSeriesProgress,
+  saveSeriesProgress,
+} from '../data/seriesStorage'
+import type { SavedDraft, SeriesStorageLike } from '../data/seriesStorage'
 import {
   createSeries,
   getWins,
@@ -13,34 +20,149 @@ import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
 import { useChampionCatalog } from './useChampionCatalog'
 
+const RESTORED_NOTICE = 'Series restored from this browser.'
+const CORRUPTED_NOTICE = "Saved data couldn't be read and was discarded."
+const SAVE_FAILED_NOTICE =
+  "Progress couldn't be saved in this browser. Continuing in memory."
+
+interface InitialSession {
+  storage: SeriesStorageLike | undefined
+  series: Series | null
+  restoredDraft: DraftState | null
+  notice: string | null
+  discardCorruptedOnMount: boolean
+}
+
+function resolveBrowserStorage(): SeriesStorageLike | undefined {
+  try {
+    const candidate: unknown = globalThis.localStorage
+    if (
+      typeof candidate === 'object' &&
+      candidate !== null &&
+      typeof (candidate as SeriesStorageLike).getItem === 'function' &&
+      typeof (candidate as SeriesStorageLike).setItem === 'function' &&
+      typeof (candidate as SeriesStorageLike).removeItem === 'function'
+    ) {
+      return candidate as SeriesStorageLike
+    }
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
+function loadInitialSession(): InitialSession {
+  const storage = resolveBrowserStorage()
+  const loaded = loadSeriesProgress(storage)
+
+  if (loaded.ok) {
+    if (loaded.value === null) {
+      return {
+        storage,
+        series: null,
+        restoredDraft: null,
+        notice: null,
+        discardCorruptedOnMount: false,
+      }
+    }
+
+    return {
+      storage,
+      series: loaded.value.series,
+      restoredDraft: {
+        picks: loaded.value.draft.picks,
+        bans: loaded.value.draft.bans,
+        selectedSlot: null,
+      },
+      notice: RESTORED_NOTICE,
+      discardCorruptedOnMount: false,
+    }
+  }
+
+  if (loaded.error.code === 'CorruptedData') {
+    return {
+      storage,
+      series: null,
+      restoredDraft: null,
+      notice: CORRUPTED_NOTICE,
+      discardCorruptedOnMount: true,
+    }
+  }
+
+  return {
+    storage,
+    series: null,
+    restoredDraft: null,
+    notice: null,
+    discardCorruptedOnMount: false,
+  }
+}
+
 export function App() {
   const catalogState = useChampionCatalog()
-  const [series, setSeries] = useState<Series | null>(null)
-  const [restoredDraft, setRestoredDraft] = useState<DraftState | null>(null)
+  const [initialSession] = useState(loadInitialSession)
+  const { storage, discardCorruptedOnMount } = initialSession
+
+  const [series, setSeries] = useState<Series | null>(initialSession.series)
+  const [restoredDraft, setRestoredDraft] = useState<DraftState | null>(
+    initialSession.restoredDraft,
+  )
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(
     null,
   )
+  const [storageNotice, setStorageNotice] = useState<string | null>(
+    initialSession.notice,
+  )
+  const hasShownSaveFailureRef = useRef(false)
+
+  useEffect(() => {
+    if (discardCorruptedOnMount) {
+      clearSeriesProgress(storage)
+    }
+  }, [discardCorruptedOnMount, storage])
+
+  function persistSeriesProgress(nextSeries: Series, nextDraft: SavedDraft) {
+    const result = saveSeriesProgress(storage, nextSeries, nextDraft)
+    if (!result.ok && !hasShownSaveFailureRef.current) {
+      hasShownSaveFailureRef.current = true
+      setStorageNotice(SAVE_FAILED_NOTICE)
+    }
+  }
 
   function handleStartSeries(
     bestOf: BestOf,
     team1Name: string,
     team2Name: string,
   ) {
-    setSeries(createSeries(bestOf, team1Name, team2Name))
+    const nextSeries = createSeries(bestOf, team1Name, team2Name)
+    setSeries(nextSeries)
     setRestoredDraft(null)
     setStatusAnnouncement(null)
+    setStorageNotice(null)
+    persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
   function handleStartOver() {
     setSeries(null)
     setRestoredDraft(null)
     setStatusAnnouncement(null)
+    setStorageNotice(null)
+    clearSeriesProgress(storage)
+  }
+
+  function handleDraftChange(nextDraft: SavedDraft) {
+    if (series === null) {
+      return
+    }
+
+    persistSeriesProgress(series, nextDraft)
   }
 
   function handleRecordGame(nextSeries: Series, announcement: string) {
     setSeries(nextSeries)
     setRestoredDraft(null)
     setStatusAnnouncement(announcement)
+    persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
   function handleUndoLastGame() {
@@ -53,9 +175,15 @@ export function App() {
       return
     }
 
-    setRestoredDraft(draftFromGame(removedGame))
-    setSeries(undoLastGame(series))
+    const restored = draftFromGame(removedGame)
+    const undoneSeries = undoLastGame(series)
+    setRestoredDraft(restored)
+    setSeries(undoneSeries)
     setStatusAnnouncement(null)
+    persistSeriesProgress(undoneSeries, {
+      picks: restored.picks,
+      bans: restored.bans,
+    })
   }
 
   const wins = series === null ? null : getWins(series)
@@ -64,6 +192,23 @@ export function App() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+        {storageNotice !== null && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
+          >
+            <p>{storageNotice}</p>
+            <button
+              type="button"
+              onClick={() => setStorageNotice(null)}
+              className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
         {series === null || wins === null ? (
           <>
             <header className="pt-2 text-center">
@@ -167,6 +312,7 @@ export function App() {
                     champions={catalogState.champions}
                     initialDraft={restoredDraft ?? undefined}
                     initialStatusMessage={statusAnnouncement}
+                    onDraftChange={handleDraftChange}
                     onRecordGame={handleRecordGame}
                   />
                 )}
