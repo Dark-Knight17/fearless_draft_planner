@@ -3,12 +3,19 @@ import type { Team } from '../engine/types'
 import { BanIcon, CheckIcon, LockIcon } from './DraftIcons'
 import type { ChampionStatus } from './championStatus'
 
-export interface ChampionTileProps {
+export type ChampionTileStatus =
+  | ChampionStatus
+  | { kind: 'added'; team: Team }
+
+export interface ChampionTileProps<
+  S extends ChampionTileStatus = ChampionTileStatus,
+> {
   champion: Champion
-  status: ChampionStatus
+  status: S
   selectedTeam: Team | null
   teamNames: Record<Team, string>
-  onClick: (champion: Champion, status: ChampionStatus) => void
+  unselectedTargetLabel?: 'slot' | 'cell'
+  onClick: (champion: Champion, status: S) => void
 }
 
 function getHoverAccentClasses(selectedTeam: Team | null): string {
@@ -23,13 +30,16 @@ function getHoverAccentClasses(selectedTeam: Team | null): string {
   return 'cursor-default border-slate-900 bg-slate-950/70'
 }
 
-export function ChampionTile({
+export function ChampionTile<
+  S extends ChampionTileStatus = ChampionTileStatus,
+>({
   champion,
   status,
   selectedTeam,
   teamNames,
+  unselectedTargetLabel = 'slot',
   onClick,
-}: ChampionTileProps) {
+}: ChampionTileProps<S>) {
   const isUnavailable = status.kind !== 'available'
 
   let ariaLabel = `${champion.name}, available`
@@ -47,6 +57,21 @@ export function ChampionTile({
     tooltip = `Picked by ${ownerName} this game`
     nameClasses = 'text-slate-100'
     statusBadgeText = 'Picked'
+
+    if (status.team === 'team1') {
+      buttonStateClasses =
+        'cursor-not-allowed border-emerald-500/80 bg-emerald-950/25 ring-2 ring-emerald-500/60'
+      statusBadgeClasses = 'text-emerald-300'
+    } else {
+      buttonStateClasses =
+        'cursor-not-allowed border-amber-500/80 bg-amber-950/25 ring-2 ring-amber-500/60'
+      statusBadgeClasses = 'text-amber-300'
+    }
+  } else if (status.kind === 'added') {
+    ariaLabel = `${champion.name}, already added to this cell`
+    tooltip = 'Already added to this cell'
+    nameClasses = 'text-slate-100'
+    statusBadgeText = 'Added'
 
     if (status.team === 'team1') {
       buttonStateClasses =
@@ -78,7 +103,10 @@ export function ChampionTile({
     statusBadgeText = 'Locked'
     statusBadgeClasses = 'text-slate-400'
   } else if (selectedTeam === null) {
-    ariaLabel = `${champion.name}, available, select a slot to assign`
+    ariaLabel =
+      unselectedTargetLabel === 'cell'
+        ? `${champion.name}, available, select a cell to add`
+        : `${champion.name}, available, select a slot to assign`
   }
 
   return (
@@ -101,7 +129,7 @@ export function ChampionTile({
             className={`h-16 w-16 rounded-lg bg-slate-800 object-cover transition ${imageStateClasses}`}
           />
 
-          {status.kind === 'picked' && (
+          {(status.kind === 'picked' || status.kind === 'added') && (
             <span
               className={`absolute -top-1.5 -right-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-slate-950 shadow ${
                 status.team === 'team1'
