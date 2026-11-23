@@ -294,4 +294,57 @@ describe('poolBoard', () => {
     const reset = poolBoardReducer(freezePoolState(state), { type: 'reset' })
     expect(reset).toEqual(createInitialPoolState())
   })
+
+  it('seeds initial state from restored pools with selectedCell null', () => {
+    const base = createInitialPoolState()
+    const restoredPools = {
+      ...base.pools,
+      team1: {
+        ...base.pools.team1,
+        Top: {
+          ...base.pools.team1.Top,
+          'High Prio': ['champ-01', 'champ-unknown'],
+        },
+      },
+    }
+
+    const seeded = createInitialPoolState(restoredPools)
+    expect(seeded.selectedCell).toBeNull()
+    expect(seeded.pools.team1.Top['High Prio']).toEqual([
+      'champ-01',
+      'champ-unknown',
+    ])
+  })
+
+  it('excludes unknown champion ids from total, left, and highPrioLeft when knownChampionIds is provided', () => {
+    const base = createInitialPoolState()
+    const pools = {
+      ...base.pools,
+      team1: {
+        ...base.pools.team1,
+        Top: {
+          'High Prio': ['champ-01', 'champ-unknown-1'],
+          'Semi Prio': ['champ-02', 'champ-unknown-2'],
+          'Fearless Prio': ['champ-unknown-3'],
+        },
+        Mid: {
+          'High Prio': ['champ-unknown-4'],
+          'Semi Prio': [],
+          'Fearless Prio': [],
+        },
+      },
+    }
+
+    const knownChampionIds = new Set(['champ-01', 'champ-02', 'champ-03'])
+    const lockedIds = new Set(['champ-02'])
+    const summary = getPoolSummary(pools, 'team1', lockedIds, knownChampionIds)
+
+    expect(summary.cells.Top['High Prio']).toEqual({ total: 1, left: 1 })
+    expect(summary.cells.Top['Semi Prio']).toEqual({ total: 1, left: 0 })
+    expect(summary.cells.Top['Fearless Prio']).toEqual({ total: 0, left: 0 })
+    expect(summary.highPrioLeft.Top).toBe(1)
+
+    expect(summary.cells.Mid['High Prio']).toEqual({ total: 0, left: 0 })
+    expect(summary.highPrioLeft.Mid).toBe(0)
+  })
 })

@@ -78,6 +78,10 @@ export function PoolCell({
   }
 
   const cellAriaLabel = `${teamName}, ${cell.role}, ${cell.prio}, ${count.left} of ${count.total} left`
+  const visibleEntries = championIds.flatMap((championId) => {
+    const champion = championsById.get(championId)
+    return champion === undefined ? [] : [{ championId, champion }]
+  })
 
   return (
     <div
@@ -102,15 +106,14 @@ export function PoolCell({
         </span>
       </button>
 
-      {championIds.length === 0 ? (
+      {visibleEntries.length === 0 ? (
         <p className="pointer-events-none flex flex-1 items-center justify-center px-2 py-4 text-center text-xs text-slate-500">
           Select, then pick champions
         </p>
       ) : (
         <ul className="pointer-events-none relative z-10 mt-2.5 flex flex-wrap gap-2">
-          {championIds.map((championId) => {
-            const champion = championsById.get(championId)
-            const displayName = champion?.name ?? championId
+          {visibleEntries.map(({ championId, champion }) => {
+            const displayName = champion.name
             const isLocked = lockedIds.has(championId)
 
             return (
@@ -123,22 +126,16 @@ export function PoolCell({
                 }`}
               >
                 <span className="relative inline-flex h-10 w-10 shrink-0">
-                  {champion !== undefined ? (
-                    <img
-                      src={champion.iconUrl}
-                      alt={displayName}
-                      loading="lazy"
-                      width={40}
-                      height={40}
-                      className={`h-10 w-10 rounded-md bg-slate-800 object-cover ${
-                        isLocked ? 'grayscale brightness-50' : ''
-                      }`}
-                    />
-                  ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded-md bg-slate-800 text-[10px] font-semibold text-slate-300">
-                      {displayName.slice(0, 3)}
-                    </span>
-                  )}
+                  <img
+                    src={champion.iconUrl}
+                    alt={displayName}
+                    loading="lazy"
+                    width={40}
+                    height={40}
+                    className={`h-10 w-10 rounded-md bg-slate-800 object-cover ${
+                      isLocked ? 'grayscale brightness-50' : ''
+                    }`}
+                  />
 
                   {isLocked && (
                     <span className="absolute inset-0 flex items-center justify-center rounded-md bg-slate-950/55">

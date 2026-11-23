@@ -24,6 +24,7 @@ export interface PoolMatrixProps {
   teamNames: Record<Team, string>
   poolState: PoolState
   lockedIds: ReadonlySet<string>
+  knownChampionIds: ReadonlySet<string>
   championsById: ReadonlyMap<string, Champion>
   onSelectTeam: (team: Team) => void
   onSelectCell: (cell: PoolCellTarget | null) => void
@@ -62,12 +63,18 @@ export function PoolMatrix({
   teamNames,
   poolState,
   lockedIds,
+  knownChampionIds,
   championsById,
   onSelectTeam,
   onSelectCell,
   onRemoveChampion,
 }: PoolMatrixProps) {
-  const summary = getPoolSummary(poolState.pools, activeTeam, lockedIds)
+  const summary = getPoolSummary(
+    poolState.pools,
+    activeTeam,
+    lockedIds,
+    knownChampionIds,
+  )
   const activeTeamName = teamNames[activeTeam]
 
   return (

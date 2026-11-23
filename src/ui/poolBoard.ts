@@ -55,9 +55,9 @@ function createEmptyTeamPool(): TeamPool {
   }
 }
 
-export function createInitialPoolState(): PoolState {
+export function createInitialPoolState(pools?: PoolsByTeam): PoolState {
   return {
-    pools: {
+    pools: pools ?? {
       team1: createEmptyTeamPool(),
       team2: createEmptyTeamPool(),
     },
@@ -192,16 +192,23 @@ function updateRolePrioList(
 function summarizeCell(
   championIds: readonly string[],
   lockedIds: ReadonlySet<string>,
+  knownChampionIds?: ReadonlySet<string>,
 ): PoolCellCount {
+  let total = 0
   let left = 0
   for (const championId of championIds) {
+    if (knownChampionIds !== undefined && !knownChampionIds.has(championId)) {
+      continue
+    }
+
+    total += 1
     if (!lockedIds.has(championId)) {
       left += 1
     }
   }
 
   return {
-    total: championIds.length,
+    total,
     left,
   }
 }
@@ -209,11 +216,24 @@ function summarizeCell(
 function summarizeRole(
   rolePool: RolePool,
   lockedIds: ReadonlySet<string>,
+  knownChampionIds?: ReadonlySet<string>,
 ): Record<PrioLevel, PoolCellCount> {
   return {
-    'High Prio': summarizeCell(rolePool['High Prio'], lockedIds),
-    'Semi Prio': summarizeCell(rolePool['Semi Prio'], lockedIds),
-    'Fearless Prio': summarizeCell(rolePool['Fearless Prio'], lockedIds),
+    'High Prio': summarizeCell(
+      rolePool['High Prio'],
+      lockedIds,
+      knownChampionIds,
+    ),
+    'Semi Prio': summarizeCell(
+      rolePool['Semi Prio'],
+      lockedIds,
+      knownChampionIds,
+    ),
+    'Fearless Prio': summarizeCell(
+      rolePool['Fearless Prio'],
+      lockedIds,
+      knownChampionIds,
+    ),
   }
 }
 
@@ -221,14 +241,15 @@ export function getPoolSummary(
   pools: PoolsByTeam,
   team: Team,
   lockedIds: ReadonlySet<string>,
+  knownChampionIds?: ReadonlySet<string>,
 ): PoolSummary {
   const teamPool = pools[team]
   const cells: Record<Role, Record<PrioLevel, PoolCellCount>> = {
-    Top: summarizeRole(teamPool.Top, lockedIds),
-    Jungle: summarizeRole(teamPool.Jungle, lockedIds),
-    Mid: summarizeRole(teamPool.Mid, lockedIds),
-    Bot: summarizeRole(teamPool.Bot, lockedIds),
-    Support: summarizeRole(teamPool.Support, lockedIds),
+    Top: summarizeRole(teamPool.Top, lockedIds, knownChampionIds),
+    Jungle: summarizeRole(teamPool.Jungle, lockedIds, knownChampionIds),
+    Mid: summarizeRole(teamPool.Mid, lockedIds, knownChampionIds),
+    Bot: summarizeRole(teamPool.Bot, lockedIds, knownChampionIds),
+    Support: summarizeRole(teamPool.Support, lockedIds, knownChampionIds),
   }
 
   return {

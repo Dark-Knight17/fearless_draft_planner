@@ -48,6 +48,10 @@ export function PoolsView({
     () => new Map(champions.map((champion) => [champion.id, champion])),
     [champions],
   )
+  const knownChampionIds = useMemo(
+    () => new Set(champions.map((champion) => champion.id)),
+    [champions],
+  )
 
   const teamNames: Record<Team, string> = {
     team1: series.team1Name,
@@ -144,6 +148,7 @@ export function PoolsView({
         teamNames={teamNames}
         poolState={poolState}
         lockedIds={lockedIds}
+        knownChampionIds={knownChampionIds}
         championsById={championsById}
         onSelectTeam={handleSelectTeam}
         onSelectCell={handleSelectCell}
