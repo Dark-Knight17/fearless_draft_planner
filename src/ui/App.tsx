@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useReducer, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import {
   clearSeriesProgress,
   createEmptySavedDraft,
@@ -14,11 +15,15 @@ import {
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
+import { PoolsView } from './PoolsView'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
 import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
+import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import { useChampionCatalog } from './useChampionCatalog'
+
+type WorkspaceTab = 'draft' | 'pools'
 
 const RESTORED_NOTICE = 'Series restored from this browser.'
 const CORRUPTED_NOTICE = "Saved data couldn't be read and was discarded."
@@ -103,10 +108,24 @@ export function App() {
   const [initialSession] = useState(loadInitialSession)
   const { storage, discardCorruptedOnMount } = initialSession
 
+  const tabsId = useId()
+  const draftTabId = `${tabsId}-draft-tab`
+  const poolsTabId = `${tabsId}-pools-tab`
+  const draftPanelId = `${tabsId}-draft-panel`
+  const poolsPanelId = `${tabsId}-pools-panel`
+  const draftTabRef = useRef<HTMLButtonElement>(null)
+  const poolsTabRef = useRef<HTMLButtonElement>(null)
+
   const [series, setSeries] = useState<Series | null>(initialSession.series)
   const [restoredDraft, setRestoredDraft] = useState<DraftState | null>(
     initialSession.restoredDraft,
   )
+  const [poolState, dispatchPool] = useReducer(
+    poolBoardReducer,
+    undefined,
+    createInitialPoolState,
+  )
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('draft')
   const [statusAnnouncement, setStatusAnnouncement] = useState<string | null>(
     null,
   )
@@ -137,6 +156,8 @@ export function App() {
     const nextSeries = createSeries(bestOf, team1Name, team2Name)
     setSeries(nextSeries)
     setRestoredDraft(null)
+    dispatchPool({ type: 'reset' })
+    setActiveTab('draft')
     setStatusAnnouncement(null)
     setStorageNotice(null)
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
@@ -145,9 +166,39 @@ export function App() {
   function handleStartOver() {
     setSeries(null)
     setRestoredDraft(null)
+    dispatchPool({ type: 'reset' })
+    setActiveTab('draft')
     setStatusAnnouncement(null)
     setStorageNotice(null)
     clearSeriesProgress(storage)
+  }
+
+  function focusAndSelectTab(nextTab: WorkspaceTab) {
+    setActiveTab(nextTab)
+    const targetRef = nextTab === 'draft' ? draftTabRef : poolsTabRef
+    targetRef.current?.focus()
+  }
+
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    currentTab: WorkspaceTab,
+  ) {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      focusAndSelectTab(currentTab === 'draft' ? 'pools' : 'draft')
+      return
+    }
+
+    if (event.key === 'Home') {
+      event.preventDefault()
+      focusAndSelectTab('draft')
+      return
+    }
+
+    if (event.key === 'End') {
+      event.preventDefault()
+      focusAndSelectTab('pools')
+    }
   }
 
   function handleDraftChange(nextDraft: SavedDraft) {
@@ -285,39 +336,120 @@ export function App() {
               statusAnnouncement={statusAnnouncement}
             />
 
-            {!seriesOver && (
-              <section aria-label="Draft workspace" className="mt-6">
-                {catalogState.status === 'loading' && (
-                  <p
-                    role="status"
-                    className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
-                  >
-                    Loading champion catalog…
-                  </p>
-                )}
+            <div
+              role="tablist"
+              aria-label="Planner views"
+              className="mt-6 inline-flex rounded-xl border border-slate-800 bg-slate-900/80 p-1"
+            >
+              <button
+                ref={draftTabRef}
+                id={draftTabId}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'draft'}
+                aria-controls={draftPanelId}
+                tabIndex={activeTab === 'draft' ? 0 : -1}
+                onClick={() => setActiveTab('draft')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'draft')}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
+                  activeTab === 'draft'
+                    ? 'bg-slate-100 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-100'
+                }`}
+              >
+                Draft
+              </button>
+              <button
+                ref={poolsTabRef}
+                id={poolsTabId}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'pools'}
+                aria-controls={poolsPanelId}
+                tabIndex={activeTab === 'pools' ? 0 : -1}
+                onClick={() => setActiveTab('pools')}
+                onKeyDown={(event) => handleTabKeyDown(event, 'pools')}
+                className={`rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
+                  activeTab === 'pools'
+                    ? 'bg-slate-100 text-slate-950 shadow-sm'
+                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-100'
+                }`}
+              >
+                Pools
+              </button>
+            </div>
 
-                {catalogState.status === 'error' && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
-                  >
-                    {catalogState.message}
-                  </div>
-                )}
+            <div
+              id={draftPanelId}
+              role="tabpanel"
+              aria-labelledby={draftTabId}
+              hidden={activeTab !== 'draft'}
+              className={activeTab === 'draft' ? 'mt-5' : 'mt-5 hidden'}
+            >
+              {!seriesOver && (
+                <>
+                  {catalogState.status === 'loading' && (
+                    <p
+                      role="status"
+                      className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                    >
+                      Loading champion catalog…
+                    </p>
+                  )}
 
-                {catalogState.status === 'ready' && (
-                  <DraftBoard
-                    key={series.games.length}
-                    series={series}
-                    champions={catalogState.champions}
-                    initialDraft={restoredDraft ?? undefined}
-                    initialStatusMessage={statusAnnouncement}
-                    onDraftChange={handleDraftChange}
-                    onRecordGame={handleRecordGame}
-                  />
-                )}
-              </section>
-            )}
+                  {catalogState.status === 'error' && (
+                    <div
+                      role="alert"
+                      className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                    >
+                      {catalogState.message}
+                    </div>
+                  )}
+
+                  {catalogState.status === 'ready' && (
+                    <DraftBoard
+                      key={series.games.length}
+                      series={series}
+                      champions={catalogState.champions}
+                      initialDraft={restoredDraft ?? undefined}
+                      initialStatusMessage={statusAnnouncement}
+                      onDraftChange={handleDraftChange}
+                      onRecordGame={handleRecordGame}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+
+            <div
+              id={poolsPanelId}
+              role="tabpanel"
+              aria-labelledby={poolsTabId}
+              hidden={activeTab !== 'pools'}
+              className={activeTab === 'pools' ? 'mt-5' : 'mt-5 hidden'}
+            >
+              {catalogState.status === 'loading' && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                >
+                  Loading champion catalog…
+                </p>
+              )}
+
+              {catalogState.status === 'error' && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                >
+                  {catalogState.message}
+                </div>
+              )}
+
+              {catalogState.status === 'ready' && (
+                <PoolsView series={series} poolState={poolState} />
+              )}
+            </div>
           </>
         )}
       </main>

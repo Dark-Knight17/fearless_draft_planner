@@ -279,4 +279,19 @@ describe('poolBoard', () => {
     expect(summary.cells.Top['High Prio']).toEqual({ total: 0, left: 0 })
     expect(summary.highPrioLeft.Top).toBe(0)
   })
+
+  it('resets pool entries and selectedCell cleanly', () => {
+    let state = createInitialPoolState()
+    state = poolBoardReducer(state, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Top', prio: 'High Prio' },
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'champ-01',
+    })
+
+    const reset = poolBoardReducer(freezePoolState(state), { type: 'reset' })
+    expect(reset).toEqual(createInitialPoolState())
+  })
 })
