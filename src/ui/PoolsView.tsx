@@ -1,31 +1,67 @@
-import type { Series } from '../engine/types'
-import type { PoolState } from './poolBoard'
+import { useMemo, useState } from 'react'
+import type { Dispatch } from 'react'
+import type { Champion } from '../data/championParser'
+import { getLockedChampions } from '../engine/rules'
+import type { Series, Team } from '../engine/types'
+import { PoolMatrix } from './PoolMatrix'
+import type { PoolAction, PoolCell, PoolState } from './poolBoard'
 
 export interface PoolsViewProps {
   series: Series
+  champions: readonly Champion[]
   poolState: PoolState
+  onPoolAction: Dispatch<PoolAction>
 }
 
-export function PoolsView({ series, poolState }: PoolsViewProps) {
-  const activeTeamName =
-    poolState.selectedCell === null
-      ? `${series.team1Name} & ${series.team2Name}`
-      : poolState.selectedCell.team === 'team1'
-        ? series.team1Name
-        : series.team2Name
+export function PoolsView({
+  series,
+  champions,
+  poolState,
+  onPoolAction,
+}: PoolsViewProps) {
+  const [activeTeam, setActiveTeam] = useState<Team>('team1')
+
+  const lockedIds = useMemo(() => getLockedChampions(series), [series])
+  const championsById = useMemo(
+    () => new Map(champions.map((champion) => [champion.id, champion])),
+    [champions],
+  )
+
+  const teamNames: Record<Team, string> = {
+    team1: series.team1Name,
+    team2: series.team2Name,
+  }
+
+  function handleSelectTeam(nextTeam: Team) {
+    setActiveTeam(nextTeam)
+    if (
+      poolState.selectedCell !== null &&
+      poolState.selectedCell.team !== nextTeam
+    ) {
+      onPoolAction({ type: 'selectCell', cell: null })
+    }
+  }
+
+  function handleSelectCell(cell: PoolCell | null) {
+    onPoolAction({ type: 'selectCell', cell })
+  }
+
+  function handleRemoveChampion(cell: PoolCell, championId: string) {
+    onPoolAction({ type: 'removeChampion', cell, championId })
+  }
 
   return (
-    <section
-      aria-label="Role pool board"
-      className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
-    >
-      <h2 className="text-base font-semibold text-slate-100">
-        Role Pool Board
-      </h2>
-      <p className="mt-1 text-sm text-slate-400">
-        {activeTeamName} priority pools across Top, Jungle, Mid, Bot, and
-        Support.
-      </p>
-    </section>
+    <div className="space-y-6">
+      <PoolMatrix
+        activeTeam={activeTeam}
+        teamNames={teamNames}
+        poolState={poolState}
+        lockedIds={lockedIds}
+        championsById={championsById}
+        onSelectTeam={handleSelectTeam}
+        onSelectCell={handleSelectCell}
+        onRemoveChampion={handleRemoveChampion}
+      />
+    </div>
   )
 }

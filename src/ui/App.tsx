@@ -447,7 +447,12 @@ export function App() {
               )}
 
               {catalogState.status === 'ready' && (
-                <PoolsView series={series} poolState={poolState} />
+                <PoolsView
+                  series={series}
+                  champions={catalogState.champions}
+                  poolState={poolState}
+                  onPoolAction={dispatchPool}
+                />
               )}
             </div>
           </>
