@@ -1,6 +1,11 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react'
 import type { KeyboardEvent } from 'react'
 import {
+  clearPoolBoard,
+  loadPoolBoard,
+  savePoolBoard,
+} from '../data/poolStorage'
+import {
   clearSeriesProgress,
   createEmptySavedDraft,
   loadSeriesProgress,
@@ -21,12 +26,14 @@ import { SeriesStatusSection } from './SeriesStatusSection'
 import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
+import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { useChampionCatalog } from './useChampionCatalog'
 
 type WorkspaceTab = 'draft' | 'pools'
 
 const RESTORED_NOTICE = 'Series restored from this browser.'
 const CORRUPTED_NOTICE = "Saved data couldn't be read and was discarded."
+const CORRUPTED_POOLS_NOTICE = "Saved pools couldn't be read and were discarded."
 const SAVE_FAILED_NOTICE =
   "Progress couldn't be saved in this browser. Continuing in memory."
 
@@ -34,8 +41,10 @@ interface InitialSession {
   storage: SeriesStorageLike | undefined
   series: Series | null
   restoredDraft: DraftState | null
+  pools: PoolsByTeam | undefined
   notice: string | null
   discardCorruptedOnMount: boolean
+  discardPoolsOnMount: boolean
 }
 
 function resolveBrowserStorage(): SeriesStorageLike | undefined {
@@ -66,10 +75,18 @@ function loadInitialSession(): InitialSession {
         storage,
         series: null,
         restoredDraft: null,
+        pools: undefined,
         notice: null,
         discardCorruptedOnMount: false,
+        discardPoolsOnMount: true,
       }
     }
+
+    const loadedPools = loadPoolBoard(storage)
+    const poolsInvalid =
+      !loadedPools.ok &&
+      (loadedPools.error.code === 'CorruptedData' ||
+        loadedPools.error.code === 'WrongVersion')
 
     return {
       storage,
@@ -79,8 +96,13 @@ function loadInitialSession(): InitialSession {
         bans: loaded.value.draft.bans,
         selectedSlot: null,
       },
-      notice: RESTORED_NOTICE,
+      pools:
+        loadedPools.ok && loadedPools.value !== null
+          ? loadedPools.value
+          : undefined,
+      notice: poolsInvalid ? CORRUPTED_POOLS_NOTICE : RESTORED_NOTICE,
       discardCorruptedOnMount: false,
+      discardPoolsOnMount: poolsInvalid,
     }
   }
 
@@ -89,8 +111,10 @@ function loadInitialSession(): InitialSession {
       storage,
       series: null,
       restoredDraft: null,
+      pools: undefined,
       notice: CORRUPTED_NOTICE,
       discardCorruptedOnMount: true,
+      discardPoolsOnMount: true,
     }
   }
 
@@ -98,15 +122,18 @@ function loadInitialSession(): InitialSession {
     storage,
     series: null,
     restoredDraft: null,
+    pools: undefined,
     notice: null,
     discardCorruptedOnMount: false,
+    discardPoolsOnMount: loaded.error.code === 'WrongVersion',
   }
 }
 
 export function App() {
   const catalogState = useChampionCatalog()
   const [initialSession] = useState(loadInitialSession)
-  const { storage, discardCorruptedOnMount } = initialSession
+  const { storage, discardCorruptedOnMount, discardPoolsOnMount } =
+    initialSession
 
   const tabsId = useId()
   const draftTabId = `${tabsId}-draft-tab`
@@ -122,7 +149,7 @@ export function App() {
   )
   const [poolState, dispatchPool] = useReducer(
     poolBoardReducer,
-    undefined,
+    initialSession.pools,
     createInitialPoolState,
   )
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('draft')
@@ -138,13 +165,28 @@ export function App() {
     if (discardCorruptedOnMount) {
       clearSeriesProgress(storage)
     }
-  }, [discardCorruptedOnMount, storage])
+    if (discardPoolsOnMount) {
+      clearPoolBoard(storage)
+    }
+  }, [discardCorruptedOnMount, discardPoolsOnMount, storage])
 
   function persistSeriesProgress(nextSeries: Series, nextDraft: SavedDraft) {
     const result = saveSeriesProgress(storage, nextSeries, nextDraft)
     if (!result.ok && !hasShownSaveFailureRef.current) {
       hasShownSaveFailureRef.current = true
       setStorageNotice(SAVE_FAILED_NOTICE)
+    }
+  }
+
+  function handlePoolAction(action: PoolAction) {
+    const nextPoolState = poolBoardReducer(poolState, action)
+    dispatchPool(action)
+    if (nextPoolState.pools !== poolState.pools) {
+      const result = savePoolBoard(storage, nextPoolState.pools)
+      if (!result.ok && !hasShownSaveFailureRef.current) {
+        hasShownSaveFailureRef.current = true
+        setStorageNotice(SAVE_FAILED_NOTICE)
+      }
     }
   }
 
@@ -160,6 +202,7 @@ export function App() {
     setActiveTab('draft')
     setStatusAnnouncement(null)
     setStorageNotice(null)
+    clearPoolBoard(storage)
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
@@ -171,6 +214,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     clearSeriesProgress(storage)
+    clearPoolBoard(storage)
   }
 
   function focusAndSelectTab(nextTab: WorkspaceTab) {
@@ -451,7 +495,7 @@ export function App() {
                   series={series}
                   champions={catalogState.champions}
                   poolState={poolState}
-                  onPoolAction={dispatchPool}
+                  onPoolAction={handlePoolAction}
                 />
               )}
             </div>
