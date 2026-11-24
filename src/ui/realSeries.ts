@@ -1,0 +1,130 @@
+import { normalizeChampionName } from '../data/championName'
+import type { ForkSeriesError } from '../data/seriesFork'
+import type { ImportedSeries } from '../data/seriesImport'
+
+export interface RealSeriesFilters {
+  event: string | null
+  query: string
+  completeOnly: boolean
+}
+
+export function listEvents(
+  importedSeries: readonly ImportedSeries[],
+): string[] {
+  const distinctEvents = new Set<string>()
+
+  for (const series of importedSeries) {
+    const trimmed = series.event.trim()
+    if (trimmed.length > 0) {
+      distinctEvents.add(trimmed)
+    }
+  }
+
+  return [...distinctEvents].sort((left, right) =>
+    left.localeCompare(right, 'en'),
+  )
+}
+
+export function isCompleteImportedSeries(series: ImportedSeries): boolean {
+  return (
+    series.teams !== null &&
+    series.games.length > 0 &&
+    series.validGameCount === series.games.length
+  )
+}
+
+export function filterImportedSeries(
+  importedSeries: readonly ImportedSeries[],
+  filters: RealSeriesFilters,
+): ImportedSeries[] {
+  const activeEvent =
+    filters.event !== null && filters.event.trim().length > 0
+      ? filters.event.trim()
+      : null
+  const normalizedQuery = normalizeChampionName(filters.query)
+
+  return importedSeries.filter((series) => {
+    if (activeEvent !== null && series.event.trim() !== activeEvent) {
+      return false
+    }
+
+    if (filters.completeOnly && !isCompleteImportedSeries(series)) {
+      return false
+    }
+
+    if (
+      normalizedQuery.length > 0 &&
+      !matchesSeriesTeamQuery(series, normalizedQuery)
+    ) {
+      return false
+    }
+
+    return true
+  })
+}
+
+function matchesSeriesTeamQuery(
+  series: ImportedSeries,
+  normalizedQuery: string,
+): boolean {
+  if (series.teams !== null) {
+    if (
+      normalizeChampionName(series.teams[0].name).includes(normalizedQuery) ||
+      normalizeChampionName(series.teams[1].name).includes(normalizedQuery)
+    ) {
+      return true
+    }
+  }
+
+  return normalizeChampionName(series.teamsLabel).includes(normalizedQuery)
+}
+
+export function formatForkError(error: ForkSeriesError): string {
+  switch (error.code) {
+    case 'UnknownChampions': {
+      if (error.names.length === 0) {
+        return 'Could not match all champion names in the selected games.'
+      }
+
+      const shownNames = error.names.slice(0, 5)
+      const remainingCount = error.names.length - shownNames.length
+      const suffix = remainingCount > 0 ? ` and ${remainingCount} more` : ''
+      return `Could not match champion names: ${shownNames.join(', ')}${suffix}.`
+    }
+
+    case 'InvalidForkPoint':
+      return 'The selected game cannot be used as a fork point because earlier game data is incomplete.'
+
+    case 'SeriesAlreadyOver':
+      return 'The series has already ended after the selected game, so there is no next game to draft.'
+
+    case 'EngineRejected': {
+      const { engineError } = error
+      switch (engineError.code) {
+        case 'ChampionLocked':
+          return `Cannot fork series because ${engineError.championId} was picked in more than one game.`
+        case 'DuplicateInGame':
+          return `Cannot fork series because ${engineError.championId} appears more than once in the same game.`
+        case 'WrongPickCount':
+          return 'Cannot fork series because a recorded game does not have 5 picks per team.'
+        case 'WrongBanCount':
+          return 'Cannot fork series because a recorded game exceeds the 5-ban limit.'
+        case 'WrongGameNumber':
+          return 'Cannot fork series because the recorded game numbers are out of sequence.'
+        case 'SeriesOver':
+          return 'Cannot fork series because a game was recorded after the series had already ended.'
+        case 'InvalidSeries':
+          return 'Cannot fork series because the imported series configuration is invalid.'
+        default: {
+          const exhaustiveEngineError: never = engineError
+          return exhaustiveEngineError
+        }
+      }
+    }
+
+    default: {
+      const exhaustiveError: never = error
+      return exhaustiveError
+    }
+  }
+}

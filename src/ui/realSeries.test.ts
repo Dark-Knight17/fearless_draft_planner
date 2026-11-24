@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest'
+import type { ImportedSeries } from '../data/seriesImport'
+import {
+  filterImportedSeries,
+  formatForkError,
+  isCompleteImportedSeries,
+  listEvents,
+} from './realSeries'
+
+function makeSeries(overrides: Partial<ImportedSeries> = {}): ImportedSeries {
+  return {
+    id: 'series-1',
+    event: 'Aurora Cup',
+    stage: 'Semifinals',
+    scheduledStart: '2026-06-12T18:00:00Z',
+    teamsLabel: 'Emerald Wolves vs Amber Hawks',
+    teams: [
+      { id: 'team-ew', name: 'Emerald Wolves' },
+      { id: 'team-ah', name: 'Amber Hawks' },
+    ],
+    games: [
+      {
+        gameNumber: 1,
+        finished: true,
+        winnerTeamId: 'team-ew',
+        picksByTeamId: {
+          'team-ew': ['c-1', 'c-2', 'c-3', 'c-4', 'c-5'],
+          'team-ah': ['c-6', 'c-7', 'c-8', 'c-9', 'c-10'],
+        },
+      },
+      {
+        gameNumber: 2,
+        finished: true,
+        winnerTeamId: 'team-ah',
+        picksByTeamId: {
+          'team-ew': ['c-11', 'c-12', 'c-13', 'c-14', 'c-15'],
+          'team-ah': ['c-16', 'c-17', 'c-18', 'c-19', 'c-20'],
+        },
+      },
+    ],
+    validGameCount: 2,
+    ...overrides,
+  }
+}
+
+describe('listEvents', () => {
+  it('returns distinct non-empty event names sorted alphabetically', () => {
+    const seriesList: ImportedSeries[] = [
+      makeSeries({ id: 's-1', event: 'Zenith League' }),
+      makeSeries({ id: 's-2', event: 'Aurora Cup' }),
+      makeSeries({ id: 's-3', event: 'Zenith League' }),
+      makeSeries({ id: 's-4', event: '' }),
+      makeSeries({ id: 's-5', event: 'Beacon Invitational' }),
+    ]
+
+    expect(listEvents(seriesList)).toEqual([
+      'Aurora Cup',
+      'Beacon Invitational',
+      'Zenith League',
+    ])
+  })
+})
+
+describe('filterImportedSeries', () => {
+  const completeSeries = makeSeries({
+    id: 's-complete',
+    event: 'Aurora Cup',
+    teamsLabel: "St. O'Neil Owls vs Dr. Vale Vipers",
+    teams: [
+      { id: 't-1', name: "St. O'Neil Owls" },
+      { id: 't-2', name: 'Dr. Vale Vipers' },
+    ],
+  })
+
+  const partialSeries = makeSeries({
+    id: 's-partial',
+    event: 'Aurora Cup',
+    teamsLabel: 'Solar Lynx vs Tidal Bears',
+    teams: [
+      { id: 't-3', name: 'Solar Lynx' },
+      { id: 't-4', name: 'Tidal Bears' },
+    ],
+    validGameCount: 1,
+  })
+
+  const missingGamesSeries = makeSeries({
+    id: 's-missing',
+    event: '',
+    scheduledStart: '',
+    teamsLabel: 'Quartz Stags vs Cobalt Foxes',
+    teams: null,
+    games: [],
+    validGameCount: 0,
+  })
+
+  const otherEventSeries = makeSeries({
+    id: 's-other-event',
+    event: 'Zenith League',
+    teamsLabel: 'Solar Lynx vs Frost Herons',
+    teams: [
+      { id: 't-3', name: 'Solar Lynx' },
+      { id: 't-5', name: 'Frost Herons' },
+    ],
+  })
+
+  const allSeries = [
+    completeSeries,
+    partialSeries,
+    missingGamesSeries,
+    otherEventSeries,
+  ]
+
+  it('keeps all series including incomplete and missing-data entries when no filters are active', () => {
+    const filtered = filterImportedSeries(allSeries, {
+      event: null,
+      query: '',
+      completeOnly: false,
+    })
+
+    expect(filtered.map((entry) => entry.id)).toEqual([
+      's-complete',
+      's-partial',
+      's-missing',
+      's-other-event',
+    ])
+  })
+
+  it('filters by exact event name when an event is selected', () => {
+    const filtered = filterImportedSeries(allSeries, {
+      event: 'Aurora Cup',
+      query: '',
+      completeOnly: false,
+    })
+
+    expect(filtered.map((entry) => entry.id)).toEqual([
+      's-complete',
+      's-partial',
+    ])
+  })
+
+  it('matches team names using shared champion-name normalisation across apostrophes, periods, spaces, and missing teams', () => {
+    expect(
+      filterImportedSeries(allSeries, {
+        event: null,
+        query: 'stoneil',
+        completeOnly: false,
+      }).map((entry) => entry.id),
+    ).toEqual(['s-complete'])
+
+    expect(
+      filterImportedSeries(allSeries, {
+        event: null,
+        query: 'drvale',
+        completeOnly: false,
+      }).map((entry) => entry.id),
+    ).toEqual(['s-complete'])
+
+    expect(
+      filterImportedSeries(allSeries, {
+        event: null,
+        query: 'cobaltfoxes',
+        completeOnly: false,
+      }).map((entry) => entry.id),
+    ).toEqual(['s-missing'])
+  })
+
+  it('keeps only series whose games are all valid when completeOnly is enabled', () => {
+    expect(isCompleteImportedSeries(completeSeries)).toBe(true)
+    expect(isCompleteImportedSeries(partialSeries)).toBe(false)
+    expect(isCompleteImportedSeries(missingGamesSeries)).toBe(false)
+
+    const filtered = filterImportedSeries(allSeries, {
+      event: null,
+      query: '',
+      completeOnly: true,
+    })
+
+    expect(filtered.map((entry) => entry.id)).toEqual([
+      's-complete',
+      's-other-event',
+    ])
+  })
+})
+
+describe('formatForkError', () => {
+  it('lists up to 5 unknown champion names without a remainder suffix', () => {
+    expect(
+      formatForkError({
+        code: 'UnknownChampions',
+        names: ['Ashpaw', 'Brineblade', 'Cinderwing', 'Dr. Quill', 'Emberhorn'],
+      }),
+    ).toBe(
+      'Could not match champion names: Ashpaw, Brineblade, Cinderwing, Dr. Quill, Emberhorn.',
+    )
+  })
+
+  it('lists at most 5 unknown champion names followed by "and N more"', () => {
+    expect(
+      formatForkError({
+        code: 'UnknownChampions',
+        names: [
+          'Ashpaw',
+          'Brineblade',
+          'Cinderwing',
+          'Dr. Quill',
+          'Emberhorn',
+          'Frostveil',
+          'Gloomfang',
+        ],
+      }),
+    ).toBe(
+      'Could not match champion names: Ashpaw, Brineblade, Cinderwing, Dr. Quill, Emberhorn and 2 more.',
+    )
+  })
+
+  it('formats InvalidForkPoint, SeriesAlreadyOver, and EngineRejected as single readable sentences', () => {
+    expect(formatForkError({ code: 'InvalidForkPoint' })).toBe(
+      'The selected game cannot be used as a fork point because earlier game data is incomplete.',
+    )
+
+    expect(formatForkError({ code: 'SeriesAlreadyOver' })).toBe(
+      'The series has already ended after the selected game, so there is no next game to draft.',
+    )
+
+    expect(
+      formatForkError({
+        code: 'EngineRejected',
+        engineError: { code: 'ChampionLocked', championId: 'champ-01' },
+      }),
+    ).toBe(
+      'Cannot fork series because champ-01 was picked in more than one game.',
+    )
+
+    expect(
+      formatForkError({
+        code: 'EngineRejected',
+        engineError: { code: 'DuplicateInGame', championId: 'champ-04' },
+      }),
+    ).toBe(
+      'Cannot fork series because champ-04 appears more than once in the same game.',
+    )
+  })
+})
