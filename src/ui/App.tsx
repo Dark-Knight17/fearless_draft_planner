@@ -1,5 +1,13 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react'
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react'
 import type { KeyboardEvent } from 'react'
+import type { Champion } from '../data/championParser'
 import {
   clearPoolBoard,
   loadPoolBoard,
@@ -20,6 +28,7 @@ import {
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
+import { FearlessVault } from './FearlessVault'
 import { PoolsView } from './PoolsView'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
@@ -28,6 +37,7 @@ import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { useChampionCatalog } from './useChampionCatalog'
+import { getLockGameMap, getVaultGames } from './vault'
 
 type WorkspaceTab = 'draft' | 'pools'
 
@@ -283,6 +293,23 @@ export function App() {
 
   const wins = series === null ? null : getWins(series)
   const seriesOver = series === null ? false : isSeriesOver(series)
+  const vaultGames = useMemo(
+    () => (series === null ? [] : getVaultGames(series)),
+    [series],
+  )
+  const lockGameMap = useMemo(
+    () => (series === null ? new Map<string, number>() : getLockGameMap(series)),
+    [series],
+  )
+  const championsById = useMemo(
+    () =>
+      catalogState.status === 'ready'
+        ? new Map(
+            catalogState.champions.map((champion) => [champion.id, champion]),
+          )
+        : new Map<string, Champion>(),
+    [catalogState],
+  )
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
@@ -378,6 +405,16 @@ export function App() {
               wins={wins}
               isOver={seriesOver}
               statusAnnouncement={statusAnnouncement}
+            />
+
+            <FearlessVault
+              vaultGames={vaultGames}
+              lockedCount={lockGameMap.size}
+              teamNames={{
+                team1: series.team1Name,
+                team2: series.team2Name,
+              }}
+              championsById={championsById}
             />
 
             <div
