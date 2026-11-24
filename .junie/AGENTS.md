@@ -13,6 +13,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - A licensed dataset lives in a sibling folder outside this project. Read it (read-only) only when a task explicitly asks.
 - Never copy any of its files or contents into this project, in any form (samples, extracts, caches). Tests and fixtures use invented data only.
 - Champion IDs are Riot Data Dragon keys. The champion list and icons come from Data Dragon, never from the dataset.
+- Imported data may show team names and champion picks only. No player names, team logos or photos. Real team and champion names from the dataset must never appear in code, tests, comments, README or committed files.
 
 ## How to work
 - Only edit files inside this project folder.
