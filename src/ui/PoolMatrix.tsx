@@ -24,6 +24,7 @@ export interface PoolMatrixProps {
   teamNames: Record<Team, string>
   poolState: PoolState
   lockedIds: ReadonlySet<string>
+  lockGameMap: ReadonlyMap<string, number>
   knownChampionIds: ReadonlySet<string>
   championsById: ReadonlyMap<string, Champion>
   onSelectTeam: (team: Team) => void
@@ -63,6 +64,7 @@ export function PoolMatrix({
   teamNames,
   poolState,
   lockedIds,
+  lockGameMap,
   knownChampionIds,
   championsById,
   onSelectTeam,
@@ -215,6 +217,7 @@ export function PoolMatrix({
                             cell,
                           )}
                           lockedIds={lockedIds}
+                          lockGameMap={lockGameMap}
                           championsById={championsById}
                           onSelectCell={onSelectCell}
                           onRemoveChampion={onRemoveChampion}

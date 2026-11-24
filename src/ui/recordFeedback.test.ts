@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { EngineError, Series } from '../engine/types'
-import { formatEngineError, formatRecordedGameStatus } from './recordFeedback'
+import {
+  formatChampionClickMessage,
+  formatEngineError,
+  formatRecordedGameStatus,
+} from './recordFeedback'
 
 const TEAM_NAMES = {
   team1: 'Emerald Wolves',
@@ -123,5 +127,68 @@ describe('formatRecordedGameStatus', () => {
     expect(formatRecordedGameStatus(completedSeries, 2)).toBe(
       'Game 2 recorded. FlyQuest wins the series 2-0.',
     )
+  })
+})
+
+describe('formatChampionClickMessage', () => {
+  it('formats locked champion click messages with the game number when known', () => {
+    expect(
+      formatChampionClickMessage({
+        championName: 'Valkyrie',
+        status: { kind: 'locked' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: true,
+        lockedGameNumber: 2,
+      }),
+    ).toBe('Valkyrie is locked for the rest of the series (picked in Game 2).')
+
+    expect(
+      formatChampionClickMessage({
+        championName: 'Valkyrie',
+        status: { kind: 'locked' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: false,
+      }),
+    ).toBe('Valkyrie is locked for the rest of the series.')
+  })
+
+  it('formats picked and banned champion click messages with entered team names', () => {
+    expect(
+      formatChampionClickMessage({
+        championName: 'Bastion',
+        status: { kind: 'picked', team: 'team1' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: true,
+      }),
+    ).toBe('Bastion is already picked by Emerald Wolves this game')
+
+    expect(
+      formatChampionClickMessage({
+        championName: 'Zephyr',
+        status: { kind: 'banned', team: 'team2' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: true,
+      }),
+    ).toBe('Zephyr is already banned by Amber Hawks this game')
+  })
+
+  it('prompts to select a slot when available with no slot selected and returns null when assignable', () => {
+    expect(
+      formatChampionClickMessage({
+        championName: 'Solstice',
+        status: { kind: 'available' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: false,
+      }),
+    ).toBe('Select a pick or ban slot before choosing Solstice')
+
+    expect(
+      formatChampionClickMessage({
+        championName: 'Solstice',
+        status: { kind: 'available' },
+        teamNames: TEAM_NAMES,
+        hasSelectedSlot: true,
+      }),
+    ).toBeNull()
   })
 })

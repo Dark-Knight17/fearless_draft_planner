@@ -492,6 +492,7 @@ export function App() {
                       key={series.games.length}
                       series={series}
                       champions={catalogState.champions}
+                      lockGameMap={lockGameMap}
                       initialDraft={restoredDraft ?? undefined}
                       initialStatusMessage={statusAnnouncement}
                       onDraftChange={handleDraftChange}
@@ -531,6 +532,7 @@ export function App() {
                 <PoolsView
                   series={series}
                   champions={catalogState.champions}
+                  lockGameMap={lockGameMap}
                   poolState={poolState}
                   onPoolAction={handlePoolAction}
                 />

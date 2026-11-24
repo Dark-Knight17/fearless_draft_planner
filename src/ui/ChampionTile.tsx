@@ -14,6 +14,7 @@ export interface ChampionTileProps<
   status: S
   selectedTeam: Team | null
   teamNames: Record<Team, string>
+  lockedGameNumber?: number
   unselectedTargetLabel?: 'slot' | 'cell'
   onClick: (champion: Champion, status: S) => void
 }
@@ -37,6 +38,7 @@ export function ChampionTile<
   status,
   selectedTeam,
   teamNames,
+  lockedGameNumber,
   unselectedTargetLabel = 'slot',
   onClick,
 }: ChampionTileProps<S>) {
@@ -94,14 +96,34 @@ export function ChampionTile<
     statusBadgeClasses =
       status.team === 'team1' ? 'text-emerald-300/80' : 'text-amber-300/80'
   } else if (status.kind === 'locked') {
-    ariaLabel = `${champion.name}, locked for the rest of the series`
-    tooltip = 'Locked for the rest of the series'
+    const lockedReason =
+      lockedGameNumber !== undefined
+        ? `locked for the rest of the series (picked in Game ${lockedGameNumber})`
+        : 'locked for the rest of the series'
+    ariaLabel = `${champion.name}, ${lockedReason}`
+    tooltip =
+      lockedGameNumber !== undefined
+        ? `Locked for the rest of the series (picked in Game ${lockedGameNumber})`
+        : 'Locked for the rest of the series'
     buttonStateClasses =
       'cursor-not-allowed border-slate-900 bg-slate-950/95'
     imageStateClasses = 'grayscale brightness-50'
     nameClasses = 'text-slate-500'
-    statusBadgeText = 'Locked'
+    statusBadgeText =
+      lockedGameNumber !== undefined
+        ? `Locked · Game ${lockedGameNumber}`
+        : 'Locked'
     statusBadgeClasses = 'text-slate-400'
+  } else if (lockedGameNumber !== undefined) {
+    statusBadgeText = `Locked · Game ${lockedGameNumber}`
+    statusBadgeClasses = 'text-slate-400'
+    tooltip = `Locked for the rest of the series (picked in Game ${lockedGameNumber})`
+    ariaLabel =
+      selectedTeam === null
+        ? unselectedTargetLabel === 'cell'
+          ? `${champion.name}, locked for the rest of the series (picked in Game ${lockedGameNumber}), select a cell to add`
+          : `${champion.name}, locked for the rest of the series (picked in Game ${lockedGameNumber}), select a slot to assign`
+        : `${champion.name}, available, locked for the rest of the series (picked in Game ${lockedGameNumber})`
   } else if (selectedTeam === null) {
     ariaLabel =
       unselectedTargetLabel === 'cell'

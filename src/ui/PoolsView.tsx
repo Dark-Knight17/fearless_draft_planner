@@ -14,6 +14,7 @@ import type { PoolAction, PoolCell, PoolState } from './poolBoard'
 export interface PoolsViewProps {
   series: Series
   champions: readonly Champion[]
+  lockGameMap: ReadonlyMap<string, number>
   poolState: PoolState
   onPoolAction: Dispatch<PoolAction>
 }
@@ -32,6 +33,7 @@ function getFilterChipClasses(isActive: boolean): string {
 export function PoolsView({
   series,
   champions,
+  lockGameMap,
   poolState,
   onPoolAction,
 }: PoolsViewProps) {
@@ -148,6 +150,7 @@ export function PoolsView({
         teamNames={teamNames}
         poolState={poolState}
         lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
         knownChampionIds={knownChampionIds}
         championsById={championsById}
         onSelectTeam={handleSelectTeam}
@@ -238,6 +241,7 @@ export function PoolsView({
                   status={tileStatus}
                   selectedTeam={selectedTeam}
                   teamNames={teamNames}
+                  lockedGameNumber={lockGameMap.get(champion.id)}
                   unselectedTargetLabel="cell"
                   onClick={handleChampionClick}
                 />

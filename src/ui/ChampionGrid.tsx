@@ -11,6 +11,7 @@ export interface ChampionGridProps {
   statusFilter: StatusFilter
   draftUsage: DraftUsage
   lockedIds: ReadonlySet<string>
+  lockGameMap: ReadonlyMap<string, number>
   selectedTeam: Team | null
   teamNames: Record<Team, string>
   onChampionClick: (champion: Champion, status: ChampionStatus) => void
@@ -31,6 +32,7 @@ export function ChampionGrid({
   statusFilter,
   draftUsage,
   lockedIds,
+  lockGameMap,
   selectedTeam,
   teamNames,
   onChampionClick,
@@ -50,6 +52,7 @@ export function ChampionGrid({
               status={status}
               selectedTeam={selectedTeam}
               teamNames={teamNames}
+              lockedGameNumber={lockGameMap.get(champion.id)}
               onClick={onChampionClick}
             />
           )

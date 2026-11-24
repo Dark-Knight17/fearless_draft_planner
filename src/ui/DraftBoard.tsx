@@ -18,11 +18,16 @@ import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
 import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
-import { formatEngineError, formatRecordedGameStatus } from './recordFeedback'
+import {
+  formatChampionClickMessage,
+  formatEngineError,
+  formatRecordedGameStatus,
+} from './recordFeedback'
 
 export interface DraftBoardProps {
   series: Series
   champions: readonly Champion[]
+  lockGameMap: ReadonlyMap<string, number>
   initialDraft?: DraftState
   initialStatusMessage?: string | null
   onDraftChange?: (draft: SavedDraft) => void
@@ -51,6 +56,7 @@ function getFilterChipClasses(isActive: boolean): string {
 export function DraftBoard({
   series,
   champions,
+  lockGameMap,
   initialDraft,
   initialStatusMessage = null,
   onDraftChange,
@@ -141,31 +147,16 @@ export function DraftBoard({
   }
 
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
-    if (status.kind === 'locked') {
-      setFeedbackMessage(
-        `${champion.name} is locked for the rest of the series`,
-      )
-      return
-    }
+    const clickMessage = formatChampionClickMessage({
+      championName: champion.name,
+      status,
+      teamNames,
+      hasSelectedSlot: draftState.selectedSlot !== null,
+      lockedGameNumber: lockGameMap.get(champion.id),
+    })
 
-    if (status.kind === 'picked') {
-      setFeedbackMessage(
-        `${champion.name} is already picked by ${teamNames[status.team]} this game`,
-      )
-      return
-    }
-
-    if (status.kind === 'banned') {
-      setFeedbackMessage(
-        `${champion.name} is already banned by ${teamNames[status.team]} this game`,
-      )
-      return
-    }
-
-    if (draftState.selectedSlot === null) {
-      setFeedbackMessage(
-        `Select a pick or ban slot before choosing ${champion.name}`,
-      )
+    if (clickMessage !== null) {
+      setFeedbackMessage(clickMessage)
       return
     }
 
@@ -370,6 +361,7 @@ export function DraftBoard({
           statusFilter={selectedStatus}
           draftUsage={draftUsage}
           lockedIds={lockedIds}
+          lockGameMap={lockGameMap}
           selectedTeam={selectedTeam}
           teamNames={teamNames}
           onChampionClick={handleChampionClick}

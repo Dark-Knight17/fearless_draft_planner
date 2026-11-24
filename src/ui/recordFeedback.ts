@@ -1,9 +1,49 @@
 import { getWins, isSeriesOver } from '../engine/rules'
 import type { EngineError, Series, Team } from '../engine/types'
+import type { ChampionStatus } from './championStatus'
 
 export interface FormatEngineErrorOptions {
   teamNames: Record<Team, string>
   resolveChampionName?: (championId: string) => string | undefined
+}
+
+export interface FormatChampionClickMessageOptions {
+  championName: string
+  status: ChampionStatus
+  teamNames: Record<Team, string>
+  hasSelectedSlot: boolean
+  lockedGameNumber?: number
+}
+
+export function formatChampionClickMessage({
+  championName,
+  status,
+  teamNames,
+  hasSelectedSlot,
+  lockedGameNumber,
+}: FormatChampionClickMessageOptions): string | null {
+  switch (status.kind) {
+    case 'locked':
+      return lockedGameNumber !== undefined
+        ? `${championName} is locked for the rest of the series (picked in Game ${lockedGameNumber}).`
+        : `${championName} is locked for the rest of the series.`
+
+    case 'picked':
+      return `${championName} is already picked by ${teamNames[status.team]} this game`
+
+    case 'banned':
+      return `${championName} is already banned by ${teamNames[status.team]} this game`
+
+    case 'available':
+      return hasSelectedSlot
+        ? null
+        : `Select a pick or ban slot before choosing ${championName}`
+
+    default: {
+      const exhaustiveCheck: never = status
+      return exhaustiveCheck
+    }
+  }
 }
 
 export function formatEngineError(

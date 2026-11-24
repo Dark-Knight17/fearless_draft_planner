@@ -19,6 +19,7 @@ export interface PoolCellProps {
   count: PoolCellCount
   isSelected: boolean
   lockedIds: ReadonlySet<string>
+  lockGameMap: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
   onSelectCell: (cell: PoolCellTarget | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
@@ -61,6 +62,7 @@ export function PoolCell({
   count,
   isSelected,
   lockedIds,
+  lockGameMap,
   championsById,
   onSelectCell,
   onRemoveChampion,
@@ -115,11 +117,20 @@ export function PoolCell({
           {visibleEntries.map(({ championId, champion }) => {
             const displayName = champion.name
             const isLocked = lockedIds.has(championId)
+            const lockedGameNumber = lockGameMap.get(championId)
+            const lockedLabel =
+              lockedGameNumber !== undefined
+                ? `Locked · Game ${lockedGameNumber}`
+                : 'Locked'
+            const entryTooltip = isLocked
+              ? `${displayName} — ${lockedLabel}`
+              : displayName
 
             return (
               <li
                 key={championId}
-                className={`relative flex w-16 flex-col items-center rounded-lg border p-1.5 text-center ${
+                title={entryTooltip}
+                className={`relative flex w-20 flex-col items-center rounded-lg border p-1.5 text-center ${
                   isLocked
                     ? 'border-slate-800/90 bg-slate-950/90'
                     : 'border-slate-700/80 bg-slate-900/95'
@@ -157,8 +168,8 @@ export function PoolCell({
                 </span>
 
                 {isLocked && (
-                  <span className="text-[10px] leading-3.5 font-semibold text-slate-400">
-                    Locked
+                  <span className="whitespace-nowrap text-[10px] leading-3.5 font-semibold text-slate-400">
+                    {lockedLabel}
                   </span>
                 )}
 
