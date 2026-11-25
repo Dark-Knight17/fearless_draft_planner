@@ -295,6 +295,57 @@ describe('poolBoard', () => {
     expect(reset).toEqual(createInitialPoolState())
   })
 
+  it('replaces the pools with finished pools and clears selectedCell without mutating its input', () => {
+    let previous = createInitialPoolState()
+    previous = poolBoardReducer(previous, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Top', prio: 'High Prio' },
+    })
+    previous = poolBoardReducer(previous, {
+      type: 'addChampion',
+      championId: 'champ-01',
+    })
+
+    let finished = createInitialPoolState()
+    finished = poolBoardReducer(finished, {
+      type: 'selectCell',
+      cell: { team: 'team2', role: 'Mid', prio: 'Semi Prio' },
+    })
+    finished = poolBoardReducer(finished, {
+      type: 'addChampion',
+      championId: 'champ-02',
+    })
+    finished = poolBoardReducer(finished, {
+      type: 'addChampion',
+      championId: 'champ-03',
+    })
+    const frozenPrevious = freezePoolState(previous)
+    const frozenFinished = freezePoolState(finished)
+
+    const replaced = poolBoardReducer(frozenPrevious, {
+      type: 'replacePools',
+      pools: frozenFinished.pools,
+    })
+
+    expect(replaced.selectedCell).toBeNull()
+    expect(replaced.pools).toEqual(finished.pools)
+    expect(replaced.pools.team1.Top['High Prio']).toEqual([])
+    expect(replaced.pools.team2.Mid['Semi Prio']).toEqual([
+      'champ-02',
+      'champ-03',
+    ])
+    expect(frozenPrevious.selectedCell).toEqual({
+      team: 'team1',
+      role: 'Top',
+      prio: 'High Prio',
+    })
+    expect(frozenPrevious.pools.team1.Top['High Prio']).toEqual(['champ-01'])
+    expect(frozenFinished.pools.team2.Mid['Semi Prio']).toEqual([
+      'champ-02',
+      'champ-03',
+    ])
+  })
+
   it('seeds initial state from restored pools with selectedCell null', () => {
     const base = createInitialPoolState()
     const restoredPools = {

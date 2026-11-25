@@ -26,6 +26,7 @@ export type PoolAction =
   | { type: 'addChampion'; championId: string }
   | { type: 'removeChampion'; cell: PoolCell; championId: string }
   | { type: 'reset' }
+  | { type: 'replacePools'; pools: PoolsByTeam }
 
 export interface PoolCellCount {
   total: number
@@ -166,6 +167,9 @@ export function poolBoardReducer(
 
     case 'reset':
       return createInitialPoolState()
+
+    case 'replacePools':
+      return { pools: action.pools, selectedCell: null }
 
     default: {
       const exhaustiveCheck: never = action
