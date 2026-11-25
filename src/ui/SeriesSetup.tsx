@@ -7,6 +7,7 @@ export interface SeriesSetupProps {
     team1Name: string,
     team2Name: string,
   ) => void
+  onStartDemo: () => void
 }
 
 const BEST_OF_OPTIONS: readonly {
@@ -19,7 +20,7 @@ const BEST_OF_OPTIONS: readonly {
   { value: 5, label: 'Bo5', hint: 'First to 3 wins' },
 ]
 
-export function SeriesSetup({ onStartSeries }: SeriesSetupProps) {
+export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [team1Input, setTeam1Input] = useState('Team 1')
   const [team2Input, setTeam2Input] = useState('Team 2')
@@ -125,12 +126,30 @@ export function SeriesSetup({ onStartSeries }: SeriesSetupProps) {
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-        >
-          Start series
-        </button>
+        <div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+            >
+              Start series
+            </button>
+            <button
+              type="button"
+              onClick={onStartDemo}
+              aria-describedby="series-setup-demo-caption"
+              className="w-full rounded-xl border border-slate-700 bg-slate-800/80 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
+            >
+              Try a demo series
+            </button>
+          </div>
+          <p
+            id="series-setup-demo-caption"
+            className="mt-2 text-xs text-slate-400 sm:text-right"
+          >
+            Loads an invented Bo5, 1-1, with pools filled in.
+          </p>
+        </div>
       </form>
     </section>
   )

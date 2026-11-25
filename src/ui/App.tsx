@@ -37,6 +37,7 @@ import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesView } from './RealSeriesView'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
+import { buildDemoScenario } from './demoScenario'
 import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
@@ -62,6 +63,8 @@ interface ImportSourceMeta {
 const RESTORED_NOTICE = 'Series restored from this browser.'
 const CORRUPTED_NOTICE = "Saved data couldn't be read and was discarded."
 const CORRUPTED_POOLS_NOTICE = "Saved pools couldn't be read and were discarded."
+const DEMO_HINT =
+  'Demo series with invented teams. Try recording Game 3, then open the Pools tab to see the crossed-out champions.'
 const SAVE_FAILED_NOTICE =
   "Progress couldn't be saved in this browser. Continuing in memory."
 
@@ -194,6 +197,7 @@ export function App() {
   const [storageNotice, setStorageNotice] = useState<string | null>(
     initialSession.notice,
   )
+  const [showDemoHint, setShowDemoHint] = useState(false)
   const hasShownSaveFailureRef = useRef(false)
 
   useEffect(() => {
@@ -246,8 +250,28 @@ export function App() {
     setActiveTab('draft')
     setStatusAnnouncement(null)
     setStorageNotice(null)
+    setShowDemoHint(false)
     clearPoolBoard(storage)
     saveSeriesToBrowser(nextSeries, createEmptySavedDraft())
+  }
+
+  function handleStartDemo() {
+    const demo = buildDemoScenario()
+    setSeries(demo.series)
+    setSeriesInstanceId((current) => current + 1)
+    setImportSource(null)
+    setRestoredDraft(null)
+    dispatchPool({ type: 'replacePools', pools: demo.pools })
+    setActiveTab('draft')
+    setStatusAnnouncement(null)
+    setStorageNotice(null)
+    setShowDemoHint(true)
+    saveSeriesToBrowser(demo.series, createEmptySavedDraft())
+    const poolsResult = savePoolBoard(storage, demo.pools)
+    if (!poolsResult.ok && !hasShownSaveFailureRef.current) {
+      hasShownSaveFailureRef.current = true
+      setStorageNotice(SAVE_FAILED_NOTICE)
+    }
   }
 
   function handleForkSeries({
@@ -286,6 +310,7 @@ export function App() {
       `Forked after Game ${forkAfterGame}. ${lockedCount} ${lockedCount === 1 ? 'champion' : 'champions'} locked.`,
     )
     setStorageNotice(null)
+    setShowDemoHint(false)
     clearSeriesProgress(storage)
     clearPoolBoard(storage)
 
@@ -300,6 +325,7 @@ export function App() {
     setActiveTab('draft')
     setStatusAnnouncement(null)
     setStorageNotice(null)
+    setShowDemoHint(false)
     clearSeriesProgress(storage)
     clearPoolBoard(storage)
   }
@@ -610,42 +636,59 @@ export function App() {
           className={activeTab === 'draft' ? 'mt-5' : 'mt-5 hidden'}
         >
           {series === null || wins === null ? (
-            <SeriesSetup onStartSeries={handleStartSeries} />
+            <SeriesSetup
+              onStartSeries={handleStartSeries}
+              onStartDemo={handleStartDemo}
+            />
           ) : (
-            !seriesOver && (
-              <>
-                {catalogState.status === 'loading' && (
-                  <p
-                    role="status"
-                    className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+            <>
+              {showDemoHint && (
+                <div
+                  role="note"
+                  className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
+                >
+                  <p>{DEMO_HINT}</p>
+                  <button
+                    type="button"
+                    onClick={() => setShowDemoHint(false)}
+                    className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
                   >
-                    Loading champion catalog…
-                  </p>
-                )}
+                    Dismiss
+                  </button>
+                </div>
+              )}
 
-                {catalogState.status === 'error' && (
-                  <div
-                    role="alert"
-                    className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
-                  >
-                    {catalogState.message}
-                  </div>
-                )}
+              {!seriesOver && catalogState.status === 'loading' && (
+                <p
+                  role="status"
+                  className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                >
+                  Loading champion catalog…
+                </p>
+              )}
 
-                {catalogState.status === 'ready' && (
-                  <DraftBoard
-                    key={`${seriesInstanceId}-${series.games.length}`}
-                    series={series}
-                    champions={catalogState.champions}
-                    lockGameMap={lockGameMap}
-                    initialDraft={restoredDraft ?? undefined}
-                    initialStatusMessage={statusAnnouncement}
-                    onDraftChange={handleDraftChange}
-                    onRecordGame={handleRecordGame}
-                  />
-                )}
-              </>
-            )
+              {!seriesOver && catalogState.status === 'error' && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                >
+                  {catalogState.message}
+                </div>
+              )}
+
+              {!seriesOver && catalogState.status === 'ready' && (
+                <DraftBoard
+                  key={`${seriesInstanceId}-${series.games.length}`}
+                  series={series}
+                  champions={catalogState.champions}
+                  lockGameMap={lockGameMap}
+                  initialDraft={restoredDraft ?? undefined}
+                  initialStatusMessage={statusAnnouncement}
+                  onDraftChange={handleDraftChange}
+                  onRecordGame={handleRecordGame}
+                />
+              )}
+            </>
           )}
         </div>
 
