@@ -1,1 +1,89 @@
 @import "tailwindcss";
+
+/*
+ * Single vocabulary: use M3-named classes for radius, type, shadow, easing,
+ * duration and breakpoints; use Tailwind's default scale for everything else.
+ */
+
+@theme {
+  --font-sans: 'Roboto', system-ui, sans-serif;
+
+  /* Type scale: literal styles (size in rem, tracking in px) */
+  --text-display-large: 3.5625rem;
+  --text-display-large--line-height: 4rem;
+  --text-display-large--font-weight: 400;
+  --text-display-large--letter-spacing: -0.25px;
+
+  --text-display-medium: 2.8125rem;
+  --text-display-medium--line-height: 3.25rem;
+  --text-display-medium--font-weight: 400;
+  --text-display-medium--letter-spacing: 0px;
+
+  --text-display-small: 2.25rem;
+  --text-display-small--line-height: 2.75rem;
+  --text-display-small--font-weight: 400;
+  --text-display-small--letter-spacing: 0px;
+
+  --text-headline-large: 2rem;
+  --text-headline-large--line-height: 2.5rem;
+  --text-headline-large--font-weight: 400;
+  --text-headline-large--letter-spacing: 0px;
+
+  --text-headline-medium: 1.75rem;
+  --text-headline-medium--line-height: 2.25rem;
+  --text-headline-medium--font-weight: 400;
+  --text-headline-medium--letter-spacing: 0px;
+
+  --text-title-large: 1.375rem;
+  --text-title-large--line-height: 1.75rem;
+  --text-title-large--font-weight: 400;
+  --text-title-large--letter-spacing: 0px;
+
+  --text-label-small: 0.6875rem;
+  --text-label-small--line-height: 1rem;
+  --text-label-small--font-weight: 500;
+  --text-label-small--letter-spacing: 0.5px;
+}
+
+@theme inline {
+  /* Type scale: aliased to matching Tailwind text-xs / sm / base / 2xl */
+  --text-headline-small: var(--text-2xl);
+  --text-headline-small--line-height: var(--text-2xl--line-height);
+  --text-headline-small--font-weight: 400;
+  --text-headline-small--letter-spacing: 0px;
+
+  --text-title-medium: var(--text-base);
+  --text-title-medium--line-height: var(--text-base--line-height);
+  --text-title-medium--font-weight: 500;
+  --text-title-medium--letter-spacing: 0.15px;
+
+  --text-title-small: var(--text-sm);
+  --text-title-small--line-height: var(--text-sm--line-height);
+  --text-title-small--font-weight: 500;
+  --text-title-small--letter-spacing: 0.1px;
+
+  --text-body-large: var(--text-base);
+  --text-body-large--line-height: var(--text-base--line-height);
+  --text-body-large--font-weight: 400;
+  --text-body-large--letter-spacing: 0.5px;
+
+  --text-body-medium: var(--text-sm);
+  --text-body-medium--line-height: var(--text-sm--line-height);
+  --text-body-medium--font-weight: 400;
+  --text-body-medium--letter-spacing: 0.25px;
+
+  --text-body-small: var(--text-xs);
+  --text-body-small--line-height: var(--text-xs--line-height);
+  --text-body-small--font-weight: 400;
+  --text-body-small--letter-spacing: 0.4px;
+
+  --text-label-large: var(--text-sm);
+  --text-label-large--line-height: var(--text-sm--line-height);
+  --text-label-large--font-weight: 500;
+  --text-label-large--letter-spacing: 0.1px;
+
+  --text-label-medium: var(--text-xs);
+  --text-label-medium--line-height: var(--text-xs--line-height);
+  --text-label-medium--font-weight: 500;
+  --text-label-medium--letter-spacing: 0.5px;
+}
