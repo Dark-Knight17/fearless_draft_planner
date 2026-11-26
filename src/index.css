@@ -43,6 +43,14 @@
   --text-label-small--line-height: 1rem;
   --text-label-small--font-weight: 500;
   --text-label-small--letter-spacing: 0.5px;
+
+  /* Shape scale: literal radii not in Tailwind's default scale */
+  --radius-large-increased: 1.25rem;
+  --radius-extra-large: 1.75rem;
+  --radius-extra-extra-large: 3rem;
+
+  /* Elevation: level 0 has no shadow */
+  --shadow-level-0: none;
 }
 
 @theme inline {
@@ -86,4 +94,19 @@
   --text-label-medium--line-height: var(--text-xs--line-height);
   --text-label-medium--font-weight: 500;
   --text-label-medium--letter-spacing: 0.5px;
+
+  /* Shape scale: aliased to matching Tailwind radius tokens */
+  --radius-extra-small: var(--radius-sm);
+  --radius-small: var(--radius-lg);
+  --radius-medium: var(--radius-xl);
+  --radius-large: var(--radius-2xl);
+  --radius-extra-large-increased: var(--radius-4xl);
+
+  /* Elevation: levels 1-3 (1dp, 3dp, 6dp) aliased to closest Tailwind shadows */
+  --shadow-level-1: var(--shadow-xs);
+  --shadow-level-2: var(--shadow-sm);
+  --shadow-level-3: var(--shadow-md);
+
+  /* Touch target: 48px (12 * 4px base spacing) */
+  --spacing-touch-target: calc(var(--spacing) * 12);
 }
