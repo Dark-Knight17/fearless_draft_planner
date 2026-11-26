@@ -54,9 +54,9 @@ export function RealSeriesFileLoader({
   return (
     <section
       aria-labelledby={`${fileInputId}-heading`}
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 sm:p-5"
+      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 medium:flex-row medium:items-start medium:justify-between">
         <div>
           <h2
             id={`${fileInputId}-heading`}
@@ -84,7 +84,7 @@ export function RealSeriesFileLoader({
         )}
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5 medium:flex-row medium:items-center medium:justify-between">
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor={fileInputId}
@@ -124,7 +124,7 @@ export function RealSeriesFileLoader({
 
       <ul
         aria-label="Required CSV tables checklist"
-        className="mt-4 grid gap-2.5 sm:grid-cols-3"
+        className="mt-4 grid gap-2.5 medium:grid-cols-3"
       >
         {REQUIRED_CSV_TABLES.map((tableKind) => {
           const isFound = foundTables.has(tableKind)

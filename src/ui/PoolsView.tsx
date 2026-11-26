@@ -20,7 +20,7 @@ export interface PoolsViewProps {
 }
 
 const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10'
+  'grid grid-cols-3 gap-3 medium:grid-cols-5 expanded:grid-cols-7 large:grid-cols-10'
 
 function getFilterChipClasses(isActive: boolean): string {
   return `rounded-full border px-3 py-1 text-xs transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
@@ -159,7 +159,7 @@ export function PoolsView({
       />
 
       <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
           <p
             aria-live="polite"
             className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
@@ -167,14 +167,14 @@ export function PoolsView({
             {statusLineText}
           </p>
 
-          <div className="flex items-center gap-3 sm:justify-end">
+          <div className="flex items-center gap-3 medium:justify-end">
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search champions…"
               aria-label="Search champions for pool"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:w-64"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none medium:w-64"
             />
             <p className="shrink-0 text-sm text-slate-400 tabular-nums">
               {filteredChampions.length}{' '}

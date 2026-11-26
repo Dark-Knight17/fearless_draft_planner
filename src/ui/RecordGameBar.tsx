@@ -30,7 +30,7 @@ export function RecordGameBar({
       : null
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 medium:flex-row medium:items-center medium:justify-between">
       <fieldset className="min-w-0">
         <legend className="text-xs font-medium tracking-wider text-slate-400 uppercase">
           Game {gameNumber} winner
@@ -74,7 +74,7 @@ export function RecordGameBar({
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-3 sm:justify-end">
+      <div className="flex flex-wrap items-center gap-3 medium:justify-end">
         {disabledReason !== null && (
           <p id={reasonId} className="text-xs font-medium text-slate-400">
             {disabledReason}

@@ -445,7 +445,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 medium:px-6">
         {storageNotice !== null && (
           <div
             role="status"
@@ -474,7 +474,7 @@ export function App() {
           </header>
         ) : (
           <>
-            <header className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <header className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 medium:flex-row medium:items-center medium:justify-between">
               <div>
                 <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
                   Fearless Draft Planner
@@ -521,7 +521,7 @@ export function App() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <div className="flex flex-wrap items-center gap-2.5 self-start medium:self-auto">
                 {series.games.length > 0 && (
                   <button
                     type="button"
@@ -700,7 +700,7 @@ export function App() {
           className={activeTab === 'pools' ? 'mt-5' : 'mt-5 hidden'}
         >
           {series === null || wins === null ? (
-            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center shadow-xl shadow-black/30 sm:p-8">
+            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center shadow-xl shadow-black/30 medium:p-8">
               <h2 className="text-lg font-semibold text-slate-100">
                 No active series yet
               </h2>
@@ -758,7 +758,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-900 px-4 py-6 text-center text-xs text-slate-500 sm:px-6">
+      <footer className="border-t border-slate-900 px-4 py-6 text-center text-xs text-slate-500 medium:px-6">
         <p className="mx-auto max-w-3xl">
           Fearless Draft Planner isn't endorsed by Riot Games and doesn't
           reflect the views or opinions of Riot Games or anyone officially

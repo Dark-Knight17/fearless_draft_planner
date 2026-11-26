@@ -257,7 +257,7 @@ export function RealSeriesDetail({
   return (
     <section
       aria-label="Selected imported series details"
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 sm:p-5"
+      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
     >
       <header className="border-b border-slate-800/80 pb-4">
         <p className="text-xs font-medium text-slate-400">
@@ -390,7 +390,7 @@ export function RealSeriesDetail({
           Fork into planner
         </h3>
 
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 medium:grid-cols-2">
           <div>
             <label
               htmlFor={bestOfSelectId}

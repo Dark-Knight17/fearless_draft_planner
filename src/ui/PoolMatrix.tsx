@@ -82,9 +82,9 @@ export function PoolMatrix({
   return (
     <section
       aria-label={`${activeTeamName} role pool matrix`}
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 sm:p-5"
+      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
         <div>
           <h2 className="text-base font-semibold text-slate-100">
             Role Pool Matrix

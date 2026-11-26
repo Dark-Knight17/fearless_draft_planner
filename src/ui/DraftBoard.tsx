@@ -225,7 +225,7 @@ export function DraftBoard({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 expanded:grid-cols-2">
         <TeamDraftCard
           team="team1"
           teamName={series.team1Name}
@@ -259,7 +259,7 @@ export function DraftBoard({
       />
 
       <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
           <p
             aria-live="polite"
             className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
@@ -267,14 +267,14 @@ export function DraftBoard({
             {statusLineText}
           </p>
 
-          <div className="flex items-center gap-3 sm:justify-end">
+          <div className="flex items-center gap-3 medium:justify-end">
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search champions…"
               aria-label="Search champions"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none sm:w-64"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none medium:w-64"
             />
             <p className="shrink-0 text-sm text-slate-400 tabular-nums">
               {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}

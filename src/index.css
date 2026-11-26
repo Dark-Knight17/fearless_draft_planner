@@ -58,6 +58,13 @@
   --ease-standard-accelerate: cubic-bezier(0.3, 0, 1, 1);
   --ease-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
   --ease-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* Breakpoints: reset Tailwind defaults and use M3 window size classes (in rem) */
+  --breakpoint-*: initial;
+  --breakpoint-medium: 37.5rem;
+  --breakpoint-expanded: 52.5rem;
+  --breakpoint-large: 75rem;
+  --breakpoint-extra-large: 100rem;
 }
 
 @theme inline {

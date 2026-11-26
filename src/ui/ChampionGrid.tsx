@@ -18,7 +18,7 @@ export interface ChampionGridProps {
 }
 
 const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-3 sm:grid-cols-5 md:grid-cols-7 lg:grid-cols-9 xl:grid-cols-10'
+  'grid grid-cols-3 gap-3 medium:grid-cols-5 expanded:grid-cols-7 large:grid-cols-10'
 
 const STATUS_LABELS: Record<Exclude<StatusFilter, 'all'>, string> = {
   available: 'Available',

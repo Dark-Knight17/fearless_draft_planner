@@ -91,7 +91,7 @@ export function RealSeriesList({
   return (
     <section
       aria-label="Imported series list"
-      className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 sm:p-5"
+      className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-100">

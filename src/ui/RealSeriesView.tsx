@@ -145,8 +145,8 @@ export function RealSeriesView({
       )}
 
       {foundTables.size === REQUIRED_CSV_TABLES.length && (
-        <div className="grid items-start gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-5">
+        <div className="grid items-start gap-5 expanded:grid-cols-12">
+          <div className="expanded:col-span-5">
             <RealSeriesList
               events={events}
               selectedEvent={effectiveSelectedEvent}
@@ -165,7 +165,7 @@ export function RealSeriesView({
             />
           </div>
 
-          <div className="lg:col-span-7">
+          <div className="expanded:col-span-7">
             {activeSelectedSeries === null ? (
               <section className="rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-12 text-center text-sm text-slate-400">
                 Select a series from the list to inspect its games and fork into

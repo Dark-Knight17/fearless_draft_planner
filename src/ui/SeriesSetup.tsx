@@ -35,7 +35,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
   return (
     <section
       aria-labelledby="series-setup-heading"
-      className="mx-auto mt-10 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/30 sm:p-8"
+      className="mx-auto mt-10 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/30 medium:p-8"
     >
       <h2
         id="series-setup-heading"
@@ -80,7 +80,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
           </div>
         </fieldset>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 medium:grid-cols-2">
           <div>
             <label
               htmlFor="series-team-1"
@@ -127,7 +127,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
         </div>
 
         <div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 medium:grid-cols-2">
             <button
               type="submit"
               className="w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
@@ -145,7 +145,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
           </div>
           <p
             id="series-setup-demo-caption"
-            className="mt-2 text-xs text-slate-400 sm:text-right"
+            className="mt-2 text-xs text-slate-400 medium:text-right"
           >
             Loads an invented Bo5, 1-1, with pools filled in.
           </p>
