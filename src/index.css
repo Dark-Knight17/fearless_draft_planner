@@ -133,6 +133,15 @@
   --duration-medium2: 300ms;
   --duration-medium4: 400ms;
   --duration-long2: 500ms;
+
+  /* State-layer and disabled opacity tokens */
+  --state-hover-opacity: 0.08;
+  --state-focus-opacity: 0.1;
+  --state-pressed-opacity: 0.1;
+  --state-dragged-opacity: 0.16;
+  --state-disabled-content-opacity: 0.38;
+  --state-disabled-container-opacity: 0.12;
+  --state-disabled-outline-opacity: 0.12;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -144,5 +153,52 @@
     --duration-medium2: 1ms;
     --duration-medium4: 1ms;
     --duration-long2: 1ms;
+  }
+}
+
+/*
+ * State layer on ::after: draws a single non-stacking currentColor overlay
+ * (hover 8%, focus-visible 10%, pressed 10%). Limitation: sets position: relative
+ * and uses ::after, so hosts cannot rely on ::after for other decorations.
+ */
+@utility state-layer {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--duration-short2) var(--ease-standard);
+  }
+
+  &:not(:disabled):not([aria-disabled="true"]):hover::after {
+    opacity: var(--state-hover-opacity);
+  }
+
+  &:not(:disabled):not([aria-disabled="true"]):focus-visible::after {
+    opacity: var(--state-focus-opacity);
+  }
+
+  &:not(:disabled):not([aria-disabled="true"]):active::after {
+    opacity: var(--state-pressed-opacity);
+  }
+}
+
+/* Focus indicators: aria-disabled elements still show focus-visible rings. */
+@utility focus-ring {
+  &:focus-visible {
+    @apply outline-3 outline-offset-2;
+    outline-color: var(--md-focus-ring-color, currentColor);
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    @apply outline-3 -outline-offset-3;
+    outline-color: var(--md-focus-ring-color, currentColor);
   }
 }
