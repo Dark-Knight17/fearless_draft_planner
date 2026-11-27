@@ -30,13 +30,13 @@ import {
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
-import { WarningIcon } from './DraftIcons'
 import { FearlessVault } from './FearlessVault'
 import { PoolsView } from './PoolsView'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesView } from './RealSeriesView'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
+import { TopAppBar } from './TopAppBar'
 import { buildDemoScenario } from './demoScenario'
 import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
@@ -445,7 +445,21 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 medium:px-6">
+      <div className="sticky top-0 z-20 bg-surface">
+        <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
+          <TopAppBar
+            series={series}
+            wins={wins}
+            seriesOver={seriesOver}
+            importSourceLabel={importSourceLabel}
+            isImported={importSource !== null}
+            onUndoLastGame={handleUndoLastGame}
+            onStartOver={handleStartOver}
+          />
+        </div>
+      </div>
+
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 medium:px-6">
         {storageNotice !== null && (
           <div
             role="status"
@@ -463,85 +477,8 @@ export function App() {
           </div>
         )}
 
-        {series === null || wins === null ? (
-          <header className="pt-2 text-center">
-            <h1 className="text-headline-large text-on-surface">
-              Fearless Draft Planner
-            </h1>
-            <p className="mt-2 text-body-large text-on-surface-variant">
-              Plan a League of Legends best-of series with Fearless Draft rules.
-            </p>
-          </header>
-        ) : (
+        {series !== null && wins !== null && (
           <>
-            <header className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-4 medium:flex-row medium:items-center medium:justify-between">
-              <div>
-                <p className="text-xs font-medium tracking-wider text-slate-400 uppercase">
-                  Fearless Draft Planner
-                </p>
-                <div className="mt-1 flex flex-wrap items-center gap-2.5">
-                  <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold tracking-tight text-slate-100">
-                    <span className="inline-flex items-center gap-1.5 text-emerald-300">
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 rounded-full bg-emerald-400"
-                      />
-                      {series.team1Name}
-                    </span>
-                    <span className="rounded-md bg-slate-800/90 px-2 py-0.5 text-base font-bold text-slate-100 tabular-nums">
-                      {wins.team1} - {wins.team2}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-amber-300">
-                      <span
-                        aria-hidden="true"
-                        className="h-2.5 w-2.5 rounded-full bg-amber-400"
-                      />
-                      {series.team2Name}
-                    </span>
-                  </h1>
-                  <span className="rounded-full border border-slate-700 bg-slate-800 px-2.5 py-0.5 text-xs font-medium text-slate-200">
-                    Bo{series.bestOf} ·{' '}
-                    {seriesOver ? 'Final' : `Game ${series.games.length + 1}`}
-                  </span>
-                </div>
-
-                {importSource !== null && (
-                  <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-950/40 px-2.5 py-1 font-semibold text-amber-200">
-                      <WarningIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                      <span>Imported series: not saved, reload clears it</span>
-                    </span>
-                    {importSourceLabel !== null &&
-                      importSourceLabel.length > 0 && (
-                        <span className="rounded-lg border border-slate-700/90 bg-slate-800/80 px-2.5 py-1 font-medium text-slate-200">
-                          {importSourceLabel}
-                        </span>
-                      )}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 self-start medium:self-auto">
-                {series.games.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={handleUndoLastGame}
-                    className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-                  >
-                    Undo last game
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={handleStartOver}
-                  className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-                >
-                  Start over
-                </button>
-              </div>
-            </header>
-
             <SeriesStatusSection
               series={series}
               wins={wins}
@@ -636,10 +573,16 @@ export function App() {
           className={activeTab === 'draft' ? 'mt-5' : 'mt-5 hidden'}
         >
           {series === null || wins === null ? (
-            <SeriesSetup
-              onStartSeries={handleStartSeries}
-              onStartDemo={handleStartDemo}
-            />
+            <>
+              <p className="mb-6 text-center text-body-large text-on-surface-variant">
+                Plan a League of Legends best-of series with Fearless Draft
+                rules.
+              </p>
+              <SeriesSetup
+                onStartSeries={handleStartSeries}
+                onStartDemo={handleStartDemo}
+              />
+            </>
           ) : (
             <>
               {showDemoHint && (
