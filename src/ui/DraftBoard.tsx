@@ -256,6 +256,7 @@ export function DraftBoard({
         selectedWinner={selectedWinner}
         onSelectWinner={setSelectedWinner}
         onRecord={handleRecordGame}
+        onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
       />
 
       <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">

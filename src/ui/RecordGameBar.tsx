@@ -1,5 +1,7 @@
 import { useId } from 'react'
 import type { Team } from '../engine/types'
+import { CheckIcon } from './DraftIcons'
+import { ExtendedFab } from './ExtendedFab'
 
 export interface RecordGameBarProps {
   gameNumber: number
@@ -8,6 +10,7 @@ export interface RecordGameBarProps {
   selectedWinner: Team | null
   onSelectWinner: (winner: Team) => void
   onRecord: () => void
+  onDisabledRecordClick?: (reason: string) => void
 }
 
 export function RecordGameBar({
@@ -17,9 +20,9 @@ export function RecordGameBar({
   selectedWinner,
   onSelectWinner,
   onRecord,
+  onDisabledRecordClick,
 }: RecordGameBarProps) {
   const groupId = useId()
-  const reasonId = `${groupId}-reason`
   const radioName = `${groupId}-winner`
 
   const canRecord = allPicksFilled && selectedWinner !== null
@@ -74,23 +77,15 @@ export function RecordGameBar({
         </div>
       </fieldset>
 
-      <div className="flex flex-wrap items-center gap-3 medium:justify-end">
-        {disabledReason !== null && (
-          <p id={reasonId} className="text-xs font-medium text-slate-400">
-            {disabledReason}
-          </p>
-        )}
-
-        <button
-          type="button"
-          disabled={!canRecord}
-          aria-describedby={disabledReason !== null ? reasonId : undefined}
-          onClick={onRecord}
-          className="rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400"
-        >
-          Record Game {gameNumber}
-        </button>
-      </div>
+      <ExtendedFab
+        leadingIcon={<CheckIcon className="h-6 w-6" />}
+        disabled={!canRecord}
+        disabledReason={disabledReason}
+        onDisabledClick={onDisabledRecordClick}
+        onClick={onRecord}
+      >
+        Record Game {gameNumber}
+      </ExtendedFab>
     </div>
   )
 }
