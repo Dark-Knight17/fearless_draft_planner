@@ -169,6 +169,32 @@
   --color-inverse-on-surface: var(--md-sys-color-inverse-on-surface);
   --color-inverse-primary: var(--md-sys-color-inverse-primary);
   --color-scrim: var(--md-sys-color-scrim);
+
+  /* Custom M3 colour roles (team1, team2, high-prio, semi-prio, fearless-prio) */
+  --color-team1: var(--md-extended-color-team1-color);
+  --color-on-team1: var(--md-extended-color-team1-on-color);
+  --color-team1-container: var(--md-extended-color-team1-color-container);
+  --color-on-team1-container: var(--md-extended-color-team1-on-color-container);
+
+  --color-team2: var(--md-extended-color-team2-color);
+  --color-on-team2: var(--md-extended-color-team2-on-color);
+  --color-team2-container: var(--md-extended-color-team2-color-container);
+  --color-on-team2-container: var(--md-extended-color-team2-on-color-container);
+
+  --color-high-prio: var(--md-extended-color-high-prio-color);
+  --color-on-high-prio: var(--md-extended-color-high-prio-on-color);
+  --color-high-prio-container: var(--md-extended-color-high-prio-color-container);
+  --color-on-high-prio-container: var(--md-extended-color-high-prio-on-color-container);
+
+  --color-semi-prio: var(--md-extended-color-semi-prio-color);
+  --color-on-semi-prio: var(--md-extended-color-semi-prio-on-color);
+  --color-semi-prio-container: var(--md-extended-color-semi-prio-color-container);
+  --color-on-semi-prio-container: var(--md-extended-color-semi-prio-on-color-container);
+
+  --color-fearless-prio: var(--md-extended-color-fearless-prio-color);
+  --color-on-fearless-prio: var(--md-extended-color-fearless-prio-on-color);
+  --color-fearless-prio-container: var(--md-extended-color-fearless-prio-color-container);
+  --color-on-fearless-prio-container: var(--md-extended-color-fearless-prio-on-color-container);
 }
 
 /*
