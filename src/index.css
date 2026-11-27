@@ -202,6 +202,8 @@
  * motion tokens to 1ms in one place without duplicating media queries.
  */
 :root {
+  --md-focus-ring-color: var(--md-sys-color-secondary);
+
   --duration-short2: 100ms;
   --duration-short3: 150ms;
   --duration-short4: 200ms;
