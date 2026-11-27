@@ -28,6 +28,7 @@ import {
   undoLastGame,
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
+import { Button } from './Button'
 import { DraftBoard } from './DraftBoard'
 import { FearlessVault } from './FearlessVault'
 import { PoolsView } from './PoolsView'
@@ -421,13 +422,9 @@ export function App() {
             className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
           >
             <p>{storageNotice}</p>
-            <button
-              type="button"
-              onClick={() => setStorageNotice(null)}
-              className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-            >
+            <Button variant="text" onClick={() => setStorageNotice(null)}>
               Dismiss
-            </button>
+            </Button>
           </div>
         )}
 
@@ -478,13 +475,9 @@ export function App() {
                   className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
                 >
                   <p>{DEMO_HINT}</p>
-                  <button
-                    type="button"
-                    onClick={() => setShowDemoHint(false)}
-                    className="shrink-0 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-                  >
+                  <Button variant="text" onClick={() => setShowDemoHint(false)}>
                     Dismiss
-                  </button>
+                  </Button>
                 </div>
               )}
 

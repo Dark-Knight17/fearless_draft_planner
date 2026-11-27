@@ -1,4 +1,5 @@
 import type { Series } from '../engine/types'
+import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
 
 interface TopAppBarProps {
@@ -76,22 +77,14 @@ export function TopAppBar({
       {hasSeries && (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           {series.games.length > 0 && (
-            <button
-              type="button"
-              onClick={onUndoLastGame}
-              className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-            >
+            <Button variant="text" onClick={onUndoLastGame}>
               Undo last game
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
-            onClick={onStartOver}
-            className="rounded-lg border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-          >
+          <Button variant="text" onClick={onStartOver}>
             Start over
-          </button>
+          </Button>
         </div>
       )}
     </header>

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
+import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
 import { isCompleteImportedSeries } from './realSeries'
 
@@ -219,13 +220,9 @@ export function RealSeriesList({
           </ul>
 
           {hasMore && (
-            <button
-              type="button"
-              onClick={onShowMore}
-              className="mt-3 w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-            >
+            <Button variant="outlined" onClick={onShowMore} className="mt-3 w-full">
               Show more
-            </button>
+            </Button>
           )}
         </>
       )}

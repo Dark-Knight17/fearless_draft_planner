@@ -4,6 +4,7 @@ import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
+import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
 import type { CatalogLoadState } from './useChampionCatalog'
 
@@ -472,23 +473,21 @@ export function RealSeriesDetail({
               <span>This replaces your current series. Replace it?</span>
             </p>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <Button
+                variant="filled"
                 onClick={() => {
                   setConfirmingReplace(false)
                   executeFork()
                 }}
-                className="rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
               >
                 Replace
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="text"
                 onClick={() => setConfirmingReplace(false)}
-                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         )}
