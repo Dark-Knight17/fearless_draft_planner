@@ -581,7 +581,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-900 px-4 py-6 text-center text-body-small text-on-surface-variant medium:px-6">
+      <footer className="border-t border-slate-900 px-4 pt-6 pb-24 text-center text-body-small text-on-surface-variant medium:px-6">
         <p className="mx-auto max-w-3xl">
           Fearless Draft Planner isn't endorsed by Riot Games and doesn't
           reflect the views or opinions of Riot Games or anyone officially

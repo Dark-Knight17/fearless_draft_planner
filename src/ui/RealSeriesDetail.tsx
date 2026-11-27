@@ -6,6 +6,7 @@ import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
+import { ExtendedFab } from './ExtendedFab'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 export interface ForkSeriesRequest {
@@ -444,23 +445,14 @@ export function RealSeriesDetail({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1">
-          <button
-            type="button"
-            disabled={!canFork}
-            onClick={handleForkButtonClick}
-            className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-400"
-          >
-            Fork into planner
-          </button>
-
-          {disabledReason !== null && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-slate-300">
-              <WarningIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-              <span>{disabledReason}</span>
-            </p>
-          )}
-        </div>
+        <ExtendedFab
+          disabled={!canFork}
+          disabledReason={disabledReason}
+          onDisabledClick={(reason) => setForkErrorMessage(reason)}
+          onClick={handleForkButtonClick}
+        >
+          Fork into planner
+        </ExtendedFab>
 
         {confirmingReplace && canFork && (
           <div

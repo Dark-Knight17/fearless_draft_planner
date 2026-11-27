@@ -2,6 +2,12 @@
 @import "./theme/light.css";
 @import "./theme/dark.css";
 
+@layer base {
+  html {
+    @apply scroll-pb-24;
+  }
+}
+
 .light {
   color-scheme: light;
 }
