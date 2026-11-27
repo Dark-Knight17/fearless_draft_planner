@@ -444,7 +444,7 @@ export function App() {
           .join(' · ')
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="flex min-h-screen flex-col">
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 medium:px-6">
         {storageNotice !== null && (
           <div
@@ -465,10 +465,10 @@ export function App() {
 
         {series === null || wins === null ? (
           <header className="pt-2 text-center">
-            <h1 className="text-headline-large">
+            <h1 className="text-headline-large text-on-surface">
               Fearless Draft Planner
             </h1>
-            <p className="mt-2 text-body-large text-slate-300">
+            <p className="mt-2 text-body-large text-on-surface-variant">
               Plan a League of Legends best-of series with Fearless Draft rules.
             </p>
           </header>
@@ -758,7 +758,7 @@ export function App() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-900 px-4 py-6 text-center text-body-small text-slate-500 medium:px-6">
+      <footer className="border-t border-slate-900 px-4 py-6 text-center text-body-small text-on-surface-variant medium:px-6">
         <p className="mx-auto max-w-3xl">
           Fearless Draft Planner isn't endorsed by Riot Games and doesn't
           reflect the views or opinions of Riot Games or anyone officially
