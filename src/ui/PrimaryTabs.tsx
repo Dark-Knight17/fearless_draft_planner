@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, RefObject } from 'react'
 
 export type WorkspaceTab = 'draft' | 'pools' | 'real-series'
@@ -23,9 +23,14 @@ export function PrimaryTabs({
   tabIds,
   panelIds,
 }: PrimaryTabsProps) {
+  const tablistRef = useRef<HTMLDivElement | null>(null)
   const draftTabRef = useRef<HTMLButtonElement | null>(null)
   const poolsTabRef = useRef<HTMLButtonElement | null>(null)
   const realSeriesTabRef = useRef<HTMLButtonElement | null>(null)
+  const [indicatorStyle, setIndicatorStyle] = useState<{
+    left: number
+    width: number
+  } | null>(null)
 
   const tabs: readonly TabDefinition[] = [
     {
@@ -56,6 +61,49 @@ export function PrimaryTabs({
     pools: poolsTabRef,
     'real-series': realSeriesTabRef,
   }
+
+  const updateIndicator = useCallback(() => {
+    const activeButton =
+      activeTab === 'draft'
+        ? draftTabRef.current
+        : activeTab === 'pools'
+          ? poolsTabRef.current
+          : realSeriesTabRef.current
+    if (activeButton === null) {
+      return
+    }
+
+    const inset = 2
+    const nextWidth = Math.max(24, activeButton.offsetWidth - inset * 2)
+    const nextLeft = activeButton.offsetLeft + inset
+    setIndicatorStyle((current) =>
+      current !== null &&
+      current.left === nextLeft &&
+      current.width === nextWidth
+        ? current
+        : { left: nextLeft, width: nextWidth },
+    )
+  }, [activeTab])
+
+  useLayoutEffect(() => {
+    updateIndicator()
+
+    const listElement = tablistRef.current
+    if (listElement === null) {
+      return
+    }
+
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(() => {
+        updateIndicator()
+      })
+      observer.observe(listElement)
+      return () => observer.disconnect()
+    }
+
+    window.addEventListener('resize', updateIndicator)
+    return () => window.removeEventListener('resize', updateIndicator)
+  }, [updateIndicator])
 
   function focusAndSelectTab(tab: WorkspaceTab) {
     onSelectTab(tab)
@@ -101,9 +149,10 @@ export function PrimaryTabs({
   return (
     <div className="bg-surface shadow-level-0">
       <div
+        ref={tablistRef}
         role="tablist"
         aria-label="Planner views"
-        className="flex w-full items-stretch"
+        className="relative flex w-full items-stretch"
       >
         {tabs.map((tab) => {
           const isSelected = activeTab === tab.id
@@ -125,15 +174,19 @@ export function PrimaryTabs({
               }`}
             >
               <span className="truncate">{tab.label}</span>
-              {isSelected && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-0.5 bottom-0 left-0.5 h-[3px] min-w-6 rounded-t-[3px] bg-primary"
-                />
-              )}
             </button>
           )
         })}
+        {indicatorStyle !== null && (
+          <span
+            aria-hidden="true"
+            style={{
+              transform: `translateX(${indicatorStyle.left}px)`,
+              width: `${indicatorStyle.width}px`,
+            }}
+            className="pointer-events-none absolute bottom-0 left-0 h-[3px] min-w-6 rounded-t-[3px] bg-primary transition-[transform,width] duration-[var(--duration-medium1)] ease-standard"
+          />
+        )}
       </div>
       <div aria-hidden="true" className="h-px w-full bg-outline-variant" />
     </div>
