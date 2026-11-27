@@ -1,4 +1,14 @@
 @import "tailwindcss";
+@import "./theme/light.css";
+@import "./theme/dark.css";
+
+.light {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+}
 
 /*
  * Single vocabulary: use M3-named classes for radius, type, shadow, easing,
