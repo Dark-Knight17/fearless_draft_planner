@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
 } from 'react'
-import type { KeyboardEvent } from 'react'
 import type { Champion } from '../data/championParser'
 import {
   clearPoolBoard,
@@ -32,6 +31,8 @@ import type { BestOf, Series } from '../engine/types'
 import { DraftBoard } from './DraftBoard'
 import { FearlessVault } from './FearlessVault'
 import { PoolsView } from './PoolsView'
+import { PrimaryTabs } from './PrimaryTabs'
+import type { WorkspaceTab } from './PrimaryTabs'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesView } from './RealSeriesView'
 import { SeriesSetup } from './SeriesSetup'
@@ -45,14 +46,6 @@ import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { formatForkError } from './realSeries'
 import { useChampionCatalog } from './useChampionCatalog'
 import { getLockGameMap, getVaultGames } from './vault'
-
-type WorkspaceTab = 'draft' | 'pools' | 'real-series'
-
-const WORKSPACE_TABS: readonly WorkspaceTab[] = [
-  'draft',
-  'pools',
-  'real-series',
-]
 
 interface ImportSourceMeta {
   event: string
@@ -173,9 +166,6 @@ export function App() {
   const draftPanelId = `${tabsId}-draft-panel`
   const poolsPanelId = `${tabsId}-pools-panel`
   const realSeriesPanelId = `${tabsId}-real-series-panel`
-  const draftTabRef = useRef<HTMLButtonElement>(null)
-  const poolsTabRef = useRef<HTMLButtonElement>(null)
-  const realSeriesTabRef = useRef<HTMLButtonElement>(null)
 
   const [series, setSeries] = useState<Series | null>(initialSession.series)
   const [seriesInstanceId, setSeriesInstanceId] = useState(0)
@@ -330,56 +320,6 @@ export function App() {
     clearPoolBoard(storage)
   }
 
-  function focusAndSelectTab(nextTab: WorkspaceTab) {
-    setActiveTab(nextTab)
-    const targetRef =
-      nextTab === 'draft'
-        ? draftTabRef
-        : nextTab === 'pools'
-          ? poolsTabRef
-          : realSeriesTabRef
-    targetRef.current?.focus()
-  }
-
-  function handleTabKeyDown(
-    event: KeyboardEvent<HTMLButtonElement>,
-    currentTab: WorkspaceTab,
-  ) {
-    const currentIndex = WORKSPACE_TABS.indexOf(currentTab)
-    if (currentIndex === -1) {
-      return
-    }
-
-    if (event.key === 'ArrowRight') {
-      event.preventDefault()
-      const nextTab =
-        WORKSPACE_TABS[(currentIndex + 1) % WORKSPACE_TABS.length] ?? 'draft'
-      focusAndSelectTab(nextTab)
-      return
-    }
-
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault()
-      const nextTab =
-        WORKSPACE_TABS[
-          (currentIndex - 1 + WORKSPACE_TABS.length) % WORKSPACE_TABS.length
-        ] ?? 'draft'
-      focusAndSelectTab(nextTab)
-      return
-    }
-
-    if (event.key === 'Home') {
-      event.preventDefault()
-      focusAndSelectTab('draft')
-      return
-    }
-
-    if (event.key === 'End') {
-      event.preventDefault()
-      focusAndSelectTab('real-series')
-    }
-  }
-
   function handleDraftChange(nextDraft: SavedDraft) {
     if (series === null) {
       return
@@ -456,6 +396,20 @@ export function App() {
             onUndoLastGame={handleUndoLastGame}
             onStartOver={handleStartOver}
           />
+          <PrimaryTabs
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            tabIds={{
+              draft: draftTabId,
+              pools: poolsTabId,
+              'real-series': realSeriesTabId,
+            }}
+            panelIds={{
+              draft: draftPanelId,
+              pools: poolsPanelId,
+              'real-series': realSeriesPanelId,
+            }}
+          />
         </div>
       </div>
 
@@ -497,73 +451,6 @@ export function App() {
             />
           </>
         )}
-
-        <div
-          className={
-            series === null || wins === null ? 'mt-6 flex justify-center' : 'mt-6'
-          }
-        >
-          <div
-            role="tablist"
-            aria-label="Planner views"
-            className="inline-flex flex-wrap rounded-xl border border-slate-800 bg-slate-900/80 p-1"
-          >
-            <button
-              ref={draftTabRef}
-              id={draftTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'draft'}
-              aria-controls={draftPanelId}
-              tabIndex={activeTab === 'draft' ? 0 : -1}
-              onClick={() => setActiveTab('draft')}
-              onKeyDown={(event) => handleTabKeyDown(event, 'draft')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-                activeTab === 'draft'
-                  ? 'bg-slate-100 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-100'
-              }`}
-            >
-              Draft
-            </button>
-            <button
-              ref={poolsTabRef}
-              id={poolsTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'pools'}
-              aria-controls={poolsPanelId}
-              tabIndex={activeTab === 'pools' ? 0 : -1}
-              onClick={() => setActiveTab('pools')}
-              onKeyDown={(event) => handleTabKeyDown(event, 'pools')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-                activeTab === 'pools'
-                  ? 'bg-slate-100 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-100'
-              }`}
-            >
-              Pools
-            </button>
-            <button
-              ref={realSeriesTabRef}
-              id={realSeriesTabId}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'real-series'}
-              aria-controls={realSeriesPanelId}
-              tabIndex={activeTab === 'real-series' ? 0 : -1}
-              onClick={() => setActiveTab('real-series')}
-              onKeyDown={(event) => handleTabKeyDown(event, 'real-series')}
-              className={`rounded-lg px-4 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-                activeTab === 'real-series'
-                  ? 'bg-slate-100 text-slate-950 shadow-sm'
-                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-slate-100'
-              }`}
-            >
-              Real series
-            </button>
-          </div>
-        </div>
 
         <div
           id={draftPanelId}
