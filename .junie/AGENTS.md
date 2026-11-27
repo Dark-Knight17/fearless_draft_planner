@@ -29,6 +29,9 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - Styling uses Tailwind CSS utility classes. No component libraries or CSS-in-JS.
 - UI wording: Pick, Ban, Locked and Pool. Roles are Top, Jungle, Mid, Bot and Support. Priority levels are High Prio, Semi Prio and Fearless Prio; never call them "tiers".
 - Token vocabulary: for radius, type, shadow, easing, duration and breakpoints, use only the M3-named Tailwind classes (rounded-small, text-body-large, shadow-level-1, ease-standard, duration-short2, medium:). Never use Tailwind's raw equivalents (rounded-lg, text-sm, shadow-md, duration-200, md:). Spacing, sizing and everything else use Tailwind's default scale. Do not define M3 spacing tokens.
+- Colour vocabulary: use only M3 role classes (bg-surface-container-high, text-on-surface-variant, bg-team1-container, and so on). Never use Tailwind's raw palette (slate, emerald, amber...) or hex values in components. Roles change with the theme, so never write dark: or light: variants.
+- Boundaries that must be noticed (empty versus filled slot, selected cell, focus) use the outline role or an icon and label. Surface tone steps and outline-variant are too faint to carry meaning alone.
+- Team identity is never shown by colour alone: pair the team colour with the team name or a "1" or "2" marker.
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
