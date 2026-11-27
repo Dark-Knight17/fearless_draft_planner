@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Team } from '../engine/types'
-import { CheckIcon } from './DraftIcons'
 import { ExtendedFab } from './ExtendedFab'
+import { Icon } from './Icon'
 
 export interface RecordGameBarProps {
   gameNumber: number
@@ -78,7 +78,7 @@ export function RecordGameBar({
       </fieldset>
 
       <ExtendedFab
-        leadingIcon={<CheckIcon className="h-6 w-6" />}
+        leadingIcon={<Icon name="check" size={24} />}
         disabled={!canRecord}
         disabledReason={disabledReason}
         onDisabledClick={onDisabledRecordClick}

@@ -3,6 +3,7 @@ import type { ChangeEvent } from 'react'
 import type { RequiredTableKind } from '../data/seriesImport'
 import { Button } from './Button'
 import { CheckIcon, WarningIcon } from './DraftIcons'
+import { Icon } from './Icon'
 import { REQUIRED_CSV_TABLES } from './useImportedSeries'
 
 export interface RealSeriesFileLoaderProps {
@@ -114,6 +115,7 @@ export function RealSeriesFileLoader({
 
           <Button
             variant="tonal"
+            leadingIcon={<Icon name="upload_file" size={18} />}
             disabled={isLoading}
             onClick={() => fileInputRef.current?.click()}
           >

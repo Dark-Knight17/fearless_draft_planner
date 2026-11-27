@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
 import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
+import { Icon } from './Icon'
 import { isCompleteImportedSeries } from './realSeries'
 
 export interface RealSeriesListProps {
@@ -220,7 +221,12 @@ export function RealSeriesList({
           </ul>
 
           {hasMore && (
-            <Button variant="outlined" onClick={onShowMore} className="mt-3 w-full">
+            <Button
+              variant="outlined"
+              leadingIcon={<Icon name="expand_more" size={18} />}
+              onClick={onShowMore}
+              className="mt-3 w-full"
+            >
               Show more
             </Button>
           )}

@@ -7,6 +7,7 @@ import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
 import { ExtendedFab } from './ExtendedFab'
+import { Icon } from './Icon'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 export interface ForkSeriesRequest {
@@ -446,6 +447,7 @@ export function RealSeriesDetail({
         </div>
 
         <ExtendedFab
+          leadingIcon={<Icon name="fork_right" size={24} />}
           disabled={!canFork}
           disabledReason={disabledReason}
           onDisabledClick={(reason) => setForkErrorMessage(reason)}
