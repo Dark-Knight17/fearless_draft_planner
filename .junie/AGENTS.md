@@ -33,6 +33,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - Boundaries that must be noticed (empty versus filled slot, selected cell, focus) use the outline role or an icon and label. Surface tone steps and outline-variant are too faint to carry meaning alone.
 - Team identity is never shown by colour alone: pair the team colour with the team name or a "1" or "2" marker.
 - Restyling a component: first read its Material 3 spec page (Overview and Specs) in the browser tool. Put the values you will use in the plan, each labelled VERIFIED, INFERRED or UNSURE. Never invent a value. Use only token classes (colour roles, type, shape, shadow, easing, duration, state-layer and focus-ring utilities). Keep the component's behaviour and accessibility semantics unchanged. In the report, list every deviation from the spec and why.
+- Icons: use only the Icon component (src/ui/Icon.tsx), which renders inline Material Symbols SVGs (Outlined style, weight 400, 24px source) in currentColor. No other icon source, no icon font, no emoji or text characters as icons. Icons are decorative (aria-hidden) unless they carry meaning on their own, in which case they get an accessible label.
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
