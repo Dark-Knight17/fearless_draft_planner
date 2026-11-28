@@ -1,10 +1,11 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Dispatch } from 'react'
 import type { Champion } from '../data/championParser'
 import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
+import { FilterChip, FilterChipGroup } from './FilterChip'
 import { PoolMatrix } from './PoolMatrix'
 import { CHAMPION_CLASSES, filterByClass } from './championFilters'
 import type { ChampionClass } from './championFilters'
@@ -22,14 +23,6 @@ export interface PoolsViewProps {
 const GRID_LIST_CLASSES =
   'grid grid-cols-3 gap-3 medium:grid-cols-5 expanded:grid-cols-7 large:grid-cols-10'
 
-function getFilterChipClasses(isActive: boolean): string {
-  return `rounded-full border px-3 py-1 text-xs transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-    isActive
-      ? 'border-slate-200 bg-slate-200 font-semibold text-slate-950 shadow-sm'
-      : 'border-slate-700 bg-slate-950/80 font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-900 hover:text-slate-100'
-  }`
-}
-
 export function PoolsView({
   series,
   champions,
@@ -37,9 +30,6 @@ export function PoolsView({
   poolState,
   onPoolAction,
 }: PoolsViewProps) {
-  const filterGroupId = useId()
-  const classLabelId = `${filterGroupId}-pool-class`
-
   const [activeTeam, setActiveTeam] = useState<Team>('team1')
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
@@ -183,42 +173,26 @@ export function PoolsView({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
-          <span
-            id={classLabelId}
-            className="w-12 shrink-0 text-xs font-semibold tracking-wider text-slate-400 uppercase"
+        <FilterChipGroup
+          label="Class"
+          className="border-t border-slate-800/80 pt-3"
+        >
+          <FilterChip
+            selected={selectedClass === null}
+            onClick={() => setSelectedClass(null)}
           >
-            Class
-          </span>
-          <div
-            role="group"
-            aria-labelledby={classLabelId}
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            <button
-              type="button"
-              aria-pressed={selectedClass === null}
-              onClick={() => setSelectedClass(null)}
-              className={getFilterChipClasses(selectedClass === null)}
+            All
+          </FilterChip>
+          {CHAMPION_CLASSES.map((championClass) => (
+            <FilterChip
+              key={championClass}
+              selected={selectedClass === championClass}
+              onClick={() => setSelectedClass(championClass)}
             >
-              All
-            </button>
-            {CHAMPION_CLASSES.map((championClass) => {
-              const isActive = selectedClass === championClass
-              return (
-                <button
-                  key={championClass}
-                  type="button"
-                  aria-pressed={isActive}
-                  onClick={() => setSelectedClass(championClass)}
-                  className={getFilterChipClasses(isActive)}
-                >
-                  {championClass}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+              {championClass}
+            </FilterChip>
+          ))}
+        </FilterChipGroup>
       </div>
 
       {filteredChampions.length === 0 ? (

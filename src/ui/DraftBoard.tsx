@@ -1,9 +1,10 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionGrid } from './ChampionGrid'
+import { FilterChip, FilterChipGroup } from './FilterChip'
 import { RecordGameBar } from './RecordGameBar'
 import { TeamDraftCard } from './TeamDraftCard'
 import {
@@ -45,14 +46,6 @@ const STATUS_FILTER_OPTIONS: readonly {
   { value: 'picked', label: 'Picked' },
 ]
 
-function getFilterChipClasses(isActive: boolean): string {
-  return `rounded-full border px-3 py-1 text-xs transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-    isActive
-      ? 'border-slate-200 bg-slate-200 font-semibold text-slate-950 shadow-sm'
-      : 'border-slate-700 bg-slate-950/80 font-medium text-slate-300 hover:border-slate-500 hover:bg-slate-900 hover:text-slate-100'
-  }`
-}
-
 export function DraftBoard({
   series,
   champions,
@@ -62,10 +55,6 @@ export function DraftBoard({
   onDraftChange,
   onRecordGame,
 }: DraftBoardProps) {
-  const filterGroupId = useId()
-  const classLabelId = `${filterGroupId}-class`
-  const statusLabelId = `${filterGroupId}-status`
-
   const [draftState, setDraftState] = useState<DraftState>(
     () => initialDraft ?? createInitialDraftState(),
   )
@@ -283,72 +272,36 @@ export function DraftBoard({
           </div>
         </div>
 
-        <div className="flex flex-col gap-2.5 border-t border-slate-800/80 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              id={classLabelId}
-              className="w-12 shrink-0 text-xs font-semibold tracking-wider text-slate-400 uppercase"
+        <div className="flex flex-col gap-3 border-t border-slate-800/80 pt-3">
+          <FilterChipGroup label="Class">
+            <FilterChip
+              selected={selectedClass === null}
+              onClick={() => setSelectedClass(null)}
             >
-              Class
-            </span>
-            <div
-              role="group"
-              aria-labelledby={classLabelId}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              <button
-                type="button"
-                aria-pressed={selectedClass === null}
-                onClick={() => setSelectedClass(null)}
-                className={getFilterChipClasses(selectedClass === null)}
+              All
+            </FilterChip>
+            {CHAMPION_CLASSES.map((championClass) => (
+              <FilterChip
+                key={championClass}
+                selected={selectedClass === championClass}
+                onClick={() => setSelectedClass(championClass)}
               >
-                All
-              </button>
-              {CHAMPION_CLASSES.map((championClass) => {
-                const isActive = selectedClass === championClass
-                return (
-                  <button
-                    key={championClass}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setSelectedClass(championClass)}
-                    className={getFilterChipClasses(isActive)}
-                  >
-                    {championClass}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+                {championClass}
+              </FilterChip>
+            ))}
+          </FilterChipGroup>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              id={statusLabelId}
-              className="w-12 shrink-0 text-xs font-semibold tracking-wider text-slate-400 uppercase"
-            >
-              Status
-            </span>
-            <div
-              role="group"
-              aria-labelledby={statusLabelId}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {STATUS_FILTER_OPTIONS.map((option) => {
-                const isActive = selectedStatus === option.value
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setSelectedStatus(option.value)}
-                    className={getFilterChipClasses(isActive)}
-                  >
-                    {option.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
+          <FilterChipGroup label="Status">
+            {STATUS_FILTER_OPTIONS.map((option) => (
+              <FilterChip
+                key={option.value}
+                selected={selectedStatus === option.value}
+                onClick={() => setSelectedStatus(option.value)}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </FilterChipGroup>
         </div>
       </div>
 
