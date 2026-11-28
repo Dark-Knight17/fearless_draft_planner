@@ -1,8 +1,11 @@
-import { useId } from 'react'
+import { useMemo } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
 import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
+import { FilterChip } from './FilterChip'
 import { Icon } from './Icon'
+import { SelectField } from './SelectField'
+import { TextField } from './TextField'
 import { isCompleteImportedSeries } from './realSeries'
 
 export interface RealSeriesListProps {
@@ -82,10 +85,16 @@ export function RealSeriesList({
   onSelectSeries,
   onShowMore,
 }: RealSeriesListProps) {
-  const controlsId = useId()
-  const eventSelectId = `${controlsId}-event`
-  const searchInputId = `${controlsId}-search`
-  const completeCheckboxId = `${controlsId}-complete`
+  const eventOptions = useMemo(
+    () => [
+      { value: '', label: 'All events' },
+      ...events.map((eventName) => ({
+        value: eventName,
+        label: eventName,
+      })),
+    ],
+    [events],
+  )
 
   const visibleSeries = filteredSeries.slice(0, visibleCount)
   const hasMore = visibleCount < filteredSeries.length
@@ -104,59 +113,31 @@ export function RealSeriesList({
         </span>
       </div>
 
-      <div className="mt-3.5 space-y-3 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5">
-        <div>
-          <label
-            htmlFor={eventSelectId}
-            className="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
-          >
-            Event
-          </label>
-          <select
-            id={eventSelectId}
-            value={selectedEvent}
-            onChange={(event) => onEventChange(event.target.value)}
-            className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-slate-400 focus:outline-none"
-          >
-            <option value="">All events</option>
-            {events.map((eventName) => (
-              <option key={eventName} value={eventName}>
-                {eventName}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="mt-3.5 space-y-4 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5">
+        <SelectField
+          label="Event"
+          value={selectedEvent}
+          onChange={onEventChange}
+          options={eventOptions}
+        />
 
-        <div>
-          <label
-            htmlFor={searchInputId}
-            className="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
-          >
-            Team search
-          </label>
-          <input
-            id={searchInputId}
-            type="search"
-            value={searchQuery}
-            onChange={(event) => onSearchQueryChange(event.target.value)}
-            placeholder="Search teams…"
-            className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-slate-400 focus:outline-none"
-          />
-        </div>
+        <TextField
+          type="search"
+          label="Team search"
+          leadingIcon="search"
+          value={searchQuery}
+          onChange={onSearchQueryChange}
+          placeholder="Search teams…"
+        />
 
-        <label
-          htmlFor={completeCheckboxId}
-          className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-200 select-none"
-        >
-          <input
-            id={completeCheckboxId}
-            type="checkbox"
-            checked={completeOnly}
-            onChange={(event) => onCompleteOnlyChange(event.target.checked)}
-            className="h-4 w-4 rounded border-slate-600 bg-slate-950 accent-emerald-400 focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none"
-          />
-          <span>Complete series only</span>
-        </label>
+        <div className="py-1">
+          <FilterChip
+            selected={completeOnly}
+            onClick={() => onCompleteOnlyChange(!completeOnly)}
+          >
+            Complete series only
+          </FilterChip>
+        </div>
       </div>
 
       {filteredSeries.length === 0 ? (
