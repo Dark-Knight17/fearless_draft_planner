@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
+import { TextField } from './TextField'
 
 export interface SeriesSetupProps {
   onStartSeries: (
@@ -81,49 +82,21 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
         </div>
 
         <div className="grid gap-4 medium:grid-cols-2">
-          <div>
-            <label
-              htmlFor="series-team-1"
-              className="flex items-center gap-2 text-sm font-medium text-emerald-300"
-            >
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full bg-emerald-400"
-              />
-              First team
-            </label>
-            <input
-              id="series-team-1"
-              type="text"
-              value={team1Input}
-              onChange={(event) => setTeam1Input(event.target.value)}
-              placeholder="Team 1"
-              maxLength={40}
-              className="mt-2 w-full rounded-lg border border-emerald-500/40 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 focus:outline-none"
-            />
-          </div>
+          <TextField
+            label="Team 1 name"
+            value={team1Input}
+            onChange={setTeam1Input}
+            placeholder="Team 1"
+            maxLength={40}
+          />
 
-          <div>
-            <label
-              htmlFor="series-team-2"
-              className="flex items-center gap-2 text-sm font-medium text-amber-300"
-            >
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 rounded-full bg-amber-400"
-              />
-              Second team
-            </label>
-            <input
-              id="series-team-2"
-              type="text"
-              value={team2Input}
-              onChange={(event) => setTeam2Input(event.target.value)}
-              placeholder="Team 2"
-              maxLength={40}
-              className="mt-2 w-full rounded-lg border border-amber-500/40 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 focus:outline-none"
-            />
-          </div>
+          <TextField
+            label="Team 2 name"
+            value={team2Input}
+            onChange={setTeam2Input}
+            placeholder="Team 2"
+            maxLength={40}
+          />
         </div>
 
         <div>

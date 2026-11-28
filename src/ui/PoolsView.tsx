@@ -7,6 +7,7 @@ import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
 import { FilterChip, FilterChipGroup } from './FilterChip'
 import { PoolMatrix } from './PoolMatrix'
+import { TextField } from './TextField'
 import { CHAMPION_CLASSES, filterByClass } from './championFilters'
 import type { ChampionClass } from './championFilters'
 import { filterChampions } from './championSearch'
@@ -158,13 +159,14 @@ export function PoolsView({
           </p>
 
           <div className="flex items-center gap-3 medium:justify-end">
-            <input
+            <TextField
               type="search"
+              label="Search champions"
+              leadingIcon="search"
+              clearable
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search champions…"
-              aria-label="Search champions for pool"
-              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-400 focus:border-slate-400 focus:outline-none medium:w-64"
+              onChange={setQuery}
+              className="w-full medium:w-64"
             />
             <p className="shrink-0 text-sm text-slate-400 tabular-nums">
               {filteredChampions.length}{' '}
