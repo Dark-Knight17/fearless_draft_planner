@@ -18,7 +18,7 @@ export interface ChampionGridProps {
 }
 
 const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-3 medium:grid-cols-5 expanded:grid-cols-7 large:grid-cols-10'
+  'grid grid-cols-3 gap-2 medium:grid-cols-5 medium:gap-3 expanded:grid-cols-7 large:grid-cols-10'
 
 const STATUS_LABELS: Record<Exclude<StatusFilter, 'all'>, string> = {
   available: 'Available',
@@ -70,7 +70,7 @@ export function ChampionGrid({
     const label = STATUS_LABELS[statusFilter]
     return (
       <section aria-label={`${label} champions`} className="space-y-3">
-        <h3 className="text-sm font-semibold text-slate-200">
+        <h3 className="text-title-small text-on-surface">
           {label} ({champions.length})
         </h3>
         {renderTileList(champions)}
@@ -91,7 +91,7 @@ export function ChampionGrid({
     <div className="space-y-6">
       {groups.available.length > 0 && (
         <section aria-label="Available champions" className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-200">
+          <h3 className="text-title-small text-on-surface">
             Available ({groups.available.length})
           </h3>
           {renderTileList(groups.available)}
@@ -102,9 +102,9 @@ export function ChampionGrid({
         <details
           open={isNotAvailableOpen}
           onToggle={(event) => setIsNotAvailableOpen(event.currentTarget.open)}
-          className="rounded-xl border border-slate-800/90 bg-slate-900/40 p-4"
+          className="rounded-medium border border-outline-variant bg-surface-container-lowest p-4"
         >
-          <summary className="cursor-pointer rounded-md px-1 py-0.5 text-sm font-semibold text-slate-200 select-none focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none">
+          <summary className="cursor-pointer rounded-extra-small px-1 py-0.5 text-title-small text-on-surface select-none focus-ring">
             Not available ({notAvailableCount})
           </summary>
 
@@ -117,7 +117,7 @@ export function ChampionGrid({
                     aria-label={`${subgroup.label} champions`}
                     className="space-y-3"
                   >
-                    <h4 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+                    <h4 className="text-label-large text-on-surface-variant">
                       {subgroup.label} ({subgroup.champions.length})
                     </h4>
                     {renderTileList(subgroup.champions)}
