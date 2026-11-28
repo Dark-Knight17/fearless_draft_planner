@@ -1,5 +1,7 @@
+import { useId } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
+import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import {
   StarFilledIcon,
   StarHalfIcon,
@@ -71,6 +73,7 @@ export function PoolMatrix({
   onSelectCell,
   onRemoveChampion,
 }: PoolMatrixProps) {
+  const teamGroupName = useId()
   const summary = getPoolSummary(
     poolState.pools,
     activeTeam,
@@ -95,45 +98,16 @@ export function PoolMatrix({
           </p>
         </div>
 
-        <div
-          role="group"
-          aria-label="Select team pool"
-          className="inline-flex flex-wrap items-center gap-2"
-        >
-          <button
-            type="button"
-            aria-pressed={activeTeam === 'team1'}
-            onClick={() => onSelectTeam('team1')}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-              activeTeam === 'team1'
-                ? 'border-emerald-400 bg-emerald-950/45 text-emerald-200 ring-2 ring-emerald-400/60'
-                : 'border-slate-700 bg-slate-950/70 text-slate-300 hover:border-emerald-400/50 hover:text-slate-100'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400"
-            />
-            <span>{teamNames.team1}</span>
-          </button>
-
-          <button
-            type="button"
-            aria-pressed={activeTeam === 'team2'}
-            onClick={() => onSelectTeam('team2')}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-semibold transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-              activeTeam === 'team2'
-                ? 'border-amber-400 bg-amber-950/45 text-amber-200 ring-2 ring-amber-400/60'
-                : 'border-slate-700 bg-slate-950/70 text-slate-300 hover:border-amber-400/50 hover:text-slate-100'
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"
-            />
-            <span>{teamNames.team2}</span>
-          </button>
-        </div>
+        <ConnectedButtonGroup
+          name={teamGroupName}
+          ariaLabel="Select team pool"
+          options={[
+            { value: 'team1', label: teamNames.team1, accent: 'team1' },
+            { value: 'team2', label: teamNames.team2, accent: 'team2' },
+          ]}
+          value={activeTeam}
+          onChange={onSelectTeam}
+        />
       </div>
 
       <div className="mt-4 overflow-x-auto pb-1">

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
+import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 
 export interface SeriesSetupProps {
   onStartSeries: (
@@ -22,9 +23,15 @@ const BEST_OF_OPTIONS: readonly {
 ]
 
 export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
+  const formatId = useId()
+  const formatLegendId = `${formatId}-legend`
+  const formatRadioName = `${formatId}-best-of`
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [team1Input, setTeam1Input] = useState('Team 1')
   const [team2Input, setTeam2Input] = useState('Team 2')
+  const selectedFormat = BEST_OF_OPTIONS.find(
+    (option) => option.value === bestOf,
+  )
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -50,36 +57,28 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-6">
-        <fieldset>
-          <legend className="text-sm font-medium text-slate-200">
+        <div>
+          <p
+            id={formatLegendId}
+            className="text-sm font-medium text-slate-200"
+          >
             Series format
-          </legend>
-          <div className="mt-2.5 grid grid-cols-3 gap-3">
-            {BEST_OF_OPTIONS.map((option) => {
-              const isSelected = bestOf === option.value
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => setBestOf(option.value)}
-                  className={`flex flex-col items-center rounded-xl border px-3 py-3 text-center transition focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-                    isSelected
-                      ? 'border-slate-200 bg-slate-800 text-slate-50 shadow-sm'
-                      : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                  }`}
-                >
-                  <span className="text-base font-semibold">
-                    {option.label}
-                  </span>
-                  <span className="mt-0.5 text-xs text-slate-400">
-                    {option.hint}
-                  </span>
-                </button>
-              )
-            })}
+          </p>
+          <div className="mt-2">
+            <ConnectedButtonGroup
+              name={formatRadioName}
+              ariaLabelledBy={formatLegendId}
+              options={BEST_OF_OPTIONS}
+              value={bestOf}
+              onChange={setBestOf}
+            />
           </div>
-        </fieldset>
+          {selectedFormat !== undefined && (
+            <p className="mt-1 text-body-small text-on-surface-variant">
+              {selectedFormat.hint}
+            </p>
+          )}
+        </div>
 
         <div className="grid gap-4 medium:grid-cols-2">
           <div>
