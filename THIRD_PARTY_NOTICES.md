@@ -23,5 +23,3 @@ This project uses SVG path data from **Material Symbols** by Google, licensed un
 - `info`
 - `fork_right`
 - `upload_file`
-- `light_mode`
-- `dark_mode`
