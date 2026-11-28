@@ -1,15 +1,10 @@
 @import "tailwindcss";
-@import "./theme/light.css";
 @import "./theme/dark.css";
 
 @layer base {
   html {
     @apply scroll-pb-24;
   }
-}
-
-.light {
-  color-scheme: light;
 }
 
 .dark {
@@ -143,7 +138,7 @@
   /* Motion: emphasized curve has no CSS form, so it aliases standard */
   --ease-emphasized: var(--ease-standard);
 
-  /* Standard M3 colour roles (referenced via active .light/.dark scope) */
+  /* Standard M3 colour roles (referenced via active .dark scope) */
   --color-primary: var(--md-sys-color-primary);
   --color-on-primary: var(--md-sys-color-on-primary);
   --color-primary-container: var(--md-sys-color-primary-container);
