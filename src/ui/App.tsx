@@ -32,6 +32,7 @@ import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DraftBoard } from './DraftBoard'
 import { FearlessVault } from './FearlessVault'
+import { Icon } from './Icon'
 import { PoolsView } from './PoolsView'
 import { PrimaryTabs } from './PrimaryTabs'
 import type { WorkspaceTab } from './PrimaryTabs'
@@ -445,12 +446,18 @@ export function App() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 medium:px-6">
         {storageNotice !== null && (
           <div
-            role="status"
-            aria-live="polite"
-            className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
+            role="alert"
+            className="mb-5 flex items-center justify-between gap-3 rounded-medium bg-error-container px-4 py-2.5 text-body-medium text-on-error-container"
           >
-            <p>{storageNotice}</p>
-            <Button variant="text" onClick={() => setStorageNotice(null)}>
+            <p className="flex min-w-0 items-center gap-2">
+              <Icon name="warning" size={20} className="shrink-0" />
+              <span className="min-w-0">{storageNotice}</span>
+            </p>
+            <Button
+              variant="text"
+              onClick={() => setStorageNotice(null)}
+              className="shrink-0 text-on-error-container"
+            >
               Dismiss
             </Button>
           </div>
