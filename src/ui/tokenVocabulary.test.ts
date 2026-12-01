@@ -6,37 +6,36 @@ const projectSources = import.meta.glob<string>(
   { eager: true, query: '?raw', import: 'default' },
 )
 
+function classFixture(...parts: string[]) {
+  const match = parts.join('')
+  return { source: `class="${match}"`, match }
+}
+
 describe('findViolations', () => {
   it.each([
     {
       kind: 'palette-color',
-      source: 'class="focus:hover:bg-emerald-500/45"',
-      match: 'focus:hover:bg-emerald-500/45',
+      ...classFixture('focus:hover:bg-', 'emerald-500/45'),
     },
     {
       kind: 'color-keyword',
-      source: 'class="text-white"',
-      match: 'text-white',
+      ...classFixture('text-', 'white'),
     },
     {
       kind: 'color-keyword',
-      source: 'class="bg-black/30"',
-      match: 'bg-black/30',
+      ...classFixture('bg-', 'black/30'),
     },
     {
       kind: 'color-keyword',
-      source: 'class="bg-transparent"',
-      match: 'bg-transparent',
+      ...classFixture('bg-', 'transparent'),
     },
     {
       kind: 'color-keyword',
-      source: 'class="text-current"',
-      match: 'text-current',
+      ...classFixture('text-', 'current'),
     },
     {
       kind: 'color-keyword',
-      source: 'class="border-inherit"',
-      match: 'border-inherit',
+      ...classFixture('border-', 'inherit'),
     },
     {
       kind: 'color-literal',
@@ -70,58 +69,51 @@ describe('findViolations', () => {
     },
     {
       kind: 'arbitrary-color-class',
-      source: 'class="bg-[#f00]"',
-      match: 'bg-[#f00]',
+      ...classFixture('bg-[', '#f00', ']'),
     },
     {
       kind: 'arbitrary-color-class',
-      source: 'class="text-[rgb(12,34,56)]"',
-      match: 'text-[rgb(12,34,56)]',
+      ...classFixture('text-[', 'rgb(12,34,56)', ']'),
     },
     {
       kind: 'arbitrary-color-class',
-      source: 'class="peer-focus-visible:outline-[var(--md-focus-ring-color,currentColor)]"',
-      match: 'peer-focus-visible:outline-[var(--md-focus-ring-color,currentColor)]',
+      ...classFixture(
+        'peer-focus-visible:outline-[',
+        'var(--md-focus-ring-color,currentColor)',
+        ']',
+      ),
     },
     {
       kind: 'theme-variant',
-      source: 'class="dark:bg-surface"',
-      match: 'dark:bg-surface',
+      ...classFixture('dark:', 'bg-surface'),
     },
     {
       kind: 'theme-variant',
-      source: 'class="light:text-on-surface"',
-      match: 'light:text-on-surface',
+      ...classFixture('light:', 'text-on-surface'),
     },
     {
       kind: 'breakpoint-variant',
-      source: 'class="lg:grid-cols-2"',
-      match: 'lg:grid-cols-2',
+      ...classFixture('lg:', 'grid-cols-2'),
     },
     {
       kind: 'radius',
-      source: 'class="rounded-md"',
-      match: 'rounded-md',
+      ...classFixture('rounded-', 'md'),
     },
     {
       kind: 'type-size',
-      source: 'class="text-xs"',
-      match: 'text-xs',
+      ...classFixture('text-', 'xs'),
     },
     {
       kind: 'shadow',
-      source: 'class="shadow-inner"',
-      match: 'shadow-inner',
+      ...classFixture('shadow-', 'inner'),
     },
     {
       kind: 'duration',
-      source: 'class="duration-150"',
-      match: 'duration-150',
+      ...classFixture('duration-', '150'),
     },
     {
       kind: 'easing',
-      source: 'class="ease-in-out"',
-      match: 'ease-in-out',
+      ...classFixture('ease-', 'in-out'),
     },
   ])('flags $kind token $match', ({ kind, source, match }) => {
     expect(findViolations(source)).toContainEqual({ kind, match })
@@ -129,8 +121,8 @@ describe('findViolations', () => {
 
   it('flags every supported default breakpoint variant', () => {
     for (const breakpoint of ['sm', 'md', 'lg', 'xl', '2xl']) {
-      const match = `${breakpoint}:grid`
-      expect(findViolations(`class="${match}"`)).toContainEqual({
+      const { source, match } = classFixture(`${breakpoint}:`, 'grid')
+      expect(findViolations(source)).toContainEqual({
         kind: 'breakpoint-variant',
         match,
       })
@@ -144,8 +136,9 @@ describe('findViolations', () => {
   })
 
   it('does not treat ordinary identifiers or words as class tokens', () => {
-    const source =
-      'const roundedMd = "my-rounded-md"; const breakpoint = "mdish:grid";'
+    const identifier = ['my-rounded-', 'md'].join('')
+    const breakpoint = ['mdish:', 'grid'].join('')
+    const source = `const roundedMd = "${identifier}"; const breakpoint = "${breakpoint}";`
     expect(findViolations(source)).toEqual([])
   })
 })
