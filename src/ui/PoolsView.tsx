@@ -6,6 +6,7 @@ import type { Series, Team } from '../engine/types'
 import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
 import { FilterChip, FilterChipGroup } from './FilterChip'
+import { Icon } from './Icon'
 import { PoolMatrix } from './PoolMatrix'
 import { TextField } from './TextField'
 import { CHAMPION_CLASSES, filterByClass } from './championFilters'
@@ -22,7 +23,7 @@ export interface PoolsViewProps {
 }
 
 const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-3 medium:grid-cols-5 expanded:grid-cols-7 large:grid-cols-10'
+  'grid grid-cols-3 gap-2 medium:grid-cols-5 medium:gap-3 expanded:grid-cols-7 large:grid-cols-10'
 
 export function PoolsView({
   series,
@@ -122,20 +123,45 @@ export function PoolsView({
   const selectedTeam = selectedCell?.team ?? null
 
   let statusBarAccentClasses =
-    'border-slate-800 bg-slate-900/80 text-slate-300'
+    'border-outline-variant bg-surface-container text-on-surface-variant'
   if (feedbackMessage !== null) {
     statusBarAccentClasses =
-      'border-slate-600 bg-slate-800/90 text-slate-100'
+      'border-outline bg-surface-container-high text-on-surface'
   } else if (selectedTeam === 'team1') {
     statusBarAccentClasses =
-      'border-emerald-500/45 bg-emerald-950/30 text-emerald-200'
+      'border-team1 bg-team1-container text-on-team1-container'
   } else if (selectedTeam === 'team2') {
     statusBarAccentClasses =
-      'border-amber-500/45 bg-amber-950/30 text-amber-200'
+      'border-team2 bg-team2-container text-on-team2-container'
   }
 
   return (
     <div className="space-y-6">
+      <details className="group rounded-medium bg-surface-container-low px-4 py-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-small py-0.5 text-label-large text-on-surface select-none focus-ring [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2.5">
+            <Icon
+              name="info"
+              size={20}
+              className="shrink-0 text-on-surface-variant"
+            />
+            <span>How pools work</span>
+          </span>
+          <Icon
+            name="expand_more"
+            size={20}
+            className="shrink-0 text-on-surface-variant transition-transform duration-[var(--duration-short4)] ease-standard group-open:rotate-180"
+          />
+        </summary>
+        <p className="mt-3 text-body-medium text-on-surface-variant">
+          A pool is your shortlist of champions for each role, ranked by
+          priority. High Prio: the champions you most want. Semi Prio: solid
+          backups. Fearless Prio: picks that become important once the best ones
+          are locked. Locked champions are crossed out, and the counts show what
+          is left.
+        </p>
+      </details>
+
       <PoolMatrix
         activeTeam={activeTeam}
         teamNames={teamNames}
@@ -149,11 +175,11 @@ export function PoolsView({
         onRemoveChampion={handleRemoveChampion}
       />
 
-      <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+      <div className="space-y-4 rounded-medium bg-surface-container-low p-4">
         <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
           <p
             aria-live="polite"
-            className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
+            className={`rounded-small border px-3.5 py-2 text-label-large transition-colors duration-[var(--duration-short4)] ease-standard ${statusBarAccentClasses}`}
           >
             {statusLineText}
           </p>
@@ -168,7 +194,7 @@ export function PoolsView({
               onChange={setQuery}
               className="w-full medium:w-64"
             />
-            <p className="shrink-0 text-sm text-slate-400 tabular-nums">
+            <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
               {filteredChampions.length}{' '}
               {filteredChampions.length === 1 ? 'champion' : 'champions'}
             </p>
@@ -177,7 +203,7 @@ export function PoolsView({
 
         <FilterChipGroup
           label="Class"
-          className="border-t border-slate-800/80 pt-3"
+          className="border-t border-outline-variant pt-3"
         >
           <FilterChip
             selected={selectedClass === null}
@@ -198,7 +224,7 @@ export function PoolsView({
       </div>
 
       {filteredChampions.length === 0 ? (
-        <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300">
+        <p className="rounded-medium bg-surface-container-low px-4 py-12 text-center text-body-medium text-on-surface-variant">
           {emptyStateMessage}
         </p>
       ) : (
