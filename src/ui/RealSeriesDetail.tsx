@@ -61,10 +61,10 @@ function TeamGamePicks({
 
   return (
     <div
-      className={`inline-flex items-center gap-2.5 rounded-lg border px-2.5 py-1.5 ${groupClasses}`}
+      className={`inline-flex items-center gap-2.5 rounded-small border px-2.5 py-1.5 ${groupClasses}`}
     >
       <span
-        className={`inline-flex items-center gap-1.5 text-xs font-semibold ${nameClasses}`}
+        className={`inline-flex items-center gap-1.5 text-label-small font-semibold ${nameClasses}`}
       >
         <span
           aria-hidden="true"
@@ -74,7 +74,7 @@ function TeamGamePicks({
       </span>
 
       {rawPicks.length === 0 ? (
-        <span className="inline-flex items-center gap-1 rounded-md border border-error bg-error-container px-2 py-0.5 text-[11px] font-medium text-on-error-container">
+        <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-2 py-0.5 text-[11px] font-medium text-on-error-container">
           <WarningIcon className="h-3 w-3 shrink-0 text-error" />
           <span>No picks recorded</span>
         </span>
@@ -98,7 +98,7 @@ function TeamGamePicks({
                     loading="lazy"
                     width={32}
                     height={32}
-                    className="h-8 w-8 rounded-md border border-outline-variant bg-surface-container-high object-cover"
+                    className="h-8 w-8 rounded-small border border-outline-variant bg-surface-container-high object-cover"
                   />
                 ) : (
                   <span
@@ -107,7 +107,7 @@ function TeamGamePicks({
                         ? `Unmatched champion: ${rawName}`
                         : `Waiting for catalog: ${rawName}`
                     }
-                    className="inline-flex h-8 max-w-28 items-center gap-1 rounded-md border border-error bg-error-container px-1.5 text-[11px] font-medium text-on-error-container"
+                    className="inline-flex h-8 max-w-28 items-center gap-1 rounded-small border border-error bg-error-container px-1.5 text-[11px] font-medium text-on-error-container"
                   >
                     <WarningIcon className="h-3 w-3 shrink-0 text-error" />
                     <span className="truncate">{rawName}</span>
@@ -120,7 +120,7 @@ function TeamGamePicks({
       )}
 
       {rawPicks.length > 0 && rawPicks.length !== 5 && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-error bg-error-container px-1.5 py-0.5 text-[11px] font-medium text-on-error-container tabular-nums">
+        <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-1.5 py-0.5 text-[11px] font-medium text-on-error-container tabular-nums">
           <WarningIcon className="h-3 w-3 shrink-0 text-error" />
           <span>{rawPicks.length}/5</span>
         </span>
@@ -264,14 +264,14 @@ export function RealSeriesDetail({
     <Card variant="filled">
       <section aria-label="Selected imported series details">
       <header className="border-b border-outline-variant pb-4">
-        <p className="text-xs font-medium text-on-surface-variant">
+        <p className="text-label-small font-medium text-on-surface-variant">
           {series.event.trim() || 'Unknown event'}
           {' · '}
           {series.stage.trim() || 'Stage unavailable'}
         </p>
 
         {series.teams !== null ? (
-          <h2 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-lg font-semibold text-on-surface">
+          <h2 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-title-large font-semibold text-on-surface">
             <span className="inline-flex items-center gap-1.5 text-team1">
               <span
                 aria-hidden="true"
@@ -279,7 +279,7 @@ export function RealSeriesDetail({
               />
               <span>{series.teams[0].name}</span>
             </span>
-            <span className="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">
+            <span className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
               vs
             </span>
             <span className="inline-flex items-center gap-1.5 text-team2">
@@ -292,10 +292,10 @@ export function RealSeriesDetail({
           </h2>
         ) : (
           <div className="mt-1.5 space-y-1.5">
-            <h2 className="text-lg font-semibold text-on-surface">
+            <h2 className="text-title-large font-semibold text-on-surface">
               {series.teamsLabel.trim() || 'Teams unavailable'}
             </h2>
-            <p className="inline-flex items-center gap-1.5 rounded-md border border-error bg-error-container px-2.5 py-1 text-xs font-medium text-on-error-container">
+            <p className="inline-flex items-center gap-1.5 rounded-small border border-error bg-error-container px-2.5 py-1 text-label-small font-medium text-on-error-container">
               <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
               <span>Team IDs unavailable because no games are recorded.</span>
             </p>
@@ -304,13 +304,13 @@ export function RealSeriesDetail({
       </header>
 
       <div className="mt-4">
-        <h3 className="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">
+        <h3 className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
           Recorded games ({series.validGameCount} of {series.games.length}{' '}
           usable)
         </h3>
 
         {series.games.length === 0 || series.teams === null ? (
-          <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-error bg-error-container px-3.5 py-4 text-xs text-on-error-container">
+          <p className="mt-2.5 flex items-center gap-2 rounded-medium border border-error bg-error-container px-3.5 py-4 text-body-small text-on-error-container">
             <WarningIcon className="h-4 w-4 shrink-0 text-error" />
             <span>
               No League of Legends games are recorded for this series.
@@ -341,10 +341,10 @@ export function RealSeriesDetail({
                 return (
                   <li
                     key={`${game.gameNumber}-${gameIndex}`}
-                    className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2"
+                    className="flex items-center gap-3 rounded-medium border border-outline-variant bg-surface-container-low px-3 py-2"
                   >
                     <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${winnerBadgeClasses}`}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-small border px-2.5 py-1 text-label-small font-medium ${winnerBadgeClasses}`}
                     >
                       {winnerMeta.kind === 'warning' ? (
                         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
@@ -389,8 +389,8 @@ export function RealSeriesDetail({
         )}
       </div>
 
-      <div className="mt-5 space-y-3.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
-        <h3 className="text-sm font-semibold text-on-surface">
+      <div className="mt-5 space-y-3.5 rounded-medium border border-outline-variant bg-surface-container-low p-4">
+        <h3 className="text-title-small font-semibold text-on-surface">
           Fork into planner
         </h3>
 
@@ -398,7 +398,7 @@ export function RealSeriesDetail({
           <div>
             <label
               htmlFor={bestOfSelectId}
-              className="block text-xs font-semibold tracking-wider text-on-surface-variant uppercase"
+              className="block text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
             >
               Best of
             </label>
@@ -408,7 +408,7 @@ export function RealSeriesDetail({
               onChange={(event) =>
                 handleBestOfChange(Number(event.target.value) as BestOf)
               }
-              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface text-sm text-on-surface focus:border-outline focus:outline-none"
+              className="mt-1.5 w-full rounded-small border border-outline-variant bg-surface text-body-medium text-on-surface focus:border-outline focus:outline-none"
             >
               {BEST_OF_VALUES.map((value) => (
                 <option key={value} value={value}>
@@ -421,7 +421,7 @@ export function RealSeriesDetail({
           <div>
             <label
               htmlFor={forkGameSelectId}
-              className="block text-xs font-semibold tracking-wider text-on-surface-variant uppercase"
+              className="block text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
             >
               Fork point
             </label>
@@ -432,7 +432,7 @@ export function RealSeriesDetail({
               onChange={(event) =>
                 handleForkGameChange(Number(event.target.value))
               }
-              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface text-sm text-on-surface focus:border-outline focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-1.5 w-full rounded-small border border-outline-variant bg-surface text-body-medium text-on-surface focus:border-outline focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               {forkableGames.length === 0 ? (
                 <option value="">No forkable games</option>
@@ -475,7 +475,7 @@ export function RealSeriesDetail({
           className={
             forkErrorMessage === null
               ? 'sr-only'
-              : 'flex items-center gap-2 rounded-xl border border-error bg-error-container px-3.5 py-2.5 text-xs font-medium text-on-error-container'
+              : 'flex items-center gap-2 rounded-medium border border-error bg-error-container px-3.5 py-2.5 text-body-small font-medium text-on-error-container'
           }
         >
           {forkErrorMessage !== null && (

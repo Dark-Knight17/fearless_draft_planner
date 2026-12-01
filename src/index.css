@@ -79,7 +79,7 @@
 }
 
 @theme inline {
-  /* Type scale: aliased to matching Tailwind text-xs / sm / base / 2xl */
+  /* M3 typography aliases to the equivalent Tailwind type scale */
   --text-headline-small: var(--text-2xl);
   --text-headline-small--line-height: var(--text-2xl--line-height);
   --text-headline-small--font-weight: 400;

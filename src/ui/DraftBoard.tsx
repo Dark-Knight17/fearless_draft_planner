@@ -249,11 +249,11 @@ export function DraftBoard({
         onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
       />
 
-      <div className="space-y-3.5 rounded-xl border border-outline-variant bg-surface-container p-3.5">
+      <div className="space-y-3.5 rounded-medium border border-outline-variant bg-surface-container p-3.5">
         <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
           <p
             aria-live="polite"
-            className={`rounded-lg border px-3.5 py-2 text-sm font-medium transition ${statusBarAccentClasses}`}
+            className={`rounded-small border px-3.5 py-2 text-body-medium font-medium transition ${statusBarAccentClasses}`}
           >
             {statusLineText}
           </p>
@@ -268,7 +268,7 @@ export function DraftBoard({
               onChange={setQuery}
               className="w-full medium:w-64"
             />
-            <p className="shrink-0 text-sm text-on-surface-variant tabular-nums">
+            <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
               {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
             </p>
           </div>
@@ -308,7 +308,7 @@ export function DraftBoard({
       </div>
 
       {visibleCount === 0 ? (
-        <p className="rounded-lg border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
+        <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
           {emptyStateMessage}
         </p>
       ) : (
