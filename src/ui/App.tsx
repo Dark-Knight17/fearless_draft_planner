@@ -39,7 +39,9 @@ import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesView } from './RealSeriesView'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
+import { SnackbarHost } from './SnackbarHost'
 import { TopAppBar } from './TopAppBar'
+import { snackbarReducer } from './snackbarReducer'
 import { buildDemoScenario } from './demoScenario'
 import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
@@ -187,8 +189,15 @@ export function App() {
     null,
   )
   const [storageNotice, setStorageNotice] = useState<string | null>(
-    initialSession.notice,
+    initialSession.notice === RESTORED_NOTICE ? null : initialSession.notice,
   )
+  const [snackbar, dispatchSnackbar] = useReducer(
+    snackbarReducer,
+    initialSession.notice === RESTORED_NOTICE
+      ? { id: 1, message: RESTORED_NOTICE }
+      : null,
+  )
+  const nextSnackbarIdRef = useRef(2)
   const [showDemoHint, setShowDemoHint] = useState(false)
   const [confirmingStartOver, setConfirmingStartOver] = useState(false)
   const hasShownSaveFailureRef = useRef(false)
@@ -229,6 +238,15 @@ export function App() {
     }
   }
 
+  function showSnackbar(
+    message: string,
+    action?: { label: string; onAction: () => void },
+  ) {
+    const id = nextSnackbarIdRef.current
+    nextSnackbarIdRef.current += 1
+    dispatchSnackbar({ type: 'show', payload: { id, message, action } })
+  }
+
   function handleStartSeries(
     bestOf: BestOf,
     team1Name: string,
@@ -244,7 +262,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(false)
-    clearPoolBoard(storage)
+    dispatchSnackbar({ type: 'clear' })
     saveSeriesToBrowser(nextSeries, createEmptySavedDraft())
   }
 
@@ -259,6 +277,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(true)
+    dispatchSnackbar({ type: 'clear' })
     saveSeriesToBrowser(demo.series, createEmptySavedDraft())
     const poolsResult = savePoolBoard(storage, demo.pools)
     if (!poolsResult.ok && !hasShownSaveFailureRef.current) {
@@ -299,7 +318,8 @@ export function App() {
     setRestoredDraft(null)
     dispatchPool({ type: 'reset' })
     setActiveTab('draft')
-    setStatusAnnouncement(
+    setStatusAnnouncement(null)
+    showSnackbar(
       `Forked after Game ${forkAfterGame}. ${lockedCount} ${lockedCount === 1 ? 'champion' : 'champions'} locked.`,
     )
     setStorageNotice(null)
@@ -319,6 +339,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(false)
+    dispatchSnackbar({ type: 'clear' })
     clearSeriesProgress(storage)
     clearPoolBoard(storage)
   }
@@ -334,7 +355,11 @@ export function App() {
   function handleRecordGame(nextSeries: Series, announcement: string) {
     setSeries(nextSeries)
     setRestoredDraft(null)
-    setStatusAnnouncement(announcement)
+    setStatusAnnouncement(null)
+    showSnackbar(announcement, {
+      label: 'Undo',
+      onAction: handleUndoLastGame,
+    })
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
@@ -353,6 +378,7 @@ export function App() {
     setRestoredDraft(restored)
     setSeries(undoneSeries)
     setStatusAnnouncement(null)
+    showSnackbar(`Undid Game ${removedGame.gameNumber}.`)
     persistSeriesProgress(undoneSeries, {
       picks: restored.picks,
       bans: restored.bans,
@@ -603,6 +629,10 @@ export function App() {
           of Riot Games, Inc.
         </p>
       </footer>
+      <SnackbarHost
+        snackbar={snackbar}
+        onDismiss={(id) => dispatchSnackbar({ type: 'dismiss', id })}
+      />
     </div>
   )
 }
