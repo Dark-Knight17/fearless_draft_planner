@@ -12,11 +12,12 @@
 }
 
 /*
- * Single vocabulary: use M3-named classes for radius, type, shadow, easing,
- * duration and breakpoints; use Tailwind's default scale for everything else.
+ * Use M3 tokens for colour roles and design scales; use Tailwind layout
+ * utilities for the remaining structural styling.
  */
 
 @theme {
+  --color-*: initial;
   --font-sans: 'Roboto', system-ui, sans-serif;
 
   /* Type scale: literal styles (size in rem, tracking in px) */
