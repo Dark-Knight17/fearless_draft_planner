@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
 import { Button } from './Button'
-import { WarningIcon } from './DraftIcons'
 import { FilterChip } from './FilterChip'
 import { Icon } from './Icon'
 import { SelectField } from './SelectField'
+import { SeriesListItem } from './SeriesListItem'
 import { TextField } from './TextField'
 import { isCompleteImportedSeries } from './realSeries'
 
@@ -160,43 +160,18 @@ export function RealSeriesList({
                   : `missing-id-${index}`
 
               return (
-                <li key={rowKey}>
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => onSelectSeries(series)}
-                    className={`w-full rounded-xl border px-3.5 py-3 text-left transition focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none ${
-                      isSelected
-                        ? 'border-slate-200 bg-slate-800/95 text-slate-50 shadow-sm'
-                        : 'border-slate-800/90 bg-slate-950/65 text-slate-200 hover:border-slate-600 hover:bg-slate-900/90'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-                      <span>{formatSeriesDate(series.scheduledStart)}</span>
-                      <span className="rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 font-medium text-slate-300 tabular-nums">
-                        {series.validGameCount} of {series.games.length} games
-                        usable
-                      </span>
-                    </div>
-
-                    <p className="mt-1.5 text-sm font-semibold text-slate-100">
-                      {teamsLabel}
-                    </p>
-
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {series.event.trim() || 'Unknown event'}
-                      {' · '}
-                      {series.stage.trim() || 'Stage unavailable'}
-                    </p>
-
-                    {warningLabel !== null && (
-                      <span className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/40 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
-                        <WarningIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-                        <span>{warningLabel}</span>
-                      </span>
-                    )}
-                  </button>
-                </li>
+                <SeriesListItem
+                  key={rowKey}
+                  dateLabel={formatSeriesDate(series.scheduledStart)}
+                  eventLabel={series.event.trim() || 'Unknown event'}
+                  stageLabel={series.stage.trim() || 'Stage unavailable'}
+                  teamsLabel={teamsLabel}
+                  usableGamesCount={series.validGameCount}
+                  totalGamesCount={series.games.length}
+                  hasMissingData={warningLabel !== null}
+                  isSelected={isSelected}
+                  onSelect={() => onSelectSeries(series)}
+                />
               )
             })}
           </ul>
