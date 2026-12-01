@@ -6,15 +6,15 @@ const BASE_BUTTON_CLASSES =
 const ENABLED_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   filled: 'bg-primary text-on-primary',
   tonal: 'bg-secondary-container text-on-secondary-container',
-  outlined: 'border border-outline text-primary',
-  text: 'text-primary',
+  outlined: 'border border-outline bg-surface/0 text-primary',
+  text: 'bg-surface/0 text-primary',
 }
 
 const DISABLED_VARIANT_CLASSES: Record<ButtonVariant, string> = {
   filled: 'bg-on-surface/12 text-on-surface/38',
   tonal: 'bg-on-surface/12 text-on-surface/38',
-  outlined: 'border border-on-surface/12 text-on-surface/38',
-  text: 'text-on-surface/38',
+  outlined: 'border border-on-surface/12 bg-surface/0 text-on-surface/38',
+  text: 'bg-surface/0 text-on-surface/38',
 }
 
 export function getButtonClasses(

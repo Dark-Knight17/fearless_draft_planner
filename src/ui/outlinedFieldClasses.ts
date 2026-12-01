@@ -19,7 +19,7 @@ export interface OutlinedFieldClasses {
 }
 
 const BASE_FIELDSET_CLASSES =
-  'pointer-events-none absolute -top-1.5 right-0 bottom-0 left-0 m-0 min-w-0 rounded-extra-small transition-colors duration-[var(--duration-short3)] ease-standard'
+  'pointer-events-none absolute -top-1.5 right-0 bottom-0 left-0 m-0 min-w-0 rounded-extra-small bg-surface/0 transition-colors duration-[var(--duration-short3)] ease-standard'
 
 const BASE_LEGEND_CLASSES =
   'invisible block h-3 leading-3 whitespace-nowrap text-body-small transition-[max-width,padding] duration-[var(--duration-short3)] ease-standard'
@@ -28,7 +28,7 @@ const BASE_LABEL_CLASSES =
   'pointer-events-none absolute truncate transition-[top,left,font-size,line-height,letter-spacing,color,transform] duration-[var(--duration-short3)] ease-standard'
 
 const BASE_CONTROL_CLASSES =
-  'h-full w-full rounded-extra-small text-body-large focus:outline-none'
+  'h-full w-full rounded-extra-small bg-surface/0 text-body-large focus:outline-none'
 
 function getFieldsetStateClasses(
   focused: boolean,

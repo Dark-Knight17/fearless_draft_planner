@@ -22,13 +22,13 @@ describe('getButtonClasses', () => {
     expect(tonal).toContain('state-layer')
 
     const outlined = getButtonClasses('outlined', false)
-    expect(outlined).not.toMatch(/\bbg-/)
+    expect(outlined).toContain('bg-surface/0')
     expect(outlined).toContain('border-outline')
     expect(outlined).toContain('text-primary')
     expect(outlined).toContain('state-layer')
 
     const text = getButtonClasses('text', false)
-    expect(text).not.toMatch(/\bbg-/)
+    expect(text).toContain('bg-surface/0')
     expect(text).toContain('text-primary')
     expect(text).toContain('state-layer')
   })
@@ -47,13 +47,13 @@ describe('getButtonClasses', () => {
     expect(tonal).not.toContain('state-layer')
 
     const outlined = getButtonClasses('outlined', true)
-    expect(outlined).not.toMatch(/\bbg-/)
+    expect(outlined).toContain('bg-surface/0')
     expect(outlined).toContain('border-on-surface/12')
     expect(outlined).toContain('text-on-surface/38')
     expect(outlined).not.toContain('state-layer')
 
     const text = getButtonClasses('text', true)
-    expect(text).not.toMatch(/\bbg-/)
+    expect(text).toContain('bg-surface/0')
     expect(text).toContain('text-on-surface/38')
     expect(text).not.toContain('state-layer')
     expect(text).not.toContain('bg-on-surface/12')

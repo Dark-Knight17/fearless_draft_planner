@@ -1,10 +1,10 @@
 export type IconButtonSize = 'default' | 'compact'
 
 const DEFAULT_SIZE_CLASSES =
-  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-ring before:absolute before:-inset-1 before:content-[""]'
+  'relative inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface/0 focus-ring before:absolute before:-inset-1 before:content-[""]'
 
 const COMPACT_SIZE_CLASSES =
-  'relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full focus-ring'
+  'relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface/0 focus-ring'
 
 export function getIconButtonClasses(
   isDisabled: boolean,

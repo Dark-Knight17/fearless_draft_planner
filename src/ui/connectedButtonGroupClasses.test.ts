@@ -59,7 +59,7 @@ describe('getConnectedSegmentClasses', () => {
 
     for (const classes of [leading, middle, trailing]) {
       expect(classes).toContain('border-outline')
-      expect(classes).not.toMatch(/\bbg-/)
+      expect(classes).toContain('bg-surface/0')
       expect(classes).toContain('text-on-surface-variant')
       expect(classes).not.toContain('bg-team1-container')
       expect(classes).not.toContain('bg-team2-container')
@@ -86,6 +86,7 @@ describe('getConnectedSegmentClasses', () => {
     })
 
     expect(unselectedDisabled).toContain('border-on-surface/12')
+    expect(unselectedDisabled).toContain('bg-surface/0')
     expect(unselectedDisabled).toContain('text-on-surface/38')
     expect(unselectedDisabled).toContain('cursor-not-allowed')
     expect(unselectedDisabled).not.toContain('state-layer')

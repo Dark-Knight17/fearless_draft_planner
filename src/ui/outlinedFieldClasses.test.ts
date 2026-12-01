@@ -17,6 +17,7 @@ describe('getOutlinedFieldClasses', () => {
     expect(classes.fieldset).not.toContain('border-2')
     expect(classes.fieldset).toContain('border-outline')
     expect(classes.fieldset).toContain('group-hover:border-on-surface')
+    expect(classes.fieldset).toContain('bg-surface/0')
 
     expect(classes.legend).toContain('max-w-0')
     expect(classes.legend).toContain('px-0')
@@ -32,6 +33,7 @@ describe('getOutlinedFieldClasses', () => {
     expect(classes.control).toContain('text-body-large')
     expect(classes.control).toContain('text-on-surface')
     expect(classes.control).toContain('caret-primary')
+    expect(classes.control).toContain('bg-surface/0')
     expect(classes.control).toContain('placeholder:text-on-surface/0')
 
     expect(classes.supportingText).toContain('text-body-small')

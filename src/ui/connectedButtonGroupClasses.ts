@@ -33,7 +33,7 @@ function getColourClasses(
     if (selected) {
       return 'cursor-not-allowed border border-on-surface/12 bg-on-surface/12 text-on-surface/38'
     }
-    return 'cursor-not-allowed border border-on-surface/12 text-on-surface/38'
+    return 'cursor-not-allowed border border-on-surface/12 bg-surface/0 text-on-surface/38'
   }
 
   if (selected) {
@@ -46,7 +46,7 @@ function getColourClasses(
     return 'state-layer cursor-pointer border border-secondary-container bg-secondary-container text-on-secondary-container'
   }
 
-  return 'state-layer cursor-pointer border border-outline text-on-surface-variant'
+  return 'state-layer cursor-pointer border border-outline bg-surface/0 text-on-surface-variant'
 }
 
 export function getConnectedSegmentClasses({
