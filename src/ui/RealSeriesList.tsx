@@ -102,18 +102,18 @@ export function RealSeriesList({
   return (
     <section
       aria-label="Imported series list"
-      className="flex flex-col rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
+      className="flex flex-col rounded-2xl border border-outline-variant bg-surface-container-high p-4 shadow-lg shadow-black/20 medium:p-5"
     >
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-100">
+        <h2 className="text-base font-semibold text-on-surface">
           Imported series
         </h2>
-        <span className="rounded-full border border-slate-700 bg-slate-800/90 px-2.5 py-0.5 text-xs font-semibold text-slate-200 tabular-nums">
+        <span className="rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-xs font-semibold text-on-surface tabular-nums">
           {filteredSeries.length} series
         </span>
       </div>
 
-      <div className="mt-3.5 space-y-4 rounded-xl border border-slate-800/90 bg-slate-950/60 p-3.5">
+      <div className="mt-3.5 space-y-4 rounded-xl border border-outline-variant bg-surface-container-low p-3.5">
         <SelectField
           label="Event"
           value={selectedEvent}
@@ -141,7 +141,7 @@ export function RealSeriesList({
       </div>
 
       {filteredSeries.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-slate-800/80 bg-slate-950/50 px-4 py-8 text-center text-xs text-slate-400">
+        <p className="mt-4 rounded-xl border border-outline-variant bg-surface-container-low px-4 py-8 text-center text-xs text-on-surface-variant">
           No imported series match the selected filters.
         </p>
       ) : (

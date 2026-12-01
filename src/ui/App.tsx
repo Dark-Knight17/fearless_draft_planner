@@ -507,7 +507,7 @@ export function App() {
               {showDemoHint && (
                 <div
                   role="note"
-                  className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-slate-700/90 bg-slate-900/90 px-4 py-2.5 text-xs text-slate-200"
+                  className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-high px-4 py-2.5 text-xs text-on-surface"
                 >
                   <p>{DEMO_HINT}</p>
                   <Button variant="text" onClick={() => setShowDemoHint(false)}>
@@ -519,7 +519,7 @@ export function App() {
               {!seriesOver && catalogState.status === 'loading' && (
                 <p
                   role="status"
-                  className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                  className="rounded-lg border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant"
                 >
                   Loading champion catalog…
                 </p>
@@ -528,9 +528,10 @@ export function App() {
               {!seriesOver && catalogState.status === 'error' && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-error bg-error-container px-4 py-6 text-center text-on-error-container"
                 >
-                  {catalogState.message}
+                  <Icon name="warning" size={20} className="shrink-0" />
+                  <span>{catalogState.message}</span>
                 </div>
               )}
 
@@ -558,11 +559,11 @@ export function App() {
           className={activeTab === 'pools' ? 'mt-5' : 'mt-5 hidden'}
         >
           {series === null || wins === null ? (
-            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 text-center shadow-xl shadow-black/30 medium:p-8">
-              <h2 className="text-lg font-semibold text-slate-100">
+            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-outline-variant bg-surface-container-high p-6 text-center shadow-xl shadow-black/30 medium:p-8">
+              <h2 className="text-lg font-semibold text-on-surface">
                 No active series yet
               </h2>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 text-sm text-on-surface-variant">
                 Start a new series in the Draft tab or fork an imported match
                 from the Real series tab to plan role pools.
               </p>
@@ -572,7 +573,7 @@ export function App() {
               {catalogState.status === 'loading' && (
                 <p
                   role="status"
-                  className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300"
+                  className="rounded-lg border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant"
                 >
                   Loading champion catalog…
                 </p>
@@ -581,9 +582,10 @@ export function App() {
               {catalogState.status === 'error' && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-slate-700 bg-slate-900/80 px-4 py-6 text-center text-slate-200"
+                  className="flex items-center justify-center gap-2 rounded-lg border border-error bg-error-container px-4 py-6 text-center text-on-error-container"
                 >
-                  {catalogState.message}
+                  <Icon name="warning" size={20} className="shrink-0" />
+                  <span>{catalogState.message}</span>
                 </div>
               )}
 
@@ -627,7 +629,7 @@ export function App() {
         />
       </main>
 
-      <footer className="border-t border-slate-900 px-4 pt-6 pb-24 text-center text-body-small text-on-surface-variant medium:px-6">
+      <footer className="border-t border-outline-variant px-4 pt-6 pb-24 text-center text-body-small text-on-surface-variant medium:px-6">
         <p className="mx-auto max-w-3xl">
           Fearless Draft Planner isn't endorsed by Riot Games and doesn't
           reflect the views or opinions of Riot Games or anyone officially

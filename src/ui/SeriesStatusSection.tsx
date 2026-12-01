@@ -30,8 +30,8 @@ export function SeriesStatusSection({
   return (
     <section aria-label="Series progress" className="mt-4 space-y-4">
       {series.games.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5">
-          <span className="text-xs font-medium tracking-wider text-slate-400 uppercase">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-outline-variant bg-surface-container px-4 py-2.5">
+          <span className="text-xs font-medium tracking-wider text-on-surface-variant uppercase">
             Recorded
           </span>
           <ol
@@ -45,14 +45,14 @@ export function SeriesStatusSection({
                   key={game.gameNumber}
                   className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${
                     isTeam1Winner
-                      ? 'border-emerald-500/35 bg-emerald-950/30 text-emerald-200'
-                      : 'border-amber-500/35 bg-amber-950/30 text-amber-200'
+                      ? 'border-team1-container bg-team1-container text-on-team1-container'
+                      : 'border-team2-container bg-team2-container text-on-team2-container'
                   }`}
                 >
                   <span
                     aria-hidden="true"
                     className={`h-2 w-2 rounded-full ${
-                      isTeam1Winner ? 'bg-emerald-400' : 'bg-amber-400'
+                      isTeam1Winner ? 'bg-team1' : 'bg-team2'
                     }`}
                   />
                   <span>

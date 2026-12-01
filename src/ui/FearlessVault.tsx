@@ -30,10 +30,12 @@ function TeamVaultPicks({
 }: TeamVaultPicksProps) {
   const isTeam1 = team === 'team1'
   const groupClasses = isTeam1
-    ? 'border-emerald-500/30 bg-emerald-950/20'
-    : 'border-amber-500/30 bg-amber-950/20'
-  const dotClasses = isTeam1 ? 'bg-emerald-400' : 'bg-amber-400'
-  const nameClasses = isTeam1 ? 'text-emerald-200' : 'text-amber-200'
+    ? 'border-team1-container bg-team1-container'
+    : 'border-team2-container bg-team2-container'
+  const dotClasses = isTeam1 ? 'bg-team1' : 'bg-team2'
+  const nameClasses = isTeam1
+    ? 'text-on-team1-container'
+    : 'text-on-team2-container'
 
   return (
     <div
@@ -66,12 +68,12 @@ function TeamVaultPicks({
                   loading="lazy"
                   width={32}
                   height={32}
-                  className="h-8 w-8 rounded-md border border-slate-700/80 bg-slate-800 object-cover"
+                  className="h-8 w-8 rounded-md border border-outline-variant bg-surface-container-high object-cover"
                 />
               ) : (
                 <span
                   title={championId}
-                  className="inline-flex h-8 max-w-24 items-center rounded-md border border-slate-700/80 bg-slate-900 px-1.5 text-[11px] font-medium text-slate-300"
+                  className="inline-flex h-8 max-w-24 items-center rounded-md border border-outline-variant bg-surface-container px-1.5 text-[11px] font-medium text-on-surface-variant"
                 >
                   <span className="truncate">{championId}</span>
                 </span>
@@ -113,7 +115,7 @@ export function FearlessVault({
         </summary>
 
       {vaultGames.length === 0 ? (
-        <p className="mt-3 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3.5 py-3 text-xs text-slate-400">
+        <p className="mt-3 rounded-xl border border-outline-variant bg-surface-container-low px-3.5 py-3 text-xs text-on-surface-variant">
           No champions locked yet. Picks lock when you record a game.
         </p>
       ) : (
@@ -122,16 +124,16 @@ export function FearlessVault({
             {vaultGames.map((game) => {
               const isTeam1Winner = game.winner === 'team1'
               const winnerBadgeClasses = isTeam1Winner
-                ? 'border-emerald-500/35 bg-emerald-950/30 text-emerald-200'
-                : 'border-amber-500/35 bg-amber-950/30 text-amber-200'
+                ? 'border-team1-container bg-team1-container text-on-team1-container'
+                : 'border-team2-container bg-team2-container text-on-team2-container'
               const winnerDotClasses = isTeam1Winner
-                ? 'bg-emerald-400'
-                : 'bg-amber-400'
+                ? 'bg-team1'
+                : 'bg-team2'
 
               return (
                 <li
                   key={game.gameNumber}
-                  className="flex items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-950/65 px-3 py-2"
+                  className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2"
                 >
                   <span
                     className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${winnerBadgeClasses}`}

@@ -201,16 +201,16 @@ export function DraftBoard({
   const selectedTeam = draftState.selectedSlot?.team ?? null
 
   let statusBarAccentClasses =
-    'border-slate-800 bg-slate-900/80 text-slate-300'
+    'border-outline-variant bg-surface-container-high text-on-surface-variant'
   if (feedbackMessage !== null) {
     statusBarAccentClasses =
-      'border-slate-600 bg-slate-800/90 text-slate-100'
+      'border-outline bg-surface-container-highest text-on-surface'
   } else if (selectedTeam === 'team1') {
     statusBarAccentClasses =
-      'border-emerald-500/45 bg-emerald-950/30 text-emerald-200'
+      'border-team1-container bg-team1-container text-on-team1-container'
   } else if (selectedTeam === 'team2') {
     statusBarAccentClasses =
-      'border-amber-500/45 bg-amber-950/30 text-amber-200'
+      'border-team2-container bg-team2-container text-on-team2-container'
   }
 
   return (
@@ -249,7 +249,7 @@ export function DraftBoard({
         onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
       />
 
-      <div className="space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-900/50 p-3.5">
+      <div className="space-y-3.5 rounded-xl border border-outline-variant bg-surface-container p-3.5">
         <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
           <p
             aria-live="polite"
@@ -268,13 +268,13 @@ export function DraftBoard({
               onChange={setQuery}
               className="w-full medium:w-64"
             />
-            <p className="shrink-0 text-sm text-slate-400 tabular-nums">
+            <p className="shrink-0 text-sm text-on-surface-variant tabular-nums">
               {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-slate-800/80 pt-3">
+        <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
           <FilterChipGroup label="Class">
             <FilterChip
               selected={selectedClass === null}
@@ -308,7 +308,7 @@ export function DraftBoard({
       </div>
 
       {visibleCount === 0 ? (
-        <p className="rounded-lg border border-slate-800 bg-slate-900/60 px-4 py-12 text-center text-slate-300">
+        <p className="rounded-lg border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
           {emptyStateMessage}
         </p>
       ) : (

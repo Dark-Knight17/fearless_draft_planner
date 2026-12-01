@@ -52,10 +52,12 @@ function TeamGamePicks({
 }: TeamGamePicksProps) {
   const isEmerald = accent === 'emerald'
   const groupClasses = isEmerald
-    ? 'border-emerald-500/30 bg-emerald-950/20'
-    : 'border-amber-500/30 bg-amber-950/20'
-  const dotClasses = isEmerald ? 'bg-emerald-400' : 'bg-amber-400'
-  const nameClasses = isEmerald ? 'text-emerald-200' : 'text-amber-200'
+    ? 'border-team1-container bg-team1-container'
+    : 'border-team2-container bg-team2-container'
+  const dotClasses = isEmerald ? 'bg-team1' : 'bg-team2'
+  const nameClasses = isEmerald
+    ? 'text-on-team1-container'
+    : 'text-on-team2-container'
 
   return (
     <div
@@ -72,8 +74,8 @@ function TeamGamePicks({
       </span>
 
       {rawPicks.length === 0 ? (
-        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-950/35 px-2 py-0.5 text-[11px] font-medium text-amber-200">
-          <WarningIcon className="h-3 w-3 shrink-0 text-amber-300" />
+        <span className="inline-flex items-center gap-1 rounded-md border border-error bg-error-container px-2 py-0.5 text-[11px] font-medium text-on-error-container">
+          <WarningIcon className="h-3 w-3 shrink-0 text-error" />
           <span>No picks recorded</span>
         </span>
       ) : (
@@ -96,7 +98,7 @@ function TeamGamePicks({
                     loading="lazy"
                     width={32}
                     height={32}
-                    className="h-8 w-8 rounded-md border border-slate-700/80 bg-slate-800 object-cover"
+                    className="h-8 w-8 rounded-md border border-outline-variant bg-surface-container-high object-cover"
                   />
                 ) : (
                   <span
@@ -105,9 +107,9 @@ function TeamGamePicks({
                         ? `Unmatched champion: ${rawName}`
                         : `Waiting for catalog: ${rawName}`
                     }
-                    className="inline-flex h-8 max-w-28 items-center gap-1 rounded-md border border-amber-500/45 bg-amber-950/40 px-1.5 text-[11px] font-medium text-amber-200"
+                    className="inline-flex h-8 max-w-28 items-center gap-1 rounded-md border border-error bg-error-container px-1.5 text-[11px] font-medium text-on-error-container"
                   >
-                    <WarningIcon className="h-3 w-3 shrink-0 text-amber-300" />
+                    <WarningIcon className="h-3 w-3 shrink-0 text-error" />
                     <span className="truncate">{rawName}</span>
                   </span>
                 )}
@@ -118,8 +120,8 @@ function TeamGamePicks({
       )}
 
       {rawPicks.length > 0 && rawPicks.length !== 5 && (
-        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-950/35 px-1.5 py-0.5 text-[11px] font-medium text-amber-200 tabular-nums">
-          <WarningIcon className="h-3 w-3 shrink-0 text-amber-300" />
+        <span className="inline-flex items-center gap-1 rounded-md border border-error bg-error-container px-1.5 py-0.5 text-[11px] font-medium text-on-error-container tabular-nums">
+          <WarningIcon className="h-3 w-3 shrink-0 text-error" />
           <span>{rawPicks.length}/5</span>
         </span>
       )}
@@ -261,40 +263,40 @@ export function RealSeriesDetail({
   return (
     <Card variant="filled">
       <section aria-label="Selected imported series details">
-      <header className="border-b border-slate-800/80 pb-4">
-        <p className="text-xs font-medium text-slate-400">
+      <header className="border-b border-outline-variant pb-4">
+        <p className="text-xs font-medium text-on-surface-variant">
           {series.event.trim() || 'Unknown event'}
           {' · '}
           {series.stage.trim() || 'Stage unavailable'}
         </p>
 
         {series.teams !== null ? (
-          <h2 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-lg font-semibold text-slate-100">
-            <span className="inline-flex items-center gap-1.5 text-emerald-300">
+          <h2 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-lg font-semibold text-on-surface">
+            <span className="inline-flex items-center gap-1.5 text-team1">
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 shrink-0 rounded-full bg-emerald-400"
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-team1"
               />
               <span>{series.teams[0].name}</span>
             </span>
-            <span className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+            <span className="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">
               vs
             </span>
-            <span className="inline-flex items-center gap-1.5 text-amber-300">
+            <span className="inline-flex items-center gap-1.5 text-team2">
               <span
                 aria-hidden="true"
-                className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400"
+                className="h-2.5 w-2.5 shrink-0 rounded-full bg-team2"
               />
               <span>{series.teams[1].name}</span>
             </span>
           </h2>
         ) : (
           <div className="mt-1.5 space-y-1.5">
-            <h2 className="text-lg font-semibold text-slate-100">
+            <h2 className="text-lg font-semibold text-on-surface">
               {series.teamsLabel.trim() || 'Teams unavailable'}
             </h2>
-            <p className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-950/40 px-2.5 py-1 text-xs font-medium text-amber-200">
-              <WarningIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+            <p className="inline-flex items-center gap-1.5 rounded-md border border-error bg-error-container px-2.5 py-1 text-xs font-medium text-on-error-container">
+              <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
               <span>Team IDs unavailable because no games are recorded.</span>
             </p>
           </div>
@@ -302,14 +304,14 @@ export function RealSeriesDetail({
       </header>
 
       <div className="mt-4">
-        <h3 className="text-xs font-semibold tracking-wider text-slate-400 uppercase">
+        <h3 className="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">
           Recorded games ({series.validGameCount} of {series.games.length}{' '}
           usable)
         </h3>
 
         {series.games.length === 0 || series.teams === null ? (
-          <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3.5 py-4 text-xs text-slate-300">
-            <WarningIcon className="h-4 w-4 shrink-0 text-amber-300" />
+          <p className="mt-2.5 flex items-center gap-2 rounded-xl border border-error bg-error-container px-3.5 py-4 text-xs text-on-error-container">
+            <WarningIcon className="h-4 w-4 shrink-0 text-error" />
             <span>
               No League of Legends games are recorded for this series.
             </span>
@@ -327,32 +329,32 @@ export function RealSeriesDetail({
                 const team2Picks = game.picksByTeamId[team2.id] ?? []
 
                 let winnerBadgeClasses =
-                  'border-amber-500/40 bg-amber-950/35 text-amber-200'
+                  'border-error bg-error-container text-on-error-container'
                 if (winnerMeta.kind === 'team1') {
                   winnerBadgeClasses =
-                    'border-emerald-500/35 bg-emerald-950/30 text-emerald-200'
+                    'border-team1-container bg-team1-container text-on-team1-container'
                 } else if (winnerMeta.kind === 'team2') {
                   winnerBadgeClasses =
-                    'border-amber-500/35 bg-amber-950/30 text-amber-200'
+                    'border-team2-container bg-team2-container text-on-team2-container'
                 }
 
                 return (
                   <li
                     key={`${game.gameNumber}-${gameIndex}`}
-                    className="flex items-center gap-3 rounded-xl border border-slate-800/90 bg-slate-950/65 px-3 py-2"
+                    className="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2"
                   >
                     <span
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${winnerBadgeClasses}`}
                     >
                       {winnerMeta.kind === 'warning' ? (
-                        <WarningIcon className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                        <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
                       ) : (
                         <span
                           aria-hidden="true"
                           className={`h-2 w-2 shrink-0 rounded-full ${
                             winnerMeta.kind === 'team1'
-                              ? 'bg-emerald-400'
-                              : 'bg-amber-400'
+                              ? 'bg-team1'
+                              : 'bg-team2'
                           }`}
                         />
                       )}
@@ -387,8 +389,8 @@ export function RealSeriesDetail({
         )}
       </div>
 
-      <div className="mt-5 space-y-3.5 rounded-xl border border-slate-800/90 bg-slate-950/65 p-4">
-        <h3 className="text-sm font-semibold text-slate-100">
+      <div className="mt-5 space-y-3.5 rounded-xl border border-outline-variant bg-surface-container-low p-4">
+        <h3 className="text-sm font-semibold text-on-surface">
           Fork into planner
         </h3>
 
@@ -396,7 +398,7 @@ export function RealSeriesDetail({
           <div>
             <label
               htmlFor={bestOfSelectId}
-              className="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+              className="block text-xs font-semibold tracking-wider text-on-surface-variant uppercase"
             >
               Best of
             </label>
@@ -406,7 +408,7 @@ export function RealSeriesDetail({
               onChange={(event) =>
                 handleBestOfChange(Number(event.target.value) as BestOf)
               }
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-slate-400 focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface text-sm text-on-surface focus:border-outline focus:outline-none"
             >
               {BEST_OF_VALUES.map((value) => (
                 <option key={value} value={value}>
@@ -419,7 +421,7 @@ export function RealSeriesDetail({
           <div>
             <label
               htmlFor={forkGameSelectId}
-              className="block text-xs font-semibold tracking-wider text-slate-400 uppercase"
+              className="block text-xs font-semibold tracking-wider text-on-surface-variant uppercase"
             >
               Fork point
             </label>
@@ -430,7 +432,7 @@ export function RealSeriesDetail({
               onChange={(event) =>
                 handleForkGameChange(Number(event.target.value))
               }
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 focus:border-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-1.5 w-full rounded-lg border border-outline-variant bg-surface text-sm text-on-surface focus:border-outline focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
             >
               {forkableGames.length === 0 ? (
                 <option value="">No forkable games</option>
@@ -473,12 +475,12 @@ export function RealSeriesDetail({
           className={
             forkErrorMessage === null
               ? 'sr-only'
-              : 'flex items-center gap-2 rounded-xl border border-amber-500/45 bg-amber-950/35 px-3.5 py-2.5 text-xs font-medium text-amber-100'
+              : 'flex items-center gap-2 rounded-xl border border-error bg-error-container px-3.5 py-2.5 text-xs font-medium text-on-error-container'
           }
         >
           {forkErrorMessage !== null && (
             <>
-              <WarningIcon className="h-4 w-4 shrink-0 text-amber-300" />
+              <WarningIcon className="h-4 w-4 shrink-0 text-error" />
               <span>{forkErrorMessage}</span>
             </>
           )}

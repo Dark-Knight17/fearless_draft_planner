@@ -61,7 +61,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
         <div>
           <p
             id={formatLegendId}
-            className="text-sm font-medium text-slate-200"
+            className="text-sm font-medium text-on-surface"
           >
             Series format
           </p>
@@ -115,7 +115,7 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
           </div>
           <p
             id="series-setup-demo-caption"
-            className="mt-2 text-xs text-slate-400 medium:text-right"
+            className="mt-2 text-xs text-on-surface-variant medium:text-right"
           >
             Loads an invented Bo5, 1-1, with pools filled in.
           </p>

@@ -124,7 +124,7 @@ export function RealSeriesView({
         <p
           role="status"
           aria-live="polite"
-          className="rounded-xl border border-slate-700 bg-slate-900/80 px-4 py-3 text-xs text-slate-200"
+          className="rounded-xl border border-outline-variant bg-surface-container-high px-4 py-3 text-xs text-on-surface"
         >
           Data Dragon champion catalog is still loading. Please wait for it to
           finish before matching and forking champions.
@@ -134,9 +134,9 @@ export function RealSeriesView({
       {catalogState.status === 'error' && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-xl border border-amber-500/45 bg-amber-950/35 px-4 py-3 text-xs font-medium text-amber-100"
+          className="flex items-start gap-2 rounded-xl border border-error bg-error-container px-4 py-3 text-xs font-medium text-on-error-container"
         >
-          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <WarningIcon className="mt-0.5 h-4 w-4 shrink-0 text-error" />
           <p>
             Data Dragon champion catalog isn't ready: {catalogState.message}{' '}
             Waiting for a valid catalog before champion names can be resolved.
@@ -167,7 +167,7 @@ export function RealSeriesView({
 
           <div className="expanded:col-span-7">
             {activeSelectedSeries === null ? (
-              <section className="rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-12 text-center text-sm text-slate-400">
+              <section className="rounded-2xl border border-outline-variant bg-surface-container-high px-4 py-12 text-center text-sm text-on-surface-variant">
                 Select a series from the list to inspect its games and fork into
                 the planner.
               </section>

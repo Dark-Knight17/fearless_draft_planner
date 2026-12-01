@@ -35,11 +35,11 @@ export function RecordGameBar({
       : null
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 medium:flex-row medium:items-center medium:justify-between">
+    <div className="flex flex-col gap-4 rounded-xl border border-outline-variant bg-surface-container-high p-4 medium:flex-row medium:items-center medium:justify-between">
       <div className="min-w-0">
         <p
           id={legendId}
-          className="text-xs font-medium tracking-wider text-slate-400 uppercase"
+          className="text-xs font-medium tracking-wider text-on-surface-variant uppercase"
         >
           Game {gameNumber} winner
         </p>
