@@ -19,7 +19,7 @@ export interface OutlinedFieldClasses {
 }
 
 const BASE_FIELDSET_CLASSES =
-  'pointer-events-none absolute -top-1.5 right-0 bottom-0 left-0 m-0 min-w-0 rounded-extra-small bg-transparent transition-colors duration-[var(--duration-short3)] ease-standard'
+  'pointer-events-none absolute -top-1.5 right-0 bottom-0 left-0 m-0 min-w-0 rounded-extra-small transition-colors duration-[var(--duration-short3)] ease-standard'
 
 const BASE_LEGEND_CLASSES =
   'invisible block h-3 leading-3 whitespace-nowrap text-body-small transition-[max-width,padding] duration-[var(--duration-short3)] ease-standard'
@@ -28,7 +28,7 @@ const BASE_LABEL_CLASSES =
   'pointer-events-none absolute truncate transition-[top,left,font-size,line-height,letter-spacing,color,transform] duration-[var(--duration-short3)] ease-standard'
 
 const BASE_CONTROL_CLASSES =
-  'h-full w-full rounded-extra-small bg-transparent text-body-large focus:outline-none'
+  'h-full w-full rounded-extra-small text-body-large focus:outline-none'
 
 function getFieldsetStateClasses(
   focused: boolean,
@@ -116,13 +116,13 @@ function getControlStateClasses(
   disabled: boolean,
 ): string {
   if (disabled) {
-    return 'cursor-not-allowed text-on-surface/38 placeholder:text-transparent'
+    return 'cursor-not-allowed text-on-surface/38 placeholder:text-on-surface/0'
   }
 
   const caretClass = hasError ? 'caret-error' : 'caret-primary'
   const placeholderClass = focused
     ? 'placeholder:text-on-surface-variant'
-    : 'placeholder:text-transparent'
+    : 'placeholder:text-on-surface/0'
 
   return `text-on-surface ${caretClass} ${placeholderClass}`
 }

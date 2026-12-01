@@ -9,9 +9,11 @@ describe('getConnectedSegmentClasses', () => {
     })
 
     expect(classes).toContain('bg-secondary-container')
+    expect(classes).toContain('border-secondary-container')
     expect(classes).toContain('text-on-secondary-container')
     expect(classes).toContain('rounded-full')
     expect(classes).toContain('state-layer')
+    expect(classes).toContain('peer-focus-visible:outline-secondary')
     expect(classes).toContain('h-10')
     expect(classes).toContain('text-label-large')
   })
@@ -29,10 +31,12 @@ describe('getConnectedSegmentClasses', () => {
     })
 
     expect(team1Classes).toContain('bg-team1-container')
+    expect(team1Classes).toContain('border-team1-container')
     expect(team1Classes).toContain('text-on-team1-container')
     expect(team1Classes).not.toContain('bg-secondary-container')
 
     expect(team2Classes).toContain('bg-team2-container')
+    expect(team2Classes).toContain('border-team2-container')
     expect(team2Classes).toContain('text-on-team2-container')
     expect(team2Classes).not.toContain('bg-secondary-container')
   })
@@ -55,7 +59,7 @@ describe('getConnectedSegmentClasses', () => {
 
     for (const classes of [leading, middle, trailing]) {
       expect(classes).toContain('border-outline')
-      expect(classes).toContain('bg-transparent')
+      expect(classes).not.toMatch(/\bbg-/)
       expect(classes).toContain('text-on-surface-variant')
       expect(classes).not.toContain('bg-team1-container')
       expect(classes).not.toContain('bg-team2-container')
@@ -87,6 +91,7 @@ describe('getConnectedSegmentClasses', () => {
     expect(unselectedDisabled).not.toContain('state-layer')
 
     expect(selectedDisabled).toContain('bg-on-surface/12')
+    expect(selectedDisabled).toContain('border-on-surface/12')
     expect(selectedDisabled).toContain('text-on-surface/38')
     expect(selectedDisabled).not.toContain('state-layer')
     expect(selectedDisabled).not.toContain('bg-team1-container')

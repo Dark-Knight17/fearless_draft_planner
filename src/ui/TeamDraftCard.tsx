@@ -79,7 +79,7 @@ export function TeamDraftCard({
           <span
             aria-hidden="true"
             className={`w-4 shrink-0 text-center text-label-small tabular-nums ${
-              isSelected ? 'text-current' : 'text-on-surface-variant'
+              isSelected ? '' : 'text-on-surface-variant'
             }`}
           >
             {slotNumber}
@@ -116,8 +116,8 @@ export function TeamDraftCard({
                 className={`min-w-0 flex-1 truncate text-label-large ${
                   isSelected
                     ? kind === 'ban'
-                      ? 'text-current line-through'
-                      : 'text-current'
+                      ? 'line-through'
+                      : ''
                     : kind === 'ban'
                       ? 'text-on-surface-variant line-through'
                       : 'text-on-surface'

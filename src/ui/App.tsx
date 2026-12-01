@@ -559,7 +559,7 @@ export function App() {
           className={activeTab === 'pools' ? 'mt-5' : 'mt-5 hidden'}
         >
           {series === null || wins === null ? (
-            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-outline-variant bg-surface-container-high p-6 text-center shadow-xl shadow-black/30 medium:p-8">
+            <section className="mx-auto mt-4 max-w-xl rounded-2xl border border-outline-variant bg-surface-container-high p-6 text-center shadow-level-3 medium:p-8">
               <h2 className="text-lg font-semibold text-on-surface">
                 No active series yet
               </h2>

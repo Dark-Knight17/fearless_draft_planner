@@ -32,7 +32,7 @@ describe('getOutlinedFieldClasses', () => {
     expect(classes.control).toContain('text-body-large')
     expect(classes.control).toContain('text-on-surface')
     expect(classes.control).toContain('caret-primary')
-    expect(classes.control).toContain('placeholder:text-transparent')
+    expect(classes.control).toContain('placeholder:text-on-surface/0')
 
     expect(classes.supportingText).toContain('text-body-small')
     expect(classes.supportingText).toContain('text-on-surface-variant')

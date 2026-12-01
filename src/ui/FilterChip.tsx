@@ -19,8 +19,8 @@ export function FilterChip({
   className,
 }: FilterChipProps) {
   const stateClasses = selected
-    ? 'gap-2 border border-transparent bg-secondary-container pl-2 pr-4 text-on-secondary-container'
-    : 'border border-outline-variant bg-transparent px-4 text-on-surface-variant'
+    ? 'gap-2 border border-secondary-container bg-secondary-container pl-2 pr-4 text-on-secondary-container'
+    : 'border border-outline-variant px-4 text-on-surface-variant'
 
   const combinedClassName = className
     ? `${BASE_FILTER_CHIP_CLASSES} ${stateClasses} ${className}`

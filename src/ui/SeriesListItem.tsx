@@ -48,7 +48,7 @@ export function SeriesListItem({
           </span>
           <span
             title={teamsLabel}
-            className="block truncate text-body-large text-current"
+            className="block truncate text-body-large"
           >
             {teamsLabel}
           </span>
