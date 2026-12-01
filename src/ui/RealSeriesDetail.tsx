@@ -4,8 +4,8 @@ import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
-import { Button } from './Button'
 import { Card } from './Card'
+import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
 import { ExtendedFab } from './ExtendedFab'
 import { Icon } from './Icon'
@@ -455,35 +455,17 @@ export function RealSeriesDetail({
           Fork into planner
         </ExtendedFab>
 
-        {confirmingReplace && canFork && (
-          <div
-            role="group"
-            aria-label="Confirm replacing current series"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/45 bg-amber-950/35 px-3.5 py-2.5 text-xs text-amber-100"
-          >
-            <p className="inline-flex items-center gap-2 font-medium">
-              <WarningIcon className="h-4 w-4 shrink-0 text-amber-300" />
-              <span>This replaces your current series. Replace it?</span>
-            </p>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="filled"
-                onClick={() => {
-                  setConfirmingReplace(false)
-                  executeFork()
-                }}
-              >
-                Replace
-              </Button>
-              <Button
-                variant="text"
-                onClick={() => setConfirmingReplace(false)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
+        <ConfirmDialog
+          open={confirmingReplace && canFork}
+          title="Replace current series?"
+          body="Your current series, draft and pools will be replaced by the imported series. This can't be undone."
+          confirmLabel="Replace"
+          onConfirm={() => {
+            setConfirmingReplace(false)
+            executeFork()
+          }}
+          onCancel={() => setConfirmingReplace(false)}
+        />
 
         <p
           role="status"

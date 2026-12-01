@@ -29,6 +29,7 @@ import {
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { Button } from './Button'
+import { ConfirmDialog } from './ConfirmDialog'
 import { DraftBoard } from './DraftBoard'
 import { FearlessVault } from './FearlessVault'
 import { PoolsView } from './PoolsView'
@@ -189,6 +190,7 @@ export function App() {
     initialSession.notice,
   )
   const [showDemoHint, setShowDemoHint] = useState(false)
+  const [confirmingStartOver, setConfirmingStartOver] = useState(false)
   const hasShownSaveFailureRef = useRef(false)
 
   useEffect(() => {
@@ -395,7 +397,7 @@ export function App() {
             importSourceLabel={importSourceLabel}
             isImported={importSource !== null}
             onUndoLastGame={handleUndoLastGame}
-            onStartOver={handleStartOver}
+            onStartOver={() => setConfirmingStartOver(true)}
           />
           <PrimaryTabs
             activeTab={activeTab}
@@ -579,6 +581,17 @@ export function App() {
             onForkSeries={handleForkSeries}
           />
         </div>
+        <ConfirmDialog
+          open={confirmingStartOver}
+          title="Start over?"
+          body="This clears the series, the draft in progress and both pool boards from this browser. This can't be undone."
+          confirmLabel="Start over"
+          onConfirm={() => {
+            setConfirmingStartOver(false)
+            handleStartOver()
+          }}
+          onCancel={() => setConfirmingStartOver(false)}
+        />
       </main>
 
       <footer className="border-t border-slate-900 px-4 pt-6 pb-24 text-center text-body-small text-on-surface-variant medium:px-6">
