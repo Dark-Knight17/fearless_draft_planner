@@ -1,5 +1,6 @@
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
+import { Card } from './Card'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
 import { TeamMarker } from './TeamMarker'
@@ -150,10 +151,8 @@ export function TeamDraftCard({
   }
 
   return (
-    <section
-      aria-label={`${teamName} draft slots`}
-      className="rounded-medium bg-surface-container-low p-4"
-    >
+    <Card variant="filled">
+      <section aria-label={`${teamName} draft slots`}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2.5 text-title-medium text-on-surface">
           <TeamMarker team={team} />
@@ -179,6 +178,7 @@ export function TeamDraftCard({
           </ul>
         </div>
       </div>
-    </section>
+      </section>
+    </Card>
   )
 }

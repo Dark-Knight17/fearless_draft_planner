@@ -1,4 +1,6 @@
 import type { Series, Team } from '../engine/types'
+import { Card } from './Card'
+import { TeamMarker } from './TeamMarker'
 
 export interface SeriesStatusSectionProps {
   series: Series
@@ -24,14 +26,6 @@ export function SeriesStatusSection({
 
   const winningTeam: Team = wins.team1 >= wins.team2 ? 'team1' : 'team2'
   const losingTeam: Team = winningTeam === 'team1' ? 'team2' : 'team1'
-  const winnerAccentClasses =
-    winningTeam === 'team1'
-      ? 'border-emerald-500/45 bg-emerald-950/25'
-      : 'border-amber-500/45 bg-amber-950/25'
-  const winnerHeadingClasses =
-    winningTeam === 'team1' ? 'text-emerald-300' : 'text-amber-300'
-  const winnerDotClasses =
-    winningTeam === 'team1' ? 'bg-emerald-400' : 'bg-amber-400'
 
   return (
     <section aria-label="Series progress" className="mt-4 space-y-4">
@@ -72,31 +66,27 @@ export function SeriesStatusSection({
       )}
 
       {isOver && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`rounded-2xl border p-6 text-center ${winnerAccentClasses}`}
+        <Card
+          variant="filled"
+          className="bg-primary-container text-on-primary-container p-6 text-center"
         >
-          <p className="text-xs font-semibold tracking-wider text-slate-300 uppercase">
-            Series complete
-          </p>
-          <h2
-            className={`mt-2 flex items-center justify-center gap-2.5 text-2xl font-semibold tracking-tight ${winnerHeadingClasses}`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-3 w-3 shrink-0 rounded-full ${winnerDotClasses}`}
-            />
-            <span>
-              {teamNames[winningTeam]} wins the series {wins[winningTeam]}-
-              {wins[losingTeam]}
-            </span>
-          </h2>
-          <p className="mt-2 text-sm text-slate-300">
-            {statusAnnouncement ??
-              `All games for this Bo${series.bestOf} series are complete.`}
-          </p>
-        </div>
+          <div role="status" aria-live="polite">
+            <p className="text-label-small tracking-wider uppercase">
+              Series complete
+            </p>
+            <h2 className="mt-2 flex items-center justify-center gap-2.5 text-headline-small">
+              <TeamMarker team={winningTeam} />
+              <span>
+                {teamNames[winningTeam]} wins the series {wins[winningTeam]}-
+                {wins[losingTeam]}
+              </span>
+            </h2>
+            <p className="mt-2 text-body-medium">
+              {statusAnnouncement ??
+                `All games for this Bo${series.bestOf} series are complete.`}
+            </p>
+          </div>
+        </Card>
       )}
     </section>
   )

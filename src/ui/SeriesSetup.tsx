@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
+import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { TextField } from './TextField'
 
@@ -42,17 +43,16 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
   }
 
   return (
-    <section
-      aria-labelledby="series-setup-heading"
-      className="mx-auto mt-10 max-w-xl rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/30 medium:p-8"
+    <Card
+      variant="filled"
+      heading={{
+        id: 'series-setup-heading',
+        level: 2,
+        children: 'Configure series',
+      }}
+      className="mx-auto mt-10 max-w-xl medium:p-8"
     >
-      <h2
-        id="series-setup-heading"
-        className="text-lg font-semibold text-slate-100"
-      >
-        Configure series
-      </h2>
-      <p className="mt-1 text-sm text-slate-400">
+      <p className="mt-1 text-body-medium text-on-surface-variant">
         Choose the series length and enter both team names to open the draft
         board.
       </p>
@@ -121,6 +121,6 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
           </p>
         </div>
       </form>
-    </section>
+    </Card>
   )
 }

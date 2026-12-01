@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
+import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { Icon } from './Icon'
 import { PoolCell } from './PoolCell'
@@ -48,10 +49,8 @@ export function PoolMatrix({
   const activeTeamName = teamNames[activeTeam]
 
   return (
-    <section
-      aria-label={`${activeTeamName} role pool matrix`}
-      className="rounded-medium bg-surface-container-low p-4"
-    >
+    <Card variant="filled">
+      <section aria-label={`${activeTeamName} role pool matrix`}>
       <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
         <div>
           <h2 className="text-title-medium text-on-surface">
@@ -81,7 +80,7 @@ export function PoolMatrix({
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-20 w-44 bg-surface-container-low p-1.5 text-left align-bottom"
+                className="sticky left-0 z-20 w-44 bg-surface-container-highest p-1.5 text-left align-bottom"
               >
                 <span className="block px-2 py-1.5 text-label-medium text-on-surface-variant">
                   Priority \ Role
@@ -126,7 +125,7 @@ export function PoolMatrix({
                 <tr key={prio}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-20 w-44 bg-surface-container-low p-1.5 text-left align-top"
+                    className="sticky left-0 z-20 w-44 bg-surface-container-highest p-1.5 text-left align-top"
                   >
                     <div className="flex flex-col gap-1.5 px-2 py-2">
                       <div className="flex items-center gap-2">
@@ -178,6 +177,7 @@ export function PoolMatrix({
           </tbody>
         </table>
       </div>
-    </section>
+      </section>
+    </Card>
   )
 }

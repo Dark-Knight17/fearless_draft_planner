@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
+import { Card } from './Card'
 import { LockIcon } from './DraftIcons'
+import { Icon } from './Icon'
 import type { VaultGame } from './vault'
 
 export interface FearlessVaultProps {
@@ -91,17 +93,24 @@ export function FearlessVault({
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <details
-      open={isOpen}
-      onToggle={(event) => setIsOpen(event.currentTarget.open)}
-      className="mt-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-4"
-    >
-      <summary className="cursor-pointer rounded-md px-1 py-0.5 text-sm font-semibold text-slate-100 select-none focus-visible:ring-2 focus-visible:ring-slate-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 focus-visible:outline-none">
-        <span className="inline-flex items-center gap-2 align-middle">
-          <LockIcon className="h-4 w-4 shrink-0 text-slate-300" />
-          <span>Fearless vault: {lockedCount} locked</span>
-        </span>
-      </summary>
+    <Card variant="filled" className="mt-4">
+      <details
+        open={isOpen}
+        onToggle={(event) => setIsOpen(event.currentTarget.open)}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between rounded-small px-1 py-0.5 text-title-small text-on-surface select-none focus-ring">
+          <span className="inline-flex items-center gap-2 align-middle">
+            <LockIcon className="h-4 w-4 shrink-0 text-on-surface-variant" />
+            <span>Fearless vault: {lockedCount} locked</span>
+          </span>
+          <Icon
+            name="expand_more"
+            size={18}
+            className={`shrink-0 text-on-surface-variant transition-transform duration-short2 ease-standard ${
+              isOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </summary>
 
       {vaultGames.length === 0 ? (
         <p className="mt-3 rounded-xl border border-slate-800/80 bg-slate-950/50 px-3.5 py-3 text-xs text-slate-400">
@@ -158,6 +167,7 @@ export function FearlessVault({
           </ol>
         </div>
       )}
-    </details>
+      </details>
+    </Card>
   )
 }

@@ -5,6 +5,7 @@ import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
+import { Card } from './Card'
 import { WarningIcon } from './DraftIcons'
 import { ExtendedFab } from './ExtendedFab'
 import { Icon } from './Icon'
@@ -258,10 +259,8 @@ export function RealSeriesDetail({
   }
 
   return (
-    <section
-      aria-label="Selected imported series details"
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
-    >
+    <Card variant="filled">
+      <section aria-label="Selected imported series details">
       <header className="border-b border-slate-800/80 pb-4">
         <p className="text-xs font-medium text-slate-400">
           {series.event.trim() || 'Unknown event'}
@@ -503,6 +502,7 @@ export function RealSeriesDetail({
           )}
         </p>
       </div>
-    </section>
+      </section>
+    </Card>
   )
 }

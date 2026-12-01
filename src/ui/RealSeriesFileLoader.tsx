@@ -2,6 +2,7 @@ import { useId, useRef } from 'react'
 import type { ChangeEvent } from 'react'
 import type { RequiredTableKind } from '../data/seriesImport'
 import { Button } from './Button'
+import { Card } from './Card'
 import { CheckIcon, WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
 import { REQUIRED_CSV_TABLES } from './useImportedSeries'
@@ -54,10 +55,8 @@ export function RealSeriesFileLoader({
     fileCount > 0 || foundTables.size > 0 || errorMessage !== null || isLoading
 
   return (
-    <section
-      aria-labelledby={`${fileInputId}-heading`}
-      className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 shadow-lg shadow-black/20 medium:p-5"
-    >
+    <Card variant="outlined" className="medium:p-5">
+      <section aria-labelledby={`${fileInputId}-heading`}>
       <div className="flex flex-col gap-3 medium:flex-row medium:items-start medium:justify-between">
         <div>
           <h2
@@ -184,6 +183,7 @@ export function RealSeriesFileLoader({
           <p>{errorMessage}</p>
         </div>
       )}
-    </section>
+      </section>
+    </Card>
   )
 }
