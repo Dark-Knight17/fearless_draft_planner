@@ -40,4 +40,37 @@ describe('getIconButtonClasses', () => {
     expect(classes).not.toContain('bg-on-surface/12')
     expect(classes).not.toMatch(RAW_PALETTE_OR_HEX_PATTERN)
   })
+
+  it('supports compact 32x32 trailing-chip size without a protruding ::before target when enabled', () => {
+    const classes = getIconButtonClasses(false, 'compact')
+
+    expect(classes).toContain('relative')
+    expect(classes).toContain('h-8')
+    expect(classes).toContain('w-8')
+    expect(classes).toContain('rounded-full')
+    expect(classes).toContain('bg-transparent')
+    expect(classes).toContain('text-on-surface-variant')
+    expect(classes).toContain('state-layer')
+    expect(classes).toContain('focus-ring')
+    expect(classes).toContain('cursor-pointer')
+    expect(classes).not.toContain('h-10')
+    expect(classes).not.toContain('w-10')
+    expect(classes).not.toContain('before:-inset-1')
+    expect(classes).not.toMatch(RAW_PALETTE_OR_HEX_PATTERN)
+  })
+
+  it('supports compact 32x32 size with disabled M3 icon opacity and no state-layer when disabled', () => {
+    const classes = getIconButtonClasses(true, 'compact')
+
+    expect(classes).toContain('h-8')
+    expect(classes).toContain('w-8')
+    expect(classes).toContain('rounded-full')
+    expect(classes).toContain('bg-transparent')
+    expect(classes).toContain('text-on-surface/38')
+    expect(classes).toContain('cursor-not-allowed')
+    expect(classes).toContain('focus-ring')
+    expect(classes).not.toContain('before:-inset-1')
+    expect(classes).not.toContain('state-layer')
+    expect(classes).not.toMatch(RAW_PALETTE_OR_HEX_PATTERN)
+  })
 })

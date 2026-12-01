@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, MouseEvent } from 'react'
 import { Icon } from './Icon'
 import { getIconButtonClasses } from './iconButtonClasses'
+import type { IconButtonSize } from './iconButtonClasses'
 import type { IconName } from './iconPaths'
 
 export interface IconButtonProps extends Omit<
@@ -10,12 +11,14 @@ export interface IconButtonProps extends Omit<
   icon: IconName
   label: string
   disabled?: boolean
+  size?: IconButtonSize
 }
 
 export function IconButton({
   icon,
   label,
   disabled = false,
+  size = 'default',
   title,
   onClick,
   className,
@@ -29,7 +32,7 @@ export function IconButton({
     onClick?.(event)
   }
 
-  const baseClasses = getIconButtonClasses(disabled)
+  const baseClasses = getIconButtonClasses(disabled, size)
   const combinedClassName = className
     ? `${baseClasses} ${className}`
     : baseClasses
@@ -44,7 +47,7 @@ export function IconButton({
       onClick={handleClick}
       className={combinedClassName}
     >
-      <Icon name={icon} size={24} />
+      <Icon name={icon} size={size === 'compact' ? 18 : 24} />
     </button>
   )
 }
