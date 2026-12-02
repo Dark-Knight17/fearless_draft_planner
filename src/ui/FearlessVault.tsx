@@ -97,7 +97,7 @@ export function FearlessVault({
   const [isOpen, setIsOpen] = useState(true)
 
   return (
-    <Card variant="filled" className="mt-4">
+    <Card variant="filled" className="isolate mt-4">
       <details
         open={isOpen}
         onToggle={(event) => setIsOpen(event.currentTarget.open)}

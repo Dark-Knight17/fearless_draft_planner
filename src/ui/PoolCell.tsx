@@ -36,7 +36,7 @@ export function PoolCell({
   })
 
   return (
-    <div className="grid h-full min-h-32">
+    <div className="isolate grid h-full min-h-32">
       <button
         type="button"
         aria-pressed={isSelected}

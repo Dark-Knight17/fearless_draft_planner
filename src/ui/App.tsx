@@ -456,7 +456,7 @@ export function App() {
     <div className="flex min-h-screen flex-col">
       <div
         ref={stickyRegionRef}
-        className="contents medium:block medium:sticky medium:top-0 medium:z-20 medium:bg-surface"
+        className="contents medium:block medium:sticky medium:top-0 medium:z-30 medium:bg-surface"
       >
         <TopAppBar
           series={series}
@@ -469,7 +469,7 @@ export function App() {
         />
         <div
           ref={stickyTabsRef}
-          className="sticky top-0 z-20 bg-surface medium:static"
+          className="sticky top-0 z-30 bg-surface medium:static"
         >
           <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
             <PrimaryTabs

@@ -24,7 +24,7 @@ export interface ChampionTilePresentation {
 }
 
 const BASE_TILE_CLASSES =
-  'flex w-full min-w-0 flex-col items-center gap-1.5 rounded-medium bg-surface-container-low p-2 medium:p-2.5 text-center focus-ring transition-[box-shadow,background-color,color] duration-[var(--duration-short4)] ease-standard'
+  'isolate flex w-full min-w-0 flex-col items-center gap-1.5 rounded-medium bg-surface-container-low p-2 medium:p-2.5 text-center focus-ring transition-[box-shadow,background-color,color] duration-[var(--duration-short4)] ease-standard'
 
 const BASE_IMAGE_CLASSES =
   'h-16 w-16 rounded-small bg-surface-container-high object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'

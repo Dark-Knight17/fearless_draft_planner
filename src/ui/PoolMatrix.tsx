@@ -74,13 +74,13 @@ export function PoolMatrix({
         />
       </div>
 
-      <div className="mt-4 overflow-x-auto pb-1">
+      <div className="isolate mt-4 overflow-x-auto pb-1">
         <table className="w-full min-w-[64rem] table-fixed border-collapse">
           <thead>
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-20 w-44 bg-surface-container-highest p-1.5 text-left align-bottom"
+                className="sticky left-0 z-10 w-44 bg-surface-container-highest p-1.5 text-left align-bottom"
               >
                 <span className="block px-2 py-1.5 text-label-medium text-on-surface-variant">
                   Priority \ Role
@@ -125,7 +125,7 @@ export function PoolMatrix({
                 <tr key={prio}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-20 w-44 bg-surface-container-highest p-1.5 text-left align-top"
+                    className="sticky left-0 z-10 w-44 bg-surface-container-highest p-1.5 text-left align-top"
                   >
                     <div className="flex flex-col gap-1.5 px-2 py-2">
                       <div className="flex items-center gap-2">

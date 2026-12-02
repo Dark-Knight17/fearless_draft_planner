@@ -16,6 +16,7 @@ describe('getPoolEntryPresentation', () => {
 
     expect(presentation.chipClasses).toContain('h-8')
     expect(presentation.chipClasses).toContain('rounded-small')
+    expect(presentation.chipClasses).toContain('isolate')
     expect(presentation.chipClasses).toContain('border')
     expect(presentation.chipClasses).toContain('border-outline-variant')
     expect(presentation.chipClasses).toContain('bg-surface-container-high')

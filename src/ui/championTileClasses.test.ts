@@ -23,6 +23,7 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.statusLabel).toBeNull()
     expect(presentation.tileClasses).toContain('bg-surface-container-low')
     expect(presentation.tileClasses).toContain('rounded-medium')
+    expect(presentation.tileClasses).toContain('isolate')
     expect(presentation.tileClasses).toContain('focus-ring')
     expect(presentation.tileClasses).toContain('state-layer')
     expect(presentation.tileClasses).toContain('cursor-pointer')

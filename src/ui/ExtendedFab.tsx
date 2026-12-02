@@ -53,7 +53,7 @@ export function ExtendedFab({
       .join(' ') || undefined
 
   return (
-    <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-10 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3">
+    <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3">
       {hasVisibleReason && (
         <p
           id={reasonId}

@@ -68,7 +68,10 @@ export function TeamDraftCard({
     })
 
     return (
-      <li key={`${kind}-${slotNumber}`} className="grid min-w-0 items-center">
+      <li
+        key={`${kind}-${slotNumber}`}
+        className="isolate grid min-w-0 items-center"
+      >
         <button
           type="button"
           aria-label={ariaLabel}

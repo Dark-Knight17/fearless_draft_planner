@@ -1,3 +1,8 @@
+/*
+ * Layer scale: component internals use z-0 through z-10 inside isolated components.
+ * Extended FAB uses z-20; app bar and tab row use z-30; snackbar uses z-40.
+ * Native dialogs use the browser top layer and do not need a z-index.
+ */
 @import "tailwindcss";
 @import "./theme/dark.css";
 

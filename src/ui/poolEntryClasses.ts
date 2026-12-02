@@ -20,7 +20,7 @@ export interface PoolEntryPresentation {
 }
 
 const BASE_CHIP_CLASSES =
-  'inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-small border border-outline-variant pl-1 transition-colors duration-[var(--duration-short4)] ease-standard'
+  'isolate inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-small border border-outline-variant pl-1 transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const BASE_AVATAR_CLASSES =
   'h-6 w-6 rounded-full bg-surface-container-highest object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'
