@@ -215,7 +215,7 @@ export function DraftBoard({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 expanded:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 expanded:grid-cols-2">
         <TeamDraftCard
           team="team1"
           teamName={series.team1Name}

@@ -151,12 +151,14 @@ export function TeamDraftCard({
   }
 
   return (
-    <Card variant="filled">
-      <section aria-label={`${teamName} draft slots`}>
-      <div className="flex items-center justify-between gap-3">
+    <Card variant="filled" className="min-w-0">
+      <section className="min-w-0" aria-label={`${teamName} draft slots`}>
+      <div className="flex min-w-0 items-center justify-between gap-3">
         <h2 className="flex min-w-0 items-center gap-2.5 text-title-medium text-on-surface">
           <TeamMarker team={team} />
-          <span className="truncate">{teamName}</span>
+          <span className="min-w-0 truncate" title={teamName}>
+            {teamName}
+          </span>
         </h2>
         <span className="shrink-0 text-label-small text-on-surface-variant tabular-nums">
           {filledPicks}/5 picks · {filledBans}/5 bans

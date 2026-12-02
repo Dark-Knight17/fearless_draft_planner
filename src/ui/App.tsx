@@ -1,6 +1,7 @@
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -202,6 +203,44 @@ export function App() {
   const [showDemoHint, setShowDemoHint] = useState(false)
   const [confirmingStartOver, setConfirmingStartOver] = useState(false)
   const hasShownSaveFailureRef = useRef(false)
+  const stickyRegionRef = useRef<HTMLDivElement | null>(null)
+  const stickyTabsRef = useRef<HTMLDivElement | null>(null)
+
+  useLayoutEffect(() => {
+    function updateScrollPadding() {
+      const stickyRegionHeight =
+        stickyRegionRef.current?.getBoundingClientRect().height ?? 0
+      const tabsHeight =
+        stickyTabsRef.current?.getBoundingClientRect().height ?? 0
+      const stickyHeight =
+        stickyRegionHeight > 0 ? stickyRegionHeight : tabsHeight
+
+      document.documentElement.style.scrollPaddingTop = `${stickyHeight}px`
+    }
+
+    updateScrollPadding()
+
+    const observer =
+      typeof ResizeObserver === 'function'
+        ? new ResizeObserver(updateScrollPadding)
+        : null
+    if (observer !== null) {
+      if (stickyRegionRef.current !== null) {
+        observer.observe(stickyRegionRef.current)
+      }
+      if (stickyTabsRef.current !== null) {
+        observer.observe(stickyTabsRef.current)
+      }
+    }
+
+    window.addEventListener('resize', updateScrollPadding)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', updateScrollPadding)
+      document.documentElement.style.removeProperty('scroll-padding-top')
+    }
+  }, [])
 
   useEffect(() => {
     if (discardCorruptedOnMount) {
@@ -415,31 +454,39 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div className="sticky top-0 z-20 bg-surface">
-        <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
-          <TopAppBar
-            series={series}
-            wins={wins}
-            seriesOver={seriesOver}
-            importSourceLabel={importSourceLabel}
-            isImported={importSource !== null}
-            onUndoLastGame={handleUndoLastGame}
-            onStartOver={() => setConfirmingStartOver(true)}
-          />
-          <PrimaryTabs
-            activeTab={activeTab}
-            onSelectTab={setActiveTab}
-            tabIds={{
-              draft: draftTabId,
-              pools: poolsTabId,
-              'real-series': realSeriesTabId,
-            }}
-            panelIds={{
-              draft: draftPanelId,
-              pools: poolsPanelId,
-              'real-series': realSeriesPanelId,
-            }}
-          />
+      <div
+        ref={stickyRegionRef}
+        className="contents medium:block medium:sticky medium:top-0 medium:z-20 medium:bg-surface"
+      >
+        <TopAppBar
+          series={series}
+          wins={wins}
+          seriesOver={seriesOver}
+          importSourceLabel={importSourceLabel}
+          isImported={importSource !== null}
+          onUndoLastGame={handleUndoLastGame}
+          onStartOver={() => setConfirmingStartOver(true)}
+        />
+        <div
+          ref={stickyTabsRef}
+          className="sticky top-0 z-20 bg-surface medium:static"
+        >
+          <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
+            <PrimaryTabs
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              tabIds={{
+                draft: draftTabId,
+                pools: poolsTabId,
+                'real-series': realSeriesTabId,
+              }}
+              panelIds={{
+                draft: draftPanelId,
+                pools: poolsPanelId,
+                'real-series': realSeriesPanelId,
+              }}
+            />
+          </div>
         </div>
       </div>
 
