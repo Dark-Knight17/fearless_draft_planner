@@ -1,8 +1,13 @@
+import { useId } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
 import { Icon } from './Icon'
 import { TeamMarker } from './TeamMarker'
-import { getChampionTilePresentation } from './championTileClasses'
+import {
+  getChampionTileAccessibleDescription,
+  getChampionTileAriaLabel,
+  getChampionTilePresentation,
+} from './championTileClasses'
 import type { ChampionTileStatus } from './championTileClasses'
 
 export type { ChampionTileStatus } from './championTileClasses'
@@ -30,51 +35,28 @@ export function ChampionTile<
   unselectedTargetLabel = 'slot',
   onClick,
 }: ChampionTileProps<S>) {
+  const descriptionId = useId()
   const isUnavailable = status.kind !== 'available'
   const presentation = getChampionTilePresentation({
     status,
     selectedTeam,
     lockedGameNumber,
   })
-
-  let ariaLabel = `${champion.name}, available`
-  let tooltip: string | undefined
-
-  if (status.kind === 'picked') {
-    const ownerName = teamNames[status.team]
-    ariaLabel = `${champion.name}, picked by ${ownerName} this game`
-    tooltip = `Picked by ${ownerName} this game`
-  } else if (status.kind === 'added') {
-    ariaLabel = `${champion.name}, already added to this cell`
-    tooltip = 'Already added to this cell'
-  } else if (status.kind === 'banned') {
-    const ownerName = teamNames[status.team]
-    ariaLabel = `${champion.name}, banned by ${ownerName} this game`
-    tooltip = `Banned by ${ownerName} this game`
-  } else if (status.kind === 'locked') {
-    const lockedReason =
-      lockedGameNumber !== undefined
-        ? `locked for the rest of the series (picked in Game ${lockedGameNumber})`
-        : 'locked for the rest of the series'
-    ariaLabel = `${champion.name}, ${lockedReason}`
-    tooltip =
-      lockedGameNumber !== undefined
-        ? `Locked for the rest of the series (picked in Game ${lockedGameNumber})`
-        : 'Locked for the rest of the series'
-  } else if (lockedGameNumber !== undefined) {
-    tooltip = `Locked for the rest of the series (picked in Game ${lockedGameNumber})`
-    ariaLabel =
-      selectedTeam === null
-        ? unselectedTargetLabel === 'cell'
-          ? `${champion.name}, locked for the rest of the series (picked in Game ${lockedGameNumber}), select a cell to add`
-          : `${champion.name}, locked for the rest of the series (picked in Game ${lockedGameNumber}), select a slot to assign`
-        : `${champion.name}, available, locked for the rest of the series (picked in Game ${lockedGameNumber})`
-  } else if (selectedTeam === null) {
-    ariaLabel =
-      unselectedTargetLabel === 'cell'
-        ? `${champion.name}, available, select a cell to add`
-        : `${champion.name}, available, select a slot to assign`
-  }
+  const ariaLabel = getChampionTileAriaLabel(
+    champion.name,
+    presentation.statusLabel,
+  )
+  const accessibleDescription = getChampionTileAccessibleDescription({
+    status,
+    teamNames,
+    selectedTeam,
+    lockedGameNumber,
+    unselectedTargetLabel,
+  })
+  const tooltip =
+    status.kind === 'available' && lockedGameNumber === undefined
+      ? undefined
+      : accessibleDescription?.replace(/\.$/, '')
 
   return (
     <li className="min-w-0">
@@ -82,6 +64,9 @@ export function ChampionTile<
         type="button"
         aria-disabled={isUnavailable ? 'true' : undefined}
         aria-label={ariaLabel}
+        aria-describedby={
+          accessibleDescription === null ? undefined : descriptionId
+        }
         title={tooltip}
         onClick={() => onClick(champion, status)}
         className={presentation.tileClasses}
@@ -130,6 +115,12 @@ export function ChampionTile<
             <span className="truncate">{presentation.statusLabel}</span>
           )}
         </span>
+
+        {accessibleDescription !== null && (
+          <span id={descriptionId} className="sr-only">
+            {accessibleDescription}
+          </span>
+        )}
       </button>
     </li>
   )

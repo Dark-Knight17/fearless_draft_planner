@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getChampionTilePresentation } from './championTileClasses'
+import {
+  getChampionTileAccessibleDescription,
+  getChampionTileAriaLabel,
+  getChampionTilePresentation,
+} from './championTileClasses'
+import type { ChampionTileStatus } from './championTileClasses'
 
 const FORBIDDEN_TOKEN_PATTERN =
   /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[0-9a-fA-F]{3,8}\b|\b(?:dark|light):|\brounded-(?:sm|md|lg|xl|2xl|3xl)\b|\btext-(?:xs|sm|base|lg|xl|2xl)\b|\b(?:sm|md|lg|xl|2xl):/
@@ -180,5 +185,106 @@ describe('getChampionTilePresentation', () => {
       ].join(' ')
       expect(joined).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
     }
+  })
+})
+
+describe('getChampionTileAriaLabel', () => {
+  function getLabel(
+    status: ChampionTileStatus,
+    lockedGameNumber?: number,
+  ): string {
+    const presentation = getChampionTilePresentation({
+      status,
+      selectedTeam: 'team1',
+      lockedGameNumber,
+    })
+    return getChampionTileAriaLabel('Ahri', presentation.statusLabel)
+  }
+
+  it('uses the exact visible label for a locked champion', () => {
+    expect(getLabel({ kind: 'locked' }, 1)).toBe('Ahri, Locked · Game 1')
+  })
+
+  it('uses the exact visible label for a picked champion', () => {
+    expect(getLabel({ kind: 'picked', team: 'team2' })).toBe('Ahri, Picked')
+  })
+
+  it('uses the exact visible label for a banned champion', () => {
+    expect(getLabel({ kind: 'banned', team: 'team1' })).toBe('Ahri, Banned')
+  })
+
+  it('uses the exact visible label for a champion added to a pool', () => {
+    expect(getLabel({ kind: 'added', team: 'team2' })).toBe('Ahri, Added')
+  })
+
+  it('includes the visible locked label when an available tile is series-locked', () => {
+    expect(getLabel({ kind: 'available' }, 2)).toBe('Ahri, Locked · Game 2')
+  })
+
+  it('names an available champion when no status label is visible', () => {
+    expect(getLabel({ kind: 'available' })).toBe('Ahri, Available')
+  })
+})
+
+describe('getChampionTileAccessibleDescription', () => {
+  const teamNames = { team1: 'Cinder Hawks', team2: 'Glass Harbor' }
+
+  function getDescription(
+    status: ChampionTileStatus,
+    options: { lockedGameNumber?: number; selectedTeam?: 'team1' | 'team2' | null } = {},
+  ): string | null {
+    return getChampionTileAccessibleDescription({
+      status,
+      teamNames,
+      selectedTeam:
+        options.selectedTeam === undefined ? 'team1' : options.selectedTeam,
+      lockedGameNumber: options.lockedGameNumber,
+      unselectedTargetLabel: 'cell',
+    })
+  }
+
+  it('describes the owning team for picked champions', () => {
+    expect(getDescription({ kind: 'picked', team: 'team2' })).toBe(
+      'Picked by Glass Harbor this game.',
+    )
+  })
+
+  it('describes the owning team for banned champions', () => {
+    expect(getDescription({ kind: 'banned', team: 'team1' })).toBe(
+      'Banned by Cinder Hawks this game.',
+    )
+  })
+
+  it('describes the series lock and game number', () => {
+    expect(getDescription({ kind: 'locked' }, { lockedGameNumber: 1 })).toBe(
+      'Locked for the rest of the series (picked in Game 1).',
+    )
+  })
+
+  it('describes an added champion', () => {
+    expect(getDescription({ kind: 'added', team: 'team1' })).toBe(
+      'Already added to this cell.',
+    )
+  })
+
+  it('includes lock details and target guidance for an unselected pool cell', () => {
+    expect(
+      getDescription(
+        { kind: 'available' },
+        { lockedGameNumber: 2, selectedTeam: null },
+      ),
+    ).toBe(
+      'Locked for the rest of the series (picked in Game 2). Select a cell to add.',
+    )
+  })
+
+  it('describes the target when an available champion has no selected cell', () => {
+    expect(
+      getDescription({ kind: 'available' }, { selectedTeam: null }),
+    ).toBe('Select a cell to add.')
+  })
+
+  it('returns no description for a regular available tile', () => {
+    expect(getDescription({ kind: 'available' })).toBeNull()
   })
 })

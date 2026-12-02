@@ -131,3 +131,53 @@ export function getChampionTilePresentation({
     }
   }
 }
+
+export function getChampionTileAriaLabel(
+  championName: string,
+  statusLabel: string | null,
+): string {
+  return `${championName}, ${statusLabel ?? 'Available'}`
+}
+
+export interface ChampionTileAccessibleDescriptionInput {
+  status: ChampionTileStatus
+  teamNames: Record<Team, string>
+  selectedTeam: Team | null
+  lockedGameNumber?: number
+  unselectedTargetLabel: 'slot' | 'cell'
+}
+
+export function getChampionTileAccessibleDescription({
+  status,
+  teamNames,
+  selectedTeam,
+  lockedGameNumber,
+  unselectedTargetLabel,
+}: ChampionTileAccessibleDescriptionInput): string | null {
+  const lockedDescription =
+    lockedGameNumber === undefined
+      ? 'Locked for the rest of the series.'
+      : `Locked for the rest of the series (picked in Game ${lockedGameNumber}).`
+  const targetDescription =
+    unselectedTargetLabel === 'cell'
+      ? 'Select a cell to add.'
+      : 'Select a slot to assign.'
+
+  switch (status.kind) {
+    case 'picked':
+      return `Picked by ${teamNames[status.team]} this game.`
+    case 'banned':
+      return `Banned by ${teamNames[status.team]} this game.`
+    case 'added':
+      return 'Already added to this cell.'
+    case 'locked':
+      return lockedDescription
+    case 'available':
+      if (lockedGameNumber !== undefined) {
+        return selectedTeam === null
+          ? `${lockedDescription} ${targetDescription}`
+          : lockedDescription
+      }
+      return selectedTeam === null ? targetDescription : null
+  }
+}
