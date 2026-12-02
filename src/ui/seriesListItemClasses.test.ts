@@ -4,6 +4,7 @@ import { getSeriesListItemClasses } from './seriesListItemClasses'
 describe('getSeriesListItemClasses', () => {
   it('returns unselected list item classes', () => {
     const classes = getSeriesListItemClasses(false)
+    expect(classes).toContain('min-w-0')
     expect(classes).toContain('min-h-[88px]')
     expect(classes).toContain('px-4')
     expect(classes).toContain('py-3')
@@ -16,6 +17,7 @@ describe('getSeriesListItemClasses', () => {
 
   it('returns selected list item classes', () => {
     const classes = getSeriesListItemClasses(true)
+    expect(classes).toContain('min-w-0')
     expect(classes).toContain('min-h-[88px]')
     expect(classes).toContain('px-4')
     expect(classes).toContain('py-3')

@@ -261,9 +261,9 @@ export function RealSeriesDetail({
   }
 
   return (
-    <Card variant="filled">
-      <section aria-label="Selected imported series details">
-      <header className="border-b border-outline-variant pb-4">
+    <Card variant="filled" className="min-w-0">
+      <section className="min-w-0" aria-label="Selected imported series details">
+      <header className="min-w-0 border-b border-outline-variant pb-4">
         <p className="text-label-small font-medium text-on-surface-variant">
           {series.event.trim() || 'Unknown event'}
           {' · '}
@@ -271,23 +271,23 @@ export function RealSeriesDetail({
         </p>
 
         {series.teams !== null ? (
-          <h2 className="mt-1.5 flex flex-wrap items-center gap-2.5 text-title-large font-semibold text-on-surface">
-            <span className="inline-flex items-center gap-1.5 text-team1">
+          <h2 className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2.5 text-title-large font-semibold text-on-surface">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-team1">
               <span
                 aria-hidden="true"
                 className="h-2.5 w-2.5 shrink-0 rounded-full bg-team1"
               />
-              <span>{series.teams[0].name}</span>
+              <span className="min-w-0 break-words">{series.teams[0].name}</span>
             </span>
             <span className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
               vs
             </span>
-            <span className="inline-flex items-center gap-1.5 text-team2">
+            <span className="inline-flex min-w-0 items-center gap-1.5 text-team2">
               <span
                 aria-hidden="true"
                 className="h-2.5 w-2.5 shrink-0 rounded-full bg-team2"
               />
-              <span>{series.teams[1].name}</span>
+              <span className="min-w-0 break-words">{series.teams[1].name}</span>
             </span>
           </h2>
         ) : (

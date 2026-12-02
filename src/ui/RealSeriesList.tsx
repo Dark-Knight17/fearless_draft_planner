@@ -102,23 +102,24 @@ export function RealSeriesList({
   return (
     <section
       aria-label="Imported series list"
-      className="flex flex-col rounded-large border border-outline-variant bg-surface-container-high p-4 shadow-level-3 medium:p-5"
+      className="flex min-w-0 flex-col rounded-large border border-outline-variant bg-surface-container-high p-4 shadow-level-3 medium:p-5"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-title-medium font-semibold text-on-surface">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <h2 className="min-w-0 truncate text-title-medium font-semibold text-on-surface">
           Imported series
         </h2>
-        <span className="rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-label-small font-semibold text-on-surface tabular-nums">
+        <span className="shrink-0 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-label-small font-semibold text-on-surface tabular-nums">
           {filteredSeries.length} series
         </span>
       </div>
 
-      <div className="mt-3.5 space-y-4 rounded-medium border border-outline-variant bg-surface-container-low p-3.5">
+      <div className="mt-3.5 min-w-0 space-y-4 rounded-medium border border-outline-variant bg-surface-container-low p-3.5">
         <SelectField
           label="Event"
           value={selectedEvent}
           onChange={onEventChange}
           options={eventOptions}
+          className="min-w-0 w-full"
         />
 
         <TextField
@@ -128,6 +129,7 @@ export function RealSeriesList({
           value={searchQuery}
           onChange={onSearchQueryChange}
           placeholder="Search teams…"
+          className="min-w-0 w-full"
         />
 
         <div className="py-1">
@@ -148,7 +150,7 @@ export function RealSeriesList({
         <>
           <ul
             aria-label="Series results"
-            className="mt-4 max-h-[36rem] space-y-2 overflow-y-auto pr-1"
+            className="mt-4 min-w-0 max-h-[36rem] space-y-2 overflow-y-auto pr-1"
           >
             {visibleSeries.map((series, index) => {
               const isSelected = selectedSeries === series
