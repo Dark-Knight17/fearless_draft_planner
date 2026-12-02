@@ -36,6 +36,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - Icons: use only the Icon component (src/ui/Icon.tsx), which renders inline Material Symbols SVGs (Outlined style, weight 400, 24px source) in currentColor. No other icon source, no icon font, no emoji or text characters as icons. Icons are decorative (aria-hidden) unless they carry meaning on their own, in which case they get an accessible label.
 - The app is dark theme only. Do not add light-theme styles, theme toggles or dark:/light: variants. All colours come from the M3 roles defined in src/theme/dark.css.
 - src/ui/tokenVocabulary.test.ts enforces the colour and token vocabulary on every source file. Never loosen its patterns or add exceptions without asking me first.
+- Layout works from 360px wide with no horizontal page scroll. Never hide overflow on html or body to mask a problem. Wide content wraps, or scrolls inside its own container only where it is genuinely tabular. Whenever an element shows visible text, its accessible name must contain that exact text.
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
