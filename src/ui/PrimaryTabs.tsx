@@ -152,7 +152,7 @@ export function PrimaryTabs({
         ref={tablistRef}
         role="tablist"
         aria-label="Planner views"
-        className="relative flex w-full items-stretch"
+        className="relative flex w-full items-stretch overflow-x-clip"
       >
         {tabs.map((tab) => {
           const isSelected = activeTab === tab.id
