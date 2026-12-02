@@ -39,21 +39,23 @@ function TeamVaultPicks({
 
   return (
     <div
-      className={`inline-flex items-center gap-2.5 rounded-small border px-2.5 py-1.5 ${groupClasses}`}
+      className={`flex max-w-full min-w-0 flex-wrap items-center gap-2.5 rounded-small border px-2.5 py-1.5 ${groupClasses}`}
     >
       <span
-        className={`inline-flex items-center gap-1.5 text-label-small font-semibold ${nameClasses}`}
+        className={`inline-flex min-w-0 max-w-full items-center gap-1.5 text-label-small font-semibold ${nameClasses}`}
       >
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${dotClasses}`}
         />
-        <span>{teamName}</span>
+        <span title={teamName} className="min-w-0 truncate">
+          {teamName}
+        </span>
       </span>
 
       <ul
         aria-label={`${teamName} Game ${gameNumber} picks`}
-        className="flex items-center gap-1.5"
+        className="flex min-w-0 flex-wrap items-center gap-1.5"
       >
         {championIds.map((championId) => {
           const champion = championsById.get(championId)
@@ -119,8 +121,8 @@ export function FearlessVault({
           No champions locked yet. Picks lock when you record a game.
         </p>
       ) : (
-        <div className="mt-3 overflow-x-auto pb-1">
-          <ol aria-label="Fearless vault games" className="min-w-max space-y-2">
+        <div className="mt-3 min-w-0">
+          <ol aria-label="Fearless vault games" className="min-w-0 space-y-2">
             {vaultGames.map((game) => {
               const isTeam1Winner = game.winner === 'team1'
               const winnerBadgeClasses = isTeam1Winner
@@ -133,21 +135,21 @@ export function FearlessVault({
               return (
                 <li
                   key={game.gameNumber}
-                  className="flex items-center gap-3 rounded-medium border border-outline-variant bg-surface-container-low px-3 py-2"
+                  className="flex min-w-0 flex-col items-start gap-2 rounded-medium border border-outline-variant bg-surface-container-low px-3 py-2 medium:flex-row medium:items-center medium:gap-3"
                 >
                   <span
-                    className={`inline-flex shrink-0 items-center gap-1.5 rounded-small border px-2.5 py-1 text-label-small font-medium ${winnerBadgeClasses}`}
+                    className={`inline-flex max-w-full min-w-0 flex-wrap items-center gap-1.5 rounded-small border px-2.5 py-1 text-label-small font-medium ${winnerBadgeClasses}`}
                   >
                     <span
                       aria-hidden="true"
                       className={`h-2 w-2 shrink-0 rounded-full ${winnerDotClasses}`}
                     />
-                    <span>
-                      Game {game.gameNumber}, {teamNames[game.winner]} won
+                    <span className="min-w-0 break-words">
+                      Game {game.gameNumber} · {teamNames[game.winner]} won
                     </span>
                   </span>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex min-w-0 flex-col gap-2 medium:flex-row medium:items-center medium:gap-2.5">
                     <TeamVaultPicks
                       team="team1"
                       teamName={teamNames.team1}
