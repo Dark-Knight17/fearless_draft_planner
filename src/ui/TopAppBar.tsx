@@ -86,30 +86,24 @@ export function TopAppBar({
 
         {hasSeries && (
           <div className="min-w-0 pb-2.5">
-            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
-              <div
+            <div className="flex min-w-0 items-center justify-start gap-3">
+              <TeamMarker team="team1" />
+              <span
                 title={series.team1Name}
-                className="flex min-w-0 items-center gap-2 text-team1"
+                className="min-w-0 truncate text-body-medium text-team1"
               >
-                <TeamMarker team="team1" />
-                <span className="min-w-0 truncate text-body-medium">
-                  {series.team1Name}
-                </span>
-              </div>
-
+                {series.team1Name}
+              </span>
               <span className="shrink-0 whitespace-nowrap rounded-small bg-surface-container-high px-2 py-0.5 text-label-large text-on-surface tabular-nums">
                 {wins.team1} – {wins.team2}
               </span>
-
-              <div
+              <TeamMarker team="team2" />
+              <span
                 title={series.team2Name}
-                className="flex min-w-0 items-center gap-2 text-team2"
+                className="min-w-0 truncate text-body-medium text-team2"
               >
-                <TeamMarker team="team2" />
-                <span className="min-w-0 truncate text-body-medium">
-                  {series.team2Name}
-                </span>
-              </div>
+                {series.team2Name}
+              </span>
             </div>
 
             <p className="mt-1 whitespace-nowrap text-label-small text-on-surface-variant">
