@@ -97,11 +97,11 @@ export function RealSeriesFileLoader({
             ref={fileInputRef}
             id={fileInputId}
             type="file"
+            hidden
             multiple
             accept=".csv"
             disabled={isLoading}
             onChange={handleFileChange}
-            className="block w-full max-w-md text-body-small text-on-surface-variant file:mr-3 file:cursor-pointer file:rounded-small file:border file:border-outline-variant file:bg-surface-container-high file:px-3 file:py-1.5 file:text-label-small file:font-medium file:text-on-surface hover:file:border-outline hover:file:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-secondary focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none disabled:opacity-60"
           />
         </div>
 

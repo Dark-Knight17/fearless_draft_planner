@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
@@ -9,6 +9,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
 import { ExtendedFab } from './ExtendedFab'
 import { Icon } from './Icon'
+import { SelectField } from './SelectField'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 export interface ForkSeriesRequest {
@@ -193,10 +194,6 @@ export function RealSeriesDetail({
   hasActiveSeries,
   onForkSeries,
 }: RealSeriesDetailProps) {
-  const controlsId = useId()
-  const bestOfSelectId = `${controlsId}-best-of`
-  const forkGameSelectId = `${controlsId}-fork-game`
-
   const [bestOf, setBestOf] = useState<BestOf>(() => inferBestOf(series))
   const [chosenForkGame, setChosenForkGame] = useState<number | null>(null)
   const [confirmingReplace, setConfirmingReplace] = useState(false)
@@ -394,56 +391,38 @@ export function RealSeriesDetail({
           Fork into planner
         </h3>
 
-        <div className="grid gap-3 medium:grid-cols-2">
-          <div>
-            <label
-              htmlFor={bestOfSelectId}
-              className="block text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
-            >
-              Best of
-            </label>
-            <select
-              id={bestOfSelectId}
-              value={bestOf}
-              onChange={(event) =>
-                handleBestOfChange(Number(event.target.value) as BestOf)
+        <div className="grid min-w-0 grid-cols-1 gap-3 medium:grid-cols-2">
+          <div className="min-w-0">
+            <SelectField
+              label="Best of"
+              value={String(bestOf)}
+              onChange={(value) =>
+                handleBestOfChange(Number(value) as BestOf)
               }
-              className="mt-1.5 w-full rounded-small border border-outline-variant bg-surface text-body-medium text-on-surface focus:border-outline focus:outline-none"
-            >
-              {BEST_OF_VALUES.map((value) => (
-                <option key={value} value={value}>
-                  Bo{value}
-                </option>
-              ))}
-            </select>
+              options={BEST_OF_VALUES.map((value) => ({
+                value: String(value),
+                label: `Bo${value}`,
+              }))}
+              className="min-w-0 w-full"
+            />
           </div>
 
-          <div>
-            <label
-              htmlFor={forkGameSelectId}
-              className="block text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
-            >
-              Fork point
-            </label>
-            <select
-              id={forkGameSelectId}
+          <div className="min-w-0">
+            <SelectField
+              label="Fork point"
               disabled={forkableGames.length === 0}
-              value={effectiveForkGame ?? ''}
-              onChange={(event) =>
-                handleForkGameChange(Number(event.target.value))
+              value={effectiveForkGame === null ? '' : String(effectiveForkGame)}
+              onChange={(value) => handleForkGameChange(Number(value))}
+              options={
+                forkableGames.length === 0
+                  ? [{ value: '', label: 'No forkable games' }]
+                  : forkableGames.map((gameNumber) => ({
+                      value: String(gameNumber),
+                      label: `Fork after game ${gameNumber}`,
+                    }))
               }
-              className="mt-1.5 w-full rounded-small border border-outline-variant bg-surface text-body-medium text-on-surface focus:border-outline focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {forkableGames.length === 0 ? (
-                <option value="">No forkable games</option>
-              ) : (
-                forkableGames.map((gameNumber) => (
-                  <option key={gameNumber} value={gameNumber}>
-                    Fork after game {gameNumber}
-                  </option>
-                ))
-              )}
-            </select>
+              className="min-w-0 w-full"
+            />
           </div>
         </div>
 
