@@ -5,7 +5,9 @@ import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
-import { FilterChip, FilterChipGroup } from './FilterChip'
+import { FilterBar } from './FilterBar'
+import { FilterDropdownChip } from './FilterDropdownChip'
+import type { FilterDropdownChipOption } from './FilterDropdownChip'
 import { Icon } from './Icon'
 import { PoolMatrix } from './PoolMatrix'
 import { TextField } from './TextField'
@@ -24,6 +26,14 @@ export interface PoolsViewProps {
 
 const GRID_LIST_CLASSES =
   'grid grid-cols-3 gap-2 medium:grid-cols-5 medium:gap-3 expanded:grid-cols-7 large:grid-cols-10'
+
+const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
+  { value: 'all', label: 'All' },
+  ...CHAMPION_CLASSES.map((championClass) => ({
+    value: championClass,
+    label: championClass,
+  })),
+]
 
 export function PoolsView({
   series,
@@ -175,16 +185,16 @@ export function PoolsView({
         onRemoveChampion={handleRemoveChampion}
       />
 
-      <div className="space-y-4 rounded-medium bg-surface-container-low p-4">
-        <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
-          <p
-            aria-live="polite"
-            className={`rounded-small border px-3.5 py-2 text-label-large transition-colors duration-[var(--duration-short4)] ease-standard ${statusBarAccentClasses}`}
-          >
-            {statusLineText}
-          </p>
+      <div className="space-y-4">
+        <p
+          aria-live="polite"
+          className={`rounded-small border px-3.5 py-2 text-label-large transition-colors duration-[var(--duration-short4)] ease-standard ${statusBarAccentClasses}`}
+        >
+          {statusLineText}
+        </p>
 
-          <div className="flex items-center gap-3 medium:justify-end">
+        <FilterBar
+          search={
             <TextField
               type="search"
               label="Search champions"
@@ -192,35 +202,22 @@ export function PoolsView({
               clearable
               value={query}
               onChange={setQuery}
-              className="w-full medium:w-64"
+              className="min-w-0 w-full"
             />
-            <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
-              {filteredChampions.length}{' '}
-              {filteredChampions.length === 1 ? 'champion' : 'champions'}
-            </p>
-          </div>
-        </div>
-
-        <FilterChipGroup
-          label="Class"
-          className="border-t border-outline-variant pt-3"
-        >
-          <FilterChip
-            selected={selectedClass === null}
-            onClick={() => setSelectedClass(null)}
-          >
-            All
-          </FilterChip>
-          {CHAMPION_CLASSES.map((championClass) => (
-            <FilterChip
-              key={championClass}
-              selected={selectedClass === championClass}
-              onClick={() => setSelectedClass(championClass)}
-            >
-              {championClass}
-            </FilterChip>
-          ))}
-        </FilterChipGroup>
+          }
+          filters={
+            <FilterDropdownChip
+              label="Class"
+              value={selectedClass ?? 'all'}
+              options={CLASS_FILTER_OPTIONS}
+              onChange={(value) =>
+                setSelectedClass(
+                  value === 'all' ? null : (value as ChampionClass),
+                )
+              }
+            />
+          }
+        />
       </div>
 
       {filteredChampions.length === 0 ? (
