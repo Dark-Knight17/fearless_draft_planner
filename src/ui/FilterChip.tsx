@@ -10,7 +10,7 @@ export interface FilterChipProps {
 }
 
 const BASE_FILTER_CHIP_CLASSES =
-  'relative inline-flex h-8 shrink-0 cursor-pointer snap-start items-center justify-center rounded-small text-label-large whitespace-nowrap state-layer focus-ring before:absolute before:-inset-y-2 before:inset-x-0 before:content-[""]'
+  'relative inline-flex h-8 shrink-0 cursor-pointer snap-start items-center justify-center rounded-small text-label-large whitespace-nowrap state-layer focus-ring before:absolute before:top-1/2 before:inset-x-0 before:h-12 before:-translate-y-1/2 before:content-[""]'
 
 export function FilterChip({
   selected,
