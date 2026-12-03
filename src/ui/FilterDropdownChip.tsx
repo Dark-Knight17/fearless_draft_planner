@@ -29,7 +29,11 @@ export function FilterDropdownChip({
     <label className="relative inline-flex min-h-12 shrink-0 items-center">
       <select
         className="peer absolute inset-0 h-full min-h-12 w-full cursor-pointer appearance-none opacity-0"
-        aria-label={label}
+        aria-label={
+          selectedLabel === null
+            ? `${label} filter`
+            : `${selectedLabel}, ${label} filter`
+        }
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -48,7 +52,6 @@ export function FilterDropdownChip({
             : 'border border-outline-variant bg-surface/0 text-on-surface-variant'
         }`}
       >
-        {isSelected && <Icon name="check" size={18} className="shrink-0" />}
         <span>{faceLabel}</span>
         <Icon name="expand_more" size={18} className="shrink-0" />
       </span>

@@ -7,8 +7,8 @@ describe('getFilterDropdownChipLabel', () => {
     expect(getFilterDropdownChipLabel('Status', null)).toBe('Status')
   })
 
-  it('includes the chosen value after the filter name', () => {
-    expect(getFilterDropdownChipLabel('Class', 'Mage')).toBe('Class: Mage')
-    expect(getFilterDropdownChipLabel('Status', 'Locked')).toBe('Status: Locked')
+  it('shows only the chosen value', () => {
+    expect(getFilterDropdownChipLabel('Class', 'Assassin')).toBe('Assassin')
+    expect(getFilterDropdownChipLabel('Status', 'Locked')).toBe('Locked')
   })
 })
