@@ -94,7 +94,9 @@ export function FearlessVault({
   teamNames,
   championsById,
 }: FearlessVaultProps) {
-  const [isOpen, setIsOpen] = useState(true)
+  const [isOpen, setIsOpen] = useState(() =>
+    window.matchMedia('(min-width: 37.5rem)').matches,
+  )
 
   return (
     <Card variant="filled" className="isolate mt-4">
