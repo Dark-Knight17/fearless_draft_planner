@@ -3,7 +3,6 @@ import { Button } from './Button'
 import { WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
-import { TeamMarker } from './TeamMarker'
 
 interface TopAppBarProps {
   series: Series | null
@@ -87,7 +86,6 @@ export function TopAppBar({
         {hasSeries && (
           <div className="min-w-0 pb-2.5">
             <div className="flex min-w-0 items-center justify-start gap-3">
-              <TeamMarker team="team1" />
               <span
                 title={series.team1Name}
                 className="min-w-0 truncate text-body-medium text-team1"
@@ -97,7 +95,6 @@ export function TopAppBar({
               <span className="shrink-0 whitespace-nowrap rounded-small bg-surface-container-high px-2 py-0.5 text-label-large text-on-surface tabular-nums">
                 {wins.team1} – {wins.team2}
               </span>
-              <TeamMarker team="team2" />
               <span
                 title={series.team2Name}
                 className="min-w-0 truncate text-body-medium text-team2"
