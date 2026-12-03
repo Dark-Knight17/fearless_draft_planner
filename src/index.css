@@ -293,10 +293,6 @@
   }
 }
 
-@utility scrollbar-hidden {
-  scrollbar-width: none;
+/* FilterDropdownChip keeps the native select's keyboard and touch interaction,
+   without a custom popup. */
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
-}
