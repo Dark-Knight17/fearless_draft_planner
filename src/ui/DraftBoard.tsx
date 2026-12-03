@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
+import { Button } from './Button'
 import { ChampionGrid } from './ChampionGrid'
 import { FilterChip, FilterChipGroup } from './FilterChip'
 import { RecordGameBar } from './RecordGameBar'
@@ -22,6 +23,7 @@ import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import {
   formatChampionClickMessage,
+  formatDraftSlotMessage,
   formatEngineError,
   formatRecordedGameStatus,
 } from './recordFeedback'
@@ -66,6 +68,7 @@ export function DraftBoard({
     initialStatusMessage,
   )
   const [selectedWinner, setSelectedWinner] = useState<Team | null>(null)
+  const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
 
   const currentGameNumber = series.games.length + 1
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
@@ -136,6 +139,14 @@ export function DraftBoard({
     }
   }
 
+  function handleClearSelectedSlot() {
+    const slot = draftState.selectedSlot
+    if (slot === null) return
+
+    handleClearSlot(slot)
+    selectedSlotButtonRef.current?.focus()
+  }
+
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
     const clickMessage = formatChampionClickMessage({
       championName: champion.name,
@@ -192,10 +203,27 @@ export function DraftBoard({
     )
   }
 
+  const selectedSlot = draftState.selectedSlot
+  const selectedSlotChampionId =
+    selectedSlot === null
+      ? null
+      : (selectedSlot.kind === 'pick' ? draftState.picks : draftState.bans)[
+          selectedSlot.team
+        ][selectedSlot.index]
+  const selectedSlotChampionName =
+    selectedSlotChampionId === null
+      ? null
+      : (championsById.get(selectedSlotChampionId)?.name ??
+        selectedSlotChampionId)
   const activeSlotPrompt =
-    draftState.selectedSlot === null
+    selectedSlot === null
       ? 'Select a slot to begin'
-      : `Choose a champion for ${teamNames[draftState.selectedSlot.team]} ${draftState.selectedSlot.kind} ${draftState.selectedSlot.index + 1}`
+      : formatDraftSlotMessage({
+          teamName: teamNames[selectedSlot.team],
+          kind: selectedSlot.kind,
+          slotNumber: selectedSlot.index + 1,
+          championName: selectedSlotChampionName,
+        })
 
   const statusLineText = feedbackMessage ?? activeSlotPrompt
   const selectedTeam = draftState.selectedSlot?.team ?? null
@@ -222,6 +250,7 @@ export function DraftBoard({
           picks={draftState.picks.team1}
           bans={draftState.bans.team1}
           selectedSlot={draftState.selectedSlot}
+          selectedSlotButtonRef={selectedSlotButtonRef}
           championsById={championsById}
           onSelectSlot={handleSelectSlot}
           onClearSlot={handleClearSlot}
@@ -233,6 +262,7 @@ export function DraftBoard({
           picks={draftState.picks.team2}
           bans={draftState.bans.team2}
           selectedSlot={draftState.selectedSlot}
+          selectedSlotButtonRef={selectedSlotButtonRef}
           championsById={championsById}
           onSelectSlot={handleSelectSlot}
           onClearSlot={handleClearSlot}
@@ -251,12 +281,23 @@ export function DraftBoard({
 
       <div className="space-y-3.5 rounded-medium border border-outline-variant bg-surface-container p-3.5">
         <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
-          <p
-            aria-live="polite"
-            className={`rounded-small border px-3.5 py-2 text-body-medium font-medium transition ${statusBarAccentClasses}`}
-          >
-            {statusLineText}
-          </p>
+          <div aria-live="polite" className="flex min-w-0 items-center gap-2">
+            <p
+              className={`min-w-0 flex-1 rounded-small border px-3.5 py-2 text-body-medium font-medium transition ${statusBarAccentClasses}`}
+            >
+              {statusLineText}
+            </p>
+            {selectedSlot !== null && selectedSlotChampionName !== null && (
+              <Button
+                variant="text"
+                aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
+                onClick={handleClearSelectedSlot}
+                className="shrink-0 expanded:hidden"
+              >
+                Clear
+              </Button>
+            )}
+          </div>
 
           <div className="flex items-center gap-3 medium:justify-end">
             <TextField

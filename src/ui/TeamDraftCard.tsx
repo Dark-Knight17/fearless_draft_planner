@@ -1,3 +1,4 @@
+import type { Ref } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
 import { Card } from './Card'
@@ -13,6 +14,7 @@ export interface TeamDraftCardProps {
   picks: FiveSlots
   bans: FiveSlots
   selectedSlot: DraftSlot | null
+  selectedSlotButtonRef: Ref<HTMLButtonElement>
   championsById: ReadonlyMap<string, Champion>
   onSelectSlot: (slot: DraftSlot | null) => void
   onClearSlot: (slot: DraftSlot) => void
@@ -43,6 +45,7 @@ export function TeamDraftCard({
   picks,
   bans,
   selectedSlot,
+  selectedSlotButtonRef,
   championsById,
   onSelectSlot,
   onClearSlot,
@@ -89,6 +92,7 @@ export function TeamDraftCard({
           title={ariaLabel}
           aria-pressed={isSelected}
           onClick={() => onSelectSlot(isSelected ? null : slot)}
+          ref={isSelected ? selectedSlotButtonRef : undefined}
           className={slotClasses}
         >
           <span aria-hidden="true" className={numberClasses}>
