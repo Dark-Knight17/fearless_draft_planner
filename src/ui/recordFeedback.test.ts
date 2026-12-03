@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { EngineError, Series } from '../engine/types'
 import {
   formatChampionClickMessage,
+  formatDraftSlotMessage,
   formatEngineError,
   formatRecordedGameStatus,
 } from './recordFeedback'
@@ -126,6 +127,45 @@ describe('formatRecordedGameStatus', () => {
 
     expect(formatRecordedGameStatus(completedSeries, 2)).toBe(
       'Game 2 recorded. FlyQuest wins the series 2-0.',
+    )
+  })
+})
+
+describe('formatDraftSlotMessage', () => {
+  it('prompts for a champion when the selected slot is empty', () => {
+    expect(
+      formatDraftSlotMessage({
+        teamName: 'Cinder Hawks',
+        kind: 'pick',
+        slotNumber: 3,
+        championName: null,
+      }),
+    ).toBe('Choose a champion for Cinder Hawks pick 3')
+  })
+
+  it('explains replacement and clearing when the selected slot is filled', () => {
+    expect(
+      formatDraftSlotMessage({
+        teamName: 'Cinder Hawks',
+        kind: 'pick',
+        slotNumber: 3,
+        championName: 'Ahri',
+      }),
+    ).toBe(
+      'Replacing Ahri in Cinder Hawks pick 3. Choose a champion, or clear the slot.',
+    )
+  })
+
+  it('uses the selected team and ban kind in a filled-slot message', () => {
+    expect(
+      formatDraftSlotMessage({
+        teamName: 'Glass Harbor',
+        kind: 'ban',
+        slotNumber: 2,
+        championName: 'Ahri',
+      }),
+    ).toBe(
+      'Replacing Ahri in Glass Harbor ban 2. Choose a champion, or clear the slot.',
     )
   })
 })

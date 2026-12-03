@@ -15,6 +15,26 @@ export interface FormatChampionClickMessageOptions {
   lockedGameNumber?: number
 }
 
+export interface FormatDraftSlotMessageOptions {
+  teamName: string
+  kind: 'pick' | 'ban'
+  slotNumber: number
+  championName: string | null
+}
+
+export function formatDraftSlotMessage({
+  teamName,
+  kind,
+  slotNumber,
+  championName,
+}: FormatDraftSlotMessageOptions): string {
+  const slotLabel = `${teamName} ${kind} ${slotNumber}`
+
+  return championName === null
+    ? `Choose a champion for ${slotLabel}`
+    : `Replacing ${championName} in ${slotLabel}. Choose a champion, or clear the slot.`
+}
+
 export function formatChampionClickMessage({
   championName,
   status,
