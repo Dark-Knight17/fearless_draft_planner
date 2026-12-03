@@ -26,7 +26,7 @@ export function TopAppBar({
   const hasSeries = series !== null && wins !== null
 
   return (
-    <div className="bg-surface">
+    <div className="bg-surface" style={{ viewTransitionName: 'app-bar' }}>
       <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
         <header className="flex min-h-16 items-center justify-between gap-2 py-2">
           <h1

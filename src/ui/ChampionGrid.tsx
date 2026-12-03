@@ -5,6 +5,10 @@ import { ChampionTile } from './ChampionTile'
 import type { GroupedChampions, StatusFilter } from './championFilters'
 import { getChampionStatus } from './championStatus'
 import type { ChampionStatus, DraftUsage } from './championStatus'
+import {
+  getChampionViewTransitionName,
+  MAX_NAMED_CHAMPION_TILES,
+} from './viewTransition'
 
 export interface ChampionGridProps {
   groups: GroupedChampions
@@ -39,11 +43,18 @@ export function ChampionGrid({
 }: ChampionGridProps) {
   const [isNotAvailableOpen, setIsNotAvailableOpen] = useState(true)
 
-  function renderTileList(champions: readonly Champion[]) {
+  function renderTileList(
+    champions: readonly Champion[],
+    tileOffset: number,
+  ) {
     return (
       <ul className={GRID_LIST_CLASSES}>
-        {champions.map((champion) => {
+        {champions.map((champion, index) => {
           const status = getChampionStatus(champion.id, draftUsage, lockedIds)
+          const viewTransitionName =
+            tileOffset + index < MAX_NAMED_CHAMPION_TILES
+              ? getChampionViewTransitionName('draft', champion.id)
+              : undefined
 
           return (
             <ChampionTile
@@ -53,6 +64,7 @@ export function ChampionGrid({
               selectedTeam={selectedTeam}
               teamNames={teamNames}
               lockedGameNumber={lockGameMap.get(champion.id)}
+              viewTransitionName={viewTransitionName}
               onClick={onChampionClick}
             />
           )
@@ -73,15 +85,31 @@ export function ChampionGrid({
         <h3 className="text-title-small text-on-surface">
           {label} ({champions.length})
         </h3>
-        {renderTileList(champions)}
+        {renderTileList(champions, 0)}
       </section>
     )
   }
 
   const unavailableSubgroups = [
-    { key: 'locked', label: 'Locked', champions: groups.locked },
-    { key: 'banned', label: 'Banned', champions: groups.banned },
-    { key: 'picked', label: 'Picked', champions: groups.picked },
+    {
+      key: 'locked',
+      label: 'Locked',
+      champions: groups.locked,
+      tileOffset: groups.available.length,
+    },
+    {
+      key: 'banned',
+      label: 'Banned',
+      champions: groups.banned,
+      tileOffset: groups.available.length + groups.locked.length,
+    },
+    {
+      key: 'picked',
+      label: 'Picked',
+      champions: groups.picked,
+      tileOffset:
+        groups.available.length + groups.locked.length + groups.banned.length,
+    },
   ] as const
 
   const notAvailableCount =
@@ -94,7 +122,7 @@ export function ChampionGrid({
           <h3 className="text-title-small text-on-surface">
             Available ({groups.available.length})
           </h3>
-          {renderTileList(groups.available)}
+          {renderTileList(groups.available, 0)}
         </section>
       )}
 
@@ -120,7 +148,7 @@ export function ChampionGrid({
                     <h4 className="text-label-large text-on-surface-variant">
                       {subgroup.label} ({subgroup.champions.length})
                     </h4>
-                    {renderTileList(subgroup.champions)}
+                    {renderTileList(subgroup.champions, subgroup.tileOffset)}
                   </section>
                 ),
             )}

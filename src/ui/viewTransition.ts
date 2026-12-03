@@ -2,8 +2,14 @@ import { flushSync } from 'react-dom'
 
 export const MAX_NAMED_CHAMPION_TILES = 48
 
+interface ViewTransitionResult {
+  ready: Promise<void>
+  finished: Promise<void>
+  updateCallbackDone: Promise<void>
+}
+
 type DocumentWithViewTransition = Document & {
-  startViewTransition?: (updateCallback: () => void) => unknown
+  startViewTransition?: (updateCallback: () => void) => ViewTransitionResult
 }
 
 export function shouldRunViewTransition(
@@ -13,13 +19,25 @@ export function shouldRunViewTransition(
   return apiAvailable && !prefersReducedMotion
 }
 
-export function getChampionViewTransitionName(championId: string): string {
+export function isViewTransitionCancellation(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    error.name === 'AbortError'
+  )
+}
+
+export function getChampionViewTransitionName(
+  grid: 'draft' | 'pools',
+  championId: string,
+): string {
   const encodedId = Array.from(
     championId,
     (character) => character.codePointAt(0)?.toString(16) ?? '0',
   ).join('-')
 
-  return `champion-${encodedId || 'empty'}`
+  return `${grid}-champion-${encodedId || 'empty'}`
 }
 
 export function runWithTransition(update: () => void): void {
@@ -40,5 +58,13 @@ export function runWithTransition(update: () => void): void {
     return
   }
 
-  transitionDocument.startViewTransition?.(() => flushSync(update))
+  const transition = transitionDocument.startViewTransition?.(() =>
+    flushSync(update),
+  )
+  const rethrowUnexpectedError = (error: unknown) => {
+    if (!isViewTransitionCancellation(error)) throw error
+  }
+  void transition?.ready.catch(rethrowUnexpectedError)
+  void transition?.updateCallbackDone.catch(rethrowUnexpectedError)
+  void transition?.finished.catch(rethrowUnexpectedError)
 }

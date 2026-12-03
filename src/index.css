@@ -253,6 +253,45 @@ option {
   }
 }
 
+::view-transition-group(*) {
+  z-index: 0;
+  animation-duration: var(--duration-medium2);
+  animation-timing-function: var(--ease-standard);
+}
+
+::view-transition-old(*) {
+  animation-duration: var(--duration-short4);
+  animation-timing-function: var(--ease-standard-accelerate);
+}
+
+::view-transition-new(*) {
+  animation-duration: var(--duration-medium1);
+  animation-timing-function: var(--ease-standard-decelerate);
+}
+
+::view-transition-group(draft-status),
+::view-transition-group(record-game-fab),
+::view-transition-group(fork-fab) {
+  z-index: 20;
+}
+
+::view-transition-group(app-bar),
+::view-transition-group(primary-tabs) {
+  z-index: 30;
+}
+
+::view-transition-group(snackbar) {
+  z-index: 40;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
+  }
+}
+
 /*
  * State layer on ::after: draws a single non-stacking currentColor overlay
  * (hover 8%, focus-visible 10%, pressed 10%). Limitation: sets position: relative

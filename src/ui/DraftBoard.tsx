@@ -23,6 +23,7 @@ import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
 import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
+import { runWithTransition } from './viewTransition'
 import {
   formatChampionClickMessage,
   formatDraftSlotMessage,
@@ -135,12 +136,14 @@ export function DraftBoard({
   }
 
   function handleClearSlot(slot: DraftSlot) {
-    setFeedbackMessage(null)
     const nextState = draftSlotsReducer(draftState, {
       type: 'clearSlot',
       slot,
     })
-    setDraftState(nextState)
+    runWithTransition(() => {
+      setFeedbackMessage(null)
+      setDraftState(nextState)
+    })
     if (
       nextState.picks !== draftState.picks ||
       nextState.bans !== draftState.bans
@@ -171,12 +174,14 @@ export function DraftBoard({
       return
     }
 
-    setFeedbackMessage(null)
     const nextState = draftSlotsReducer(draftState, {
       type: 'assignChampion',
       championId: champion.id,
     })
-    setDraftState(nextState)
+    runWithTransition(() => {
+      setFeedbackMessage(null)
+      setDraftState(nextState)
+    })
     if (
       nextState.picks !== draftState.picks ||
       nextState.bans !== draftState.bans
@@ -290,7 +295,10 @@ export function DraftBoard({
       />
 
       <div className="min-w-0">
-        <div className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0">
+        <div
+          className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0"
+          style={{ viewTransitionName: 'draft-status' }}
+        >
           <div aria-live="polite" className="flex min-w-0 items-center gap-2">
             <p
               className={`min-w-0 flex-1 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
@@ -330,8 +338,10 @@ export function DraftBoard({
                   value={selectedClass ?? 'all'}
                   options={CLASS_FILTER_OPTIONS}
                   onChange={(value) =>
-                    setSelectedClass(
-                      value === 'all' ? null : (value as ChampionClass),
+                    runWithTransition(() =>
+                      setSelectedClass(
+                        value === 'all' ? null : (value as ChampionClass),
+                      ),
                     )
                   }
                 />
@@ -339,7 +349,11 @@ export function DraftBoard({
                   label="Status"
                   value={selectedStatus}
                   options={STATUS_FILTER_OPTIONS}
-                  onChange={(value) => setSelectedStatus(value as StatusFilter)}
+                  onChange={(value) =>
+                    runWithTransition(() =>
+                      setSelectedStatus(value as StatusFilter),
+                    )
+                  }
                 />
               </>
             }

@@ -9,6 +9,7 @@ export interface ExtendedFabProps extends Omit<
   disabled?: boolean
   disabledReason?: string | null
   onDisabledClick?: (reason: string) => void
+  viewTransitionName?: string
 }
 
 export function ExtendedFab({
@@ -16,6 +17,7 @@ export function ExtendedFab({
   disabled = false,
   disabledReason = null,
   onDisabledClick,
+  viewTransitionName,
   type = 'button',
   onClick,
   className,
@@ -53,7 +55,12 @@ export function ExtendedFab({
       .join(' ') || undefined
 
   return (
-    <div className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3">
+    <div
+      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3"
+      style={
+        viewTransitionName === undefined ? undefined : { viewTransitionName }
+      }
+    >
       {hasVisibleReason && (
         <p
           id={reasonId}

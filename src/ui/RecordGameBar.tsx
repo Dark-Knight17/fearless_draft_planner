@@ -63,6 +63,7 @@ export function RecordGameBar({
         disabledReason={disabledReason}
         onDisabledClick={onDisabledRecordClick}
         onClick={onRecord}
+        viewTransitionName="record-game-fab"
       >
         Record Game {gameNumber}
       </ExtendedFab>

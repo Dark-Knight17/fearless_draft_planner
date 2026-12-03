@@ -15,6 +15,11 @@ import { CHAMPION_CLASSES, filterByClass } from './championFilters'
 import type { ChampionClass } from './championFilters'
 import { filterChampions } from './championSearch'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
+import {
+  getChampionViewTransitionName,
+  MAX_NAMED_CHAMPION_TILES,
+  runWithTransition,
+} from './viewTransition'
 
 export interface PoolsViewProps {
   series: Series
@@ -211,8 +216,10 @@ export function PoolsView({
               value={selectedClass ?? 'all'}
               options={CLASS_FILTER_OPTIONS}
               onChange={(value) =>
-                setSelectedClass(
-                  value === 'all' ? null : (value as ChampionClass),
+                runWithTransition(() =>
+                  setSelectedClass(
+                    value === 'all' ? null : (value as ChampionClass),
+                  ),
                 )
               }
             />
@@ -227,11 +234,15 @@ export function PoolsView({
       ) : (
         <section aria-label="Pool champion picker">
           <ul className={GRID_LIST_CLASSES}>
-            {filteredChampions.map((champion) => {
+            {filteredChampions.map((champion, index) => {
               const tileStatus: ChampionTileStatus =
                 selectedCell !== null && selectedCellChampionIds.has(champion.id)
                   ? { kind: 'added', team: selectedCell.team }
                   : { kind: 'available' }
+              const viewTransitionName =
+                index < MAX_NAMED_CHAMPION_TILES
+                  ? getChampionViewTransitionName('pools', champion.id)
+                  : undefined
 
               return (
                 <ChampionTile
@@ -241,6 +252,7 @@ export function PoolsView({
                   selectedTeam={selectedTeam}
                   teamNames={teamNames}
                   lockedGameNumber={lockGameMap.get(champion.id)}
+                  viewTransitionName={viewTransitionName}
                   unselectedTargetLabel="cell"
                   onClick={handleChampionClick}
                 />

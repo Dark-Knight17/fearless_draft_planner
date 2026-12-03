@@ -21,6 +21,7 @@ export interface ChampionTileProps<
   teamNames: Record<Team, string>
   lockedGameNumber?: number
   unselectedTargetLabel?: 'slot' | 'cell'
+  viewTransitionName?: string
   onClick: (champion: Champion, status: S) => void
 }
 
@@ -33,6 +34,7 @@ export function ChampionTile<
   teamNames,
   lockedGameNumber,
   unselectedTargetLabel = 'slot',
+  viewTransitionName,
   onClick,
 }: ChampionTileProps<S>) {
   const descriptionId = useId()
@@ -68,6 +70,9 @@ export function ChampionTile<
           accessibleDescription === null ? undefined : descriptionId
         }
         title={tooltip}
+        style={
+          viewTransitionName === undefined ? undefined : { viewTransitionName }
+        }
         onClick={() => onClick(champion, status)}
         className={presentation.tileClasses}
       >

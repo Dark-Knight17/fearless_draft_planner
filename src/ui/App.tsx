@@ -52,6 +52,7 @@ import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { formatForkError } from './realSeries'
 import { useChampionCatalog } from './useChampionCatalog'
 import { getLockGameMap, getVaultGames } from './vault'
+import { runWithTransition } from './viewTransition'
 
 interface ImportSourceMeta {
   event: string
@@ -393,32 +394,36 @@ export function App() {
   }
 
   function handleRecordGame(nextSeries: Series, announcement: string) {
-    setSeries(nextSeries)
-    setRestoredDraft(null)
-    setStatusAnnouncement(null)
-    showSnackbar(announcement, {
-      label: 'Undo',
-      onAction: handleUndoLastGame,
+    runWithTransition(() => {
+      setSeries(nextSeries)
+      setRestoredDraft(null)
+      setStatusAnnouncement(null)
+      showSnackbar(announcement, {
+        label: 'Undo',
+        onAction: () => handleUndoLastGame(nextSeries),
+      })
     })
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
-  function handleUndoLastGame() {
-    if (series === null || series.games.length === 0) {
+  function handleUndoLastGame(seriesToUndo: Series | null = series) {
+    if (seriesToUndo === null || seriesToUndo.games.length === 0) {
       return
     }
 
-    const removedGame = series.games[series.games.length - 1]
+    const removedGame = seriesToUndo.games[seriesToUndo.games.length - 1]
     if (removedGame === undefined) {
       return
     }
 
     const restored = draftFromGame(removedGame)
-    const undoneSeries = undoLastGame(series)
-    setRestoredDraft(restored)
-    setSeries(undoneSeries)
-    setStatusAnnouncement(null)
-    showSnackbar(`Undid Game ${removedGame.gameNumber}.`)
+    const undoneSeries = undoLastGame(seriesToUndo)
+    runWithTransition(() => {
+      setRestoredDraft(restored)
+      setSeries(undoneSeries)
+      setStatusAnnouncement(null)
+      showSnackbar(`Undid Game ${removedGame.gameNumber}.`)
+    })
     persistSeriesProgress(undoneSeries, {
       picks: restored.picks,
       bans: restored.bans,

@@ -432,6 +432,7 @@ export function RealSeriesDetail({
           disabledReason={disabledReason}
           onDisabledClick={(reason) => setForkErrorMessage(reason)}
           onClick={handleForkButtonClick}
+          viewTransitionName="fork-fab"
         >
           Fork into planner
         </ExtendedFab>
