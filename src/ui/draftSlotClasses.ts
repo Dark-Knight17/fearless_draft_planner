@@ -9,7 +9,7 @@ export interface DraftSlotClassOptions {
 }
 
 const BASE_DRAFT_SLOT_CLASSES =
-  'col-start-1 row-start-1 flex min-h-touch-target w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-small text-left state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard'
+  'relative col-start-1 row-start-1 flex min-h-12 w-12 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small p-1 text-center aspect-square state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard expanded:min-h-touch-target expanded:w-full expanded:aspect-auto expanded:justify-start expanded:gap-2.5 expanded:p-0 expanded:text-left'
 
 export function getDraftSlotClasses({
   team,
@@ -19,8 +19,8 @@ export function getDraftSlotClasses({
 }: DraftSlotClassOptions): string {
   if (isSelected) {
     const paddingClasses = isFilled
-      ? 'pl-2.5 pr-11.5 py-1'
-      : 'pl-2.5 pr-2.5 py-1'
+      ? 'p-1 expanded:pl-2.5 expanded:pr-11.5 expanded:py-1'
+      : 'p-1 expanded:pl-2.5 expanded:pr-2.5 expanded:py-1'
     const teamClasses =
       team === 'team1'
         ? 'border-3 border-team1 bg-team1-container text-on-team1-container'
@@ -30,11 +30,11 @@ export function getDraftSlotClasses({
   }
 
   if (isFilled) {
-    return `${BASE_DRAFT_SLOT_CLASSES} border border-outline-variant bg-surface-container-high pl-3 pr-12 py-1.5 text-on-surface`
+    return `${BASE_DRAFT_SLOT_CLASSES} border border-outline-variant bg-surface-container-high p-0 expanded:pl-3 expanded:pr-12 expanded:py-1.5 text-on-surface`
   }
 
   const borderStyle =
     kind === 'ban' ? 'border border-dashed border-outline' : 'border border-outline'
 
-  return `${BASE_DRAFT_SLOT_CLASSES} ${borderStyle} bg-surface-container-lowest pl-3 pr-3 py-1.5 text-on-surface-variant`
+  return `${BASE_DRAFT_SLOT_CLASSES} ${borderStyle} bg-surface-container-lowest p-1 expanded:pl-3 expanded:pr-3 expanded:py-1.5 text-on-surface-variant`
 }

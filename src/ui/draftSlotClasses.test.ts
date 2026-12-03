@@ -5,7 +5,7 @@ const FORBIDDEN_TOKEN_PATTERN =
   /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[0-9a-fA-F]{3,8}\b|\b(?:dark|light):|\brounded-(?:sm|md|lg|xl|2xl|3xl)\b|\btext-(?:xs|sm|base|lg|xl|2xl)\b|\b(?:sm|md|lg|xl|2xl):/
 
 describe('getDraftSlotClasses', () => {
-  it('styles empty pick and ban slots with 1px border-outline, surface-container-lowest, 48px target, state-layer, and focus-ring', () => {
+  it('styles empty pick and ban slots with 1px border-outline, surface-container-lowest, responsive 48px target, state-layer, and focus-ring', () => {
     const emptyPick = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -19,21 +19,37 @@ describe('getDraftSlotClasses', () => {
       isSelected: false,
     })
 
-    expect(emptyPick).toContain('min-h-touch-target')
+    expect(emptyPick).toContain('min-h-12')
+    expect(emptyPick).toContain('expanded:min-h-touch-target')
     expect(emptyPick).toContain('rounded-small')
     expect(emptyPick).toContain('border')
     expect(emptyPick).toContain('border-outline')
     expect(emptyPick).toContain('bg-surface-container-lowest')
     expect(emptyPick).toContain('state-layer')
     expect(emptyPick).toContain('focus-ring')
-    expect(emptyPick).toContain('pl-3')
-    expect(emptyPick).toContain('pr-3')
-    expect(emptyPick).toContain('py-1.5')
+    expect(emptyPick).toContain('expanded:pl-3')
+    expect(emptyPick).toContain('expanded:pr-3')
+    expect(emptyPick).toContain('expanded:py-1.5')
     expect(emptyPick).not.toContain('border-dashed')
 
     expect(emptyBan).toContain('border-outline')
     expect(emptyBan).toContain('bg-surface-container-lowest')
     expect(emptyBan).toContain('border-dashed')
+  })
+
+  it('uses square compact slots and restores full-width rows at expanded', () => {
+    const classes = getDraftSlotClasses({
+      team: 'team1',
+      kind: 'pick',
+      isFilled: false,
+      isSelected: false,
+    })
+
+    expect(classes).toContain('aspect-square')
+    expect(classes).toContain('w-12')
+    expect(classes).toContain('expanded:aspect-auto')
+    expect(classes).toContain('expanded:w-full')
+    expect(classes).toContain('expanded:justify-start')
   })
 
   it('styles filled unselected slots with surface-container-high and reserves trailing space for sibling clear IconButton', () => {
@@ -53,12 +69,12 @@ describe('getDraftSlotClasses', () => {
     expect(filledPick).toContain('border')
     expect(filledPick).toContain('border-outline-variant')
     expect(filledPick).toContain('bg-surface-container-high')
-    expect(filledPick).toContain('pl-3')
-    expect(filledPick).toContain('pr-12')
-    expect(filledPick).toContain('py-1.5')
+    expect(filledPick).toContain('expanded:pl-3')
+    expect(filledPick).toContain('expanded:pr-12')
+    expect(filledPick).toContain('expanded:py-1.5')
 
     expect(filledBan).toContain('bg-surface-container-high')
-    expect(filledBan).toContain('pr-12')
+    expect(filledBan).toContain('expanded:pr-12')
   })
 
   it('styles selected slots for team1 and team2 with 3px team border, team-container colours, and 2px padding compensation', () => {
@@ -79,18 +95,18 @@ describe('getDraftSlotClasses', () => {
     expect(selectedTeam1Empty).toContain('border-team1')
     expect(selectedTeam1Empty).toContain('bg-team1-container')
     expect(selectedTeam1Empty).toContain('text-on-team1-container')
-    expect(selectedTeam1Empty).toContain('pl-2.5')
-    expect(selectedTeam1Empty).toContain('pr-2.5')
-    expect(selectedTeam1Empty).toContain('py-1')
+    expect(selectedTeam1Empty).toContain('expanded:pl-2.5')
+    expect(selectedTeam1Empty).toContain('expanded:pr-2.5')
+    expect(selectedTeam1Empty).toContain('expanded:py-1')
     expect(selectedTeam1Empty).not.toContain('border-dashed')
 
     expect(selectedTeam2Filled).toContain('border-3')
     expect(selectedTeam2Filled).toContain('border-team2')
     expect(selectedTeam2Filled).toContain('bg-team2-container')
     expect(selectedTeam2Filled).toContain('text-on-team2-container')
-    expect(selectedTeam2Filled).toContain('pl-2.5')
-    expect(selectedTeam2Filled).toContain('pr-11.5')
-    expect(selectedTeam2Filled).toContain('py-1')
+    expect(selectedTeam2Filled).toContain('expanded:pl-2.5')
+    expect(selectedTeam2Filled).toContain('expanded:pr-11.5')
+    expect(selectedTeam2Filled).toContain('expanded:py-1')
   })
 
   it('uses only M3 token classes with zero raw palette, hex, or non-M3 scale classes', () => {

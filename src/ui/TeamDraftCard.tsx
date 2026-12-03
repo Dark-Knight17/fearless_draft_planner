@@ -66,6 +66,17 @@ export function TeamDraftCard({
       isFilled,
       isSelected,
     })
+    const numberClasses = isFilled
+      ? `absolute top-1 left-1 z-10 rounded-extra-small bg-scrim/75 px-1 text-label-small tabular-nums text-on-surface expanded:static expanded:w-4 expanded:rounded-none expanded:bg-surface/0 expanded:px-0 ${
+          isSelected
+            ? team === 'team1'
+              ? 'expanded:text-on-team1-container'
+              : 'expanded:text-on-team2-container'
+            : 'expanded:text-on-surface-variant'
+        }`
+      : `w-4 shrink-0 text-center text-label-medium tabular-nums expanded:text-label-small ${
+          isSelected ? '' : 'text-on-surface-variant'
+        }`
 
     return (
       <li
@@ -75,22 +86,18 @@ export function TeamDraftCard({
         <button
           type="button"
           aria-label={ariaLabel}
+          title={ariaLabel}
           aria-pressed={isSelected}
           onClick={() => onSelectSlot(isSelected ? null : slot)}
           className={slotClasses}
         >
-          <span
-            aria-hidden="true"
-            className={`w-4 shrink-0 text-center text-label-small tabular-nums ${
-              isSelected ? '' : 'text-on-surface-variant'
-            }`}
-          >
+          <span aria-hidden="true" className={numberClasses}>
             {slotNumber}
           </span>
 
           {isFilled ? (
             <>
-              <span className="relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-extra-small bg-surface-container">
+              <span className="absolute inset-0 inline-flex h-full w-full items-center justify-center rounded-medium bg-surface-container expanded:relative expanded:inset-auto expanded:h-8 expanded:w-8 expanded:shrink-0 expanded:rounded-extra-small">
                 {champion !== undefined && (
                   <img
                     src={champion.iconUrl}
@@ -98,7 +105,7 @@ export function TeamDraftCard({
                     loading="lazy"
                     width={32}
                     height={32}
-                    className={`h-8 w-8 rounded-extra-small object-cover ${
+                    className={`h-full w-full rounded-medium object-cover expanded:h-8 expanded:w-8 expanded:rounded-extra-small ${
                       kind === 'ban' ? 'grayscale' : ''
                     }`}
                   />
@@ -116,7 +123,7 @@ export function TeamDraftCard({
               </span>
 
               <span
-                className={`min-w-0 flex-1 truncate text-label-large ${
+                className={`hidden min-w-0 flex-1 truncate text-label-large expanded:block ${
                   isSelected
                     ? kind === 'ban'
                       ? 'line-through'
@@ -134,7 +141,7 @@ export function TeamDraftCard({
               <Icon
                 name="block"
                 size={16}
-                className="ml-auto shrink-0 opacity-70"
+                className="absolute right-1 bottom-1 opacity-70 expanded:static expanded:ml-auto expanded:shrink-0"
               />
             )
           )}
@@ -146,7 +153,7 @@ export function TeamDraftCard({
             label={`Clear ${teamName} ${kind} ${slotNumber}, ${displayName}`}
             title={`Clear ${displayName}`}
             onClick={() => onClearSlot(slot)}
-            className="z-10 col-start-1 row-start-1 mr-1 justify-self-end"
+            className="hidden max-expanded:hidden z-10 col-start-1 row-start-1 mr-1 justify-self-end"
           />
         )}
       </li>
@@ -156,33 +163,37 @@ export function TeamDraftCard({
   return (
     <Card variant="filled" className="min-w-0">
       <section className="min-w-0" aria-label={`${teamName} draft slots`}>
-      <div className="flex min-w-0 items-center justify-between gap-3">
-        <h2 className="flex min-w-0 items-center gap-2.5 text-title-medium text-on-surface">
-          <TeamMarker team={team} />
-          <span className="min-w-0 truncate" title={teamName}>
-            {teamName}
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <h2 className="flex min-w-0 items-center gap-2.5 text-title-medium text-on-surface">
+            <TeamMarker team={team} />
+            <span className="min-w-0 truncate" title={teamName}>
+              {teamName}
+            </span>
+          </h2>
+          <span className="shrink-0 text-label-small text-on-surface-variant tabular-nums">
+            {filledPicks}/5 picks · {filledBans}/5 bans
           </span>
-        </h2>
-        <span className="shrink-0 text-label-small text-on-surface-variant tabular-nums">
-          {filledPicks}/5 picks · {filledBans}/5 bans
-        </span>
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-4 medium:grid-cols-2">
-        <div className="min-w-0">
-          <h3 className="text-label-large text-on-surface-variant">Picks</h3>
-          <ul className="mt-2 flex flex-col gap-2">
-            {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
-          </ul>
         </div>
 
-        <div className="min-w-0">
-          <h3 className="text-label-large text-on-surface-variant">Bans</h3>
-          <ul className="mt-2 flex flex-col gap-2">
-            {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
-          </ul>
+        <div className="mt-3 grid grid-cols-1 gap-2 medium:grid-cols-2 expanded:mt-4 expanded:gap-4">
+          <div className="min-w-0">
+            <h3 className="text-label-medium text-on-surface-variant expanded:text-label-large">
+              Picks
+            </h3>
+            <ul className="mt-1 grid grid-cols-5 gap-2 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+              {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
+            </ul>
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="text-label-medium text-on-surface-variant expanded:text-label-large">
+              Bans
+            </h3>
+            <ul className="mt-1 grid grid-cols-5 gap-2 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+              {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
+            </ul>
+          </div>
         </div>
-      </div>
       </section>
     </Card>
   )
