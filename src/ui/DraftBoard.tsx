@@ -279,27 +279,46 @@ export function DraftBoard({
         onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
       />
 
-      <div className="space-y-3.5 rounded-medium border border-outline-variant bg-surface-container p-3.5">
-        <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
-          <div aria-live="polite" className="flex min-w-0 items-center gap-2">
-            <p
-              className={`min-w-0 flex-1 rounded-small border px-3.5 py-2 text-body-medium font-medium transition ${statusBarAccentClasses}`}
-            >
-              {statusLineText}
-            </p>
-            {selectedSlot !== null && selectedSlotChampionName !== null && (
-              <Button
-                variant="text"
-                aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
-                onClick={handleClearSelectedSlot}
-                className="shrink-0 expanded:hidden"
+      <div className="min-w-0">
+        <div className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0">
+          <div className="flex min-w-0 flex-col gap-3 medium:flex-row medium:items-center medium:justify-between medium:rounded-t-medium medium:border medium:border-b-0 medium:border-outline-variant medium:bg-surface-container medium:p-3.5">
+            <div aria-live="polite" className="flex min-w-0 items-center gap-2">
+              <p
+                className={`min-w-0 flex-1 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
               >
-                Clear
-              </Button>
-            )}
-          </div>
+                {statusLineText}
+              </p>
+              {selectedSlot !== null && selectedSlotChampionName !== null && (
+                <Button
+                  variant="text"
+                  aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
+                  onClick={handleClearSelectedSlot}
+                  className="min-h-12 shrink-0 expanded:hidden"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
 
-          <div className="flex items-center gap-3 medium:justify-end">
+            <div className="hidden items-center gap-3 medium:flex medium:justify-end">
+              <TextField
+                type="search"
+                label="Search champions"
+                leadingIcon="search"
+                clearable
+                value={query}
+                onChange={setQuery}
+                className="w-full medium:w-64"
+              />
+              <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
+                {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3.5 space-y-3.5 rounded-medium border border-outline-variant bg-surface-container p-3.5 medium:mt-0 medium:rounded-t-none medium:border-t-0">
+          <div className="flex items-center gap-3 medium:hidden">
             <TextField
               type="search"
               label="Search champions"
@@ -313,57 +332,57 @@ export function DraftBoard({
               {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
             </p>
           </div>
+
+          <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
+            <FilterChipGroup label="Class">
+              <FilterChip
+                selected={selectedClass === null}
+                onClick={() => setSelectedClass(null)}
+              >
+                All
+              </FilterChip>
+              {CHAMPION_CLASSES.map((championClass) => (
+                <FilterChip
+                  key={championClass}
+                  selected={selectedClass === championClass}
+                  onClick={() => setSelectedClass(championClass)}
+                >
+                  {championClass}
+                </FilterChip>
+              ))}
+            </FilterChipGroup>
+
+            <FilterChipGroup label="Status">
+              {STATUS_FILTER_OPTIONS.map((option) => (
+                <FilterChip
+                  key={option.value}
+                  selected={selectedStatus === option.value}
+                  onClick={() => setSelectedStatus(option.value)}
+                >
+                  {option.label}
+                </FilterChip>
+              ))}
+            </FilterChipGroup>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
-          <FilterChipGroup label="Class">
-            <FilterChip
-              selected={selectedClass === null}
-              onClick={() => setSelectedClass(null)}
-            >
-              All
-            </FilterChip>
-            {CHAMPION_CLASSES.map((championClass) => (
-              <FilterChip
-                key={championClass}
-                selected={selectedClass === championClass}
-                onClick={() => setSelectedClass(championClass)}
-              >
-                {championClass}
-              </FilterChip>
-            ))}
-          </FilterChipGroup>
-
-          <FilterChipGroup label="Status">
-            {STATUS_FILTER_OPTIONS.map((option) => (
-              <FilterChip
-                key={option.value}
-                selected={selectedStatus === option.value}
-                onClick={() => setSelectedStatus(option.value)}
-              >
-                {option.label}
-              </FilterChip>
-            ))}
-          </FilterChipGroup>
-        </div>
+        {visibleCount === 0 ? (
+          <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
+            {emptyStateMessage}
+          </p>
+        ) : (
+          <ChampionGrid
+            groups={groups}
+            statusFilter={selectedStatus}
+            draftUsage={draftUsage}
+            lockedIds={lockedIds}
+            lockGameMap={lockGameMap}
+            selectedTeam={selectedTeam}
+            teamNames={teamNames}
+            onChampionClick={handleChampionClick}
+          />
+        )}
       </div>
-
-      {visibleCount === 0 ? (
-        <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
-          {emptyStateMessage}
-        </p>
-      ) : (
-        <ChampionGrid
-          groups={groups}
-          statusFilter={selectedStatus}
-          draftUsage={draftUsage}
-          lockedIds={lockedIds}
-          lockGameMap={lockGameMap}
-          selectedTeam={selectedTeam}
-          teamNames={teamNames}
-          onChampionClick={handleChampionClick}
-        />
-      )}
     </div>
   )
 }

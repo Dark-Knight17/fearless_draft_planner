@@ -7,8 +7,13 @@
 @import "./theme/dark.css";
 
 @layer base {
+  :root {
+    --draft-tab-row-height: 3.0625rem;
+  }
+
   html {
     @apply scroll-pb-24;
+    scroll-padding-top: var(--draft-tab-row-height);
   }
 }
 

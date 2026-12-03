@@ -210,12 +210,12 @@ export function App() {
     function updateScrollPadding() {
       const stickyRegionHeight =
         stickyRegionRef.current?.getBoundingClientRect().height ?? 0
-      const tabsHeight =
-        stickyTabsRef.current?.getBoundingClientRect().height ?? 0
-      const stickyHeight =
-        stickyRegionHeight > 0 ? stickyRegionHeight : tabsHeight
+      if (stickyRegionHeight === 0) {
+        document.documentElement.style.removeProperty('scroll-padding-top')
+        return
+      }
 
-      document.documentElement.style.scrollPaddingTop = `${stickyHeight}px`
+      document.documentElement.style.scrollPaddingTop = `${stickyRegionHeight}px`
     }
 
     updateScrollPadding()
