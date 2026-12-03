@@ -8,7 +8,7 @@
 
 @layer base {
   :root {
-    --draft-tab-row-height: 3.0625rem;
+    --draft-tab-row-height: 3rem;
   }
 
   html {
