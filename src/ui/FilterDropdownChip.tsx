@@ -23,6 +23,7 @@ export function FilterDropdownChip({
   const selectedLabel = value === 'all' ? null : (selectedOption?.label ?? null)
   const faceLabel = getFilterDropdownChipLabel(label, selectedLabel)
   const isSelected = selectedLabel !== null
+  const selectedFaceTypeClass = isSelected ? 'max-medium:text-label-medium' : ''
 
   return (
     <label className="relative inline-flex min-h-12 shrink-0 items-center">
@@ -41,7 +42,7 @@ export function FilterDropdownChip({
 
       <span
         aria-hidden="true"
-        className={`pointer-events-none inline-flex h-8 items-center gap-2 rounded-small px-2 text-label-large whitespace-nowrap state-layer peer-hover:after:opacity-[var(--state-hover-opacity)] peer-focus-visible:after:opacity-[var(--state-focus-opacity)] peer-active:after:opacity-[var(--state-pressed-opacity)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary ${
+        className={`pointer-events-none inline-flex h-8 items-center gap-2 rounded-small px-2 text-label-large whitespace-nowrap state-layer peer-hover:after:opacity-[var(--state-hover-opacity)] peer-focus-visible:after:opacity-[var(--state-focus-opacity)] peer-active:after:opacity-[var(--state-pressed-opacity)] peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary ${selectedFaceTypeClass} ${
           isSelected
             ? 'bg-secondary-container text-on-secondary-container'
             : 'border border-outline-variant bg-surface/0 text-on-surface-variant'

@@ -5,7 +5,9 @@ import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { Button } from './Button'
 import { ChampionGrid } from './ChampionGrid'
-import { FilterChip, FilterChipGroup } from './FilterChip'
+import { FilterBar } from './FilterBar'
+import { FilterDropdownChip } from './FilterDropdownChip'
+import type { FilterDropdownChipOption } from './FilterDropdownChip'
 import { RecordGameBar } from './RecordGameBar'
 import { TeamDraftCard } from './TeamDraftCard'
 import { TextField } from './TextField'
@@ -47,6 +49,14 @@ const STATUS_FILTER_OPTIONS: readonly {
   { value: 'locked', label: 'Locked' },
   { value: 'banned', label: 'Banned' },
   { value: 'picked', label: 'Picked' },
+]
+
+const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
+  { value: 'all', label: 'All' },
+  ...CHAMPION_CLASSES.map((championClass) => ({
+    value: championClass,
+    label: championClass,
+  })),
 ]
 
 export function DraftBoard({
@@ -104,10 +114,10 @@ export function DraftBoard({
     [filteredBySearchAndClass, draftUsage, lockedIds],
   )
 
-  const visibleCount =
+  const hasVisibleChampions =
     selectedStatus === 'all'
-      ? filteredBySearchAndClass.length
-      : groups[selectedStatus].length
+      ? filteredBySearchAndClass.length > 0
+      : groups[selectedStatus].length > 0
 
   const trimmedQuery = query.trim()
   const emptyStateMessage =
@@ -281,26 +291,28 @@ export function DraftBoard({
 
       <div className="min-w-0">
         <div className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0">
-          <div className="flex min-w-0 flex-col gap-3 medium:flex-row medium:items-center medium:justify-between medium:rounded-t-medium medium:border medium:border-b-0 medium:border-outline-variant medium:bg-surface-container medium:p-3.5">
-            <div aria-live="polite" className="flex min-w-0 items-center gap-2">
-              <p
-                className={`min-w-0 flex-1 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
+          <div aria-live="polite" className="flex min-w-0 items-center gap-2">
+            <p
+              className={`min-w-0 flex-1 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
+            >
+              {statusLineText}
+            </p>
+            {selectedSlot !== null && selectedSlotChampionName !== null && (
+              <Button
+                variant="text"
+                aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
+                onClick={handleClearSelectedSlot}
+                className="min-h-12 shrink-0 expanded:hidden"
               >
-                {statusLineText}
-              </p>
-              {selectedSlot !== null && selectedSlotChampionName !== null && (
-                <Button
-                  variant="text"
-                  aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
-                  onClick={handleClearSelectedSlot}
-                  className="min-h-12 shrink-0 expanded:hidden"
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
 
-            <div className="hidden items-center gap-3 medium:flex medium:justify-end">
+        <div className="mt-3.5">
+          <FilterBar
+            search={
               <TextField
                 type="search"
                 label="Search champions"
@@ -308,80 +320,50 @@ export function DraftBoard({
                 clearable
                 value={query}
                 onChange={setQuery}
-                className="w-full medium:w-64"
+                className="min-w-0 w-full"
               />
-              <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
-                {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-3.5 space-y-3.5 rounded-medium border border-outline-variant bg-surface-container p-3.5 medium:mt-0 medium:rounded-t-none medium:border-t-0">
-          <div className="flex items-center gap-3 medium:hidden">
-            <TextField
-              type="search"
-              label="Search champions"
-              leadingIcon="search"
-              clearable
-              value={query}
-              onChange={setQuery}
-              className="w-full medium:w-64"
-            />
-            <p className="shrink-0 text-body-medium text-on-surface-variant tabular-nums">
-              {visibleCount} {visibleCount === 1 ? 'champion' : 'champions'}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
-            <FilterChipGroup label="Class" mobileScrollable>
-              <FilterChip
-                selected={selectedClass === null}
-                onClick={() => setSelectedClass(null)}
-              >
-                All
-              </FilterChip>
-              {CHAMPION_CLASSES.map((championClass) => (
-                <FilterChip
-                  key={championClass}
-                  selected={selectedClass === championClass}
-                  onClick={() => setSelectedClass(championClass)}
-                >
-                  {championClass}
-                </FilterChip>
-              ))}
-            </FilterChipGroup>
-
-            <FilterChipGroup label="Status" mobileScrollable>
-              {STATUS_FILTER_OPTIONS.map((option) => (
-                <FilterChip
-                  key={option.value}
-                  selected={selectedStatus === option.value}
-                  onClick={() => setSelectedStatus(option.value)}
-                >
-                  {option.label}
-                </FilterChip>
-              ))}
-            </FilterChipGroup>
-          </div>
-        </div>
-
-        {visibleCount === 0 ? (
-          <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
-            {emptyStateMessage}
-          </p>
-        ) : (
-          <ChampionGrid
-            groups={groups}
-            statusFilter={selectedStatus}
-            draftUsage={draftUsage}
-            lockedIds={lockedIds}
-            lockGameMap={lockGameMap}
-            selectedTeam={selectedTeam}
-            teamNames={teamNames}
-            onChampionClick={handleChampionClick}
+            }
+            filters={
+              <>
+                <FilterDropdownChip
+                  label="Class"
+                  value={selectedClass ?? 'all'}
+                  options={CLASS_FILTER_OPTIONS}
+                  onChange={(value) =>
+                    setSelectedClass(
+                      value === 'all' ? null : (value as ChampionClass),
+                    )
+                  }
+                />
+                <FilterDropdownChip
+                  label="Status"
+                  value={selectedStatus}
+                  options={STATUS_FILTER_OPTIONS}
+                  onChange={(value) => setSelectedStatus(value as StatusFilter)}
+                />
+              </>
+            }
           />
-        )}
+        </div>
+
+        <div className="mt-4">
+          {!hasVisibleChampions ? (
+            <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
+              {emptyStateMessage}
+            </p>
+          ) : (
+            <ChampionGrid
+              groups={groups}
+              statusFilter={selectedStatus}
+              draftUsage={draftUsage}
+              lockedIds={lockedIds}
+              lockGameMap={lockGameMap}
+              selectedTeam={selectedTeam}
+              teamNames={teamNames}
+              onChampionClick={handleChampionClick}
+            />
+          )}
+        </div>
       </div>
     </div>
   )
