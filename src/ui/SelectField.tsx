@@ -110,7 +110,7 @@ export function SelectField({
             <option
               key={option.value}
               value={option.value}
-              className="bg-surface-container text-on-surface"
+              className="bg-surface-container-high text-on-surface"
             >
               {option.label}
             </option>

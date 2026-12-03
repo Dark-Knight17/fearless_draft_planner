@@ -209,6 +209,13 @@
   --color-on-fearless-prio-container: var(--md-extended-color-fearless-prio-on-color-container);
 }
 
+select,
+option {
+  color-scheme: dark;
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
 /*
  * Keep M3 semantic duration names so prefers-reduced-motion can override all
  * motion tokens to 1ms in one place without duplicating media queries.
