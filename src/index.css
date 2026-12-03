@@ -292,3 +292,11 @@
     outline-color: var(--md-focus-ring-color, currentColor);
   }
 }
+
+@utility scrollbar-hidden {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

@@ -334,7 +334,7 @@ export function DraftBoard({
           </div>
 
           <div className="flex flex-col gap-3 border-t border-outline-variant pt-3">
-            <FilterChipGroup label="Class">
+            <FilterChipGroup label="Class" mobileScrollable>
               <FilterChip
                 selected={selectedClass === null}
                 onClick={() => setSelectedClass(null)}
@@ -352,7 +352,7 @@ export function DraftBoard({
               ))}
             </FilterChipGroup>
 
-            <FilterChipGroup label="Status">
+            <FilterChipGroup label="Status" mobileScrollable>
               {STATUS_FILTER_OPTIONS.map((option) => (
                 <FilterChip
                   key={option.value}
