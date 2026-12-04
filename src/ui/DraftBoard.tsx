@@ -211,6 +211,7 @@ export function DraftBoard({
       nextState.picks !== draftState.picks ||
       nextState.bans !== draftState.bans
     ) {
+      setQuery('')
       onDraftChange?.({
         picks: nextState.picks,
         bans: nextState.bans,

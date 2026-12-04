@@ -15,6 +15,7 @@ import { CHAMPION_CLASSES, filterByClass } from './championFilters'
 import type { ChampionClass } from './championFilters'
 import { filterChampions } from './championSearch'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
+import { poolBoardReducer } from './poolBoard'
 import {
   getChampionViewTransitionName,
   MAX_NAMED_CHAMPION_TILES,
@@ -125,8 +126,16 @@ export function PoolsView({
       return
     }
 
+    const action: PoolAction = {
+      type: 'addChampion',
+      championId: champion.id,
+    }
+    const nextPoolState = poolBoardReducer(poolState, action)
     setFeedbackMessage(null)
-    onPoolAction({ type: 'addChampion', championId: champion.id })
+    if (nextPoolState !== poolState) {
+      setQuery('')
+    }
+    onPoolAction(action)
   }
 
   const defaultStatusPrompt =

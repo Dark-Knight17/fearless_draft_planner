@@ -32,10 +32,26 @@ describe('isViewTransitionCancellation', () => {
     expect(isViewTransitionCancellation({ name: 'AbortError' })).toBe(true)
   })
 
+  it('recognizes the browser snapshot-capture failure as a canceled transition', () => {
+    expect(
+      isViewTransitionCancellation({
+        name: 'InvalidStateError',
+        message:
+          'Transition was aborted because of invalid state. Snapshot capture failed',
+      }),
+    ).toBe(true)
+  })
+
   it('does not classify other failures as cancellations', () => {
     expect(isViewTransitionCancellation(new Error('Update failed'))).toBe(
       false,
     )
+    expect(
+      isViewTransitionCancellation({
+        name: 'InvalidStateError',
+        message: 'Unexpected application state',
+      }),
+    ).toBe(false)
   })
 })
 

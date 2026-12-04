@@ -31,11 +31,19 @@ export function shouldAnimate(
 }
 
 export function isViewTransitionCancellation(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null || !('name' in error)) {
+    return false
+  }
+
+  if (error.name === 'AbortError') {
+    return true
+  }
+
   return (
-    typeof error === 'object' &&
-    error !== null &&
-    'name' in error &&
-    error.name === 'AbortError'
+    error.name === 'InvalidStateError' &&
+    'message' in error &&
+    error.message ===
+      'Transition was aborted because of invalid state. Snapshot capture failed'
   )
 }
 
