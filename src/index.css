@@ -12,7 +12,7 @@
   }
 
   html {
-    @apply scroll-pb-24;
+    @apply bg-surface scroll-pb-24;
     scroll-padding-top: var(--draft-tab-row-height);
   }
 }
@@ -267,6 +267,21 @@ option {
 ::view-transition-new(*) {
   animation-duration: var(--duration-medium1);
   animation-timing-function: var(--ease-standard-decelerate);
+}
+
+::view-transition-image-pair(*) {
+  isolation: auto;
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-group(draft-status),
