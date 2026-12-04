@@ -32,6 +32,7 @@ export function createUndoResultResolver(currentSeries: Series | null) {
       savedDraft: {
         picks: restoredDraft.picks,
         bans: restoredDraft.bans,
+        firstPick: restoredDraft.firstPick,
       },
       announcement: `Undid Game ${removedGame.gameNumber}.`,
     }

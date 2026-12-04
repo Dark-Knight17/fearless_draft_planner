@@ -65,8 +65,9 @@ describe('seriesStorage', () => {
         team1: ['champ-17', null, null, null, null],
         team2: [null, 'champ-18', null, null, null],
       },
+      firstPick: 'team2',
       selectedSlot: { team: 'team1', kind: 'pick', index: 2 },
-    } as SavedDraft & { selectedSlot: unknown }
+    } as SavedDraft & { firstPick: unknown; selectedSlot: unknown }
 
     const saveResult = saveSeriesProgress(storage, series, draftWithExtraField)
     expect(saveResult).toEqual({ ok: true, value: undefined })
@@ -78,6 +79,7 @@ describe('seriesStorage', () => {
     expect(rawStored.version).toBe(1)
     expect(typeof rawStored.series).toBe('string')
     expect(rawStored.draft).not.toHaveProperty('selectedSlot')
+    expect(rawStored.draft).toHaveProperty('firstPick', 'team2')
 
     const loadResult = loadSeriesProgress(storage)
     expect(loadResult).toEqual({
@@ -93,9 +95,69 @@ describe('seriesStorage', () => {
             team1: ['champ-17', null, null, null, null],
             team2: [null, 'champ-18', null, null, null],
           },
+          firstPick: 'team2',
         },
       },
     })
+  })
+
+  it('ignores a missing or invalid optional firstPick without discarding the draft', () => {
+    const series = createSeries(3, 'Alpha Squad', 'Beta Five')
+    const draft = {
+      picks: {
+        team1: ['invented-pick-1', null, null, null, null],
+        team2: [null, 'invented-pick-2', null, null, null],
+      },
+      bans: {
+        team1: ['invented-ban-1', null, null, null, null],
+        team2: [null, 'invented-ban-2', null, null, null],
+      },
+    }
+
+    for (const firstPick of [undefined, 'not-a-team']) {
+      const savedDraft = {
+        ...draft,
+        ...(firstPick === undefined ? {} : { firstPick }),
+      }
+      const storage = makeMemoryStorage({
+        [SERIES_STORAGE_KEY]: JSON.stringify({
+          version: 1,
+          series: serializeSeries(series),
+          draft: savedDraft,
+        }),
+      })
+
+      const result = loadSeriesProgress(storage)
+      expect(result.ok).toBe(true)
+      if (!result.ok || result.value === null) {
+        throw new Error('Expected the saved draft to load')
+      }
+
+      expect(result.value.series).toEqual(series)
+      expect(result.value.draft.picks).toEqual(draft.picks)
+      expect(result.value.draft.bans).toEqual(draft.bans)
+      expect(result.value.draft).not.toHaveProperty('firstPick')
+    }
+  })
+
+  it('omits an invalid firstPick value when saving an otherwise valid draft', () => {
+    const storage = makeMemoryStorage()
+    const series = createSeries(3, 'Alpha Squad', 'Beta Five')
+    const invalidDraft = {
+      ...createEmptySavedDraft(),
+      firstPick: 'not-a-team',
+    } as unknown as SavedDraft
+
+    expect(saveSeriesProgress(storage, series, invalidDraft)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+
+    const savedEnvelope = JSON.parse(
+      storage.entries.get(SERIES_STORAGE_KEY) ?? '',
+    ) as { version: number; draft: Record<string, unknown> }
+    expect(savedEnvelope.version).toBe(1)
+    expect(savedEnvelope.draft).not.toHaveProperty('firstPick')
   })
 
   it('round-trips a finished series when the saved draft is empty', () => {

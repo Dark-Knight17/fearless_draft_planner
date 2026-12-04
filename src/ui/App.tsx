@@ -44,6 +44,7 @@ import { SnackbarHost } from './SnackbarHost'
 import { TopAppBar } from './TopAppBar'
 import { snackbarReducer } from './snackbarReducer'
 import { buildDemoScenario } from './demoScenario'
+import { resolveFirstPick } from './draftSlots'
 import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
@@ -123,7 +124,10 @@ function loadInitialSession(): InitialSession {
       restoredDraft: {
         picks: loaded.value.draft.picks,
         bans: loaded.value.draft.bans,
-        firstPick: 'team1',
+        firstPick: resolveFirstPick(
+          loaded.value.draft.firstPick,
+          loaded.value.series.games.length + 1,
+        ),
         selectedSlot: null,
       },
       pools:

@@ -1,4 +1,5 @@
 import type { Game, Team } from '../engine/types'
+import { defaultFirstPick } from './draftSlots'
 import type { DraftState, FiveSlots } from './draftSlots'
 
 function compactSlots(slots: FiveSlots): string[] {
@@ -59,7 +60,7 @@ export function draftFromGame(game: Game): DraftState {
       team1: toFiveSlots(game.bans?.team1),
       team2: toFiveSlots(game.bans?.team2),
     },
-    firstPick: 'team1',
+    firstPick: defaultFirstPick(game.gameNumber),
     selectedSlot: null,
   }
 }

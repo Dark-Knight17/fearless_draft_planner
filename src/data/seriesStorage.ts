@@ -16,6 +16,7 @@ export type SavedDraftSlots = readonly [
 export interface SavedDraft {
   picks: Record<Team, SavedDraftSlots>
   bans: Record<Team, SavedDraftSlots>
+  firstPick?: Team
 }
 
 export interface SavedSeriesState {
@@ -178,6 +179,7 @@ function cloneSavedDraft(draft: SavedDraft): SavedDraft {
       team1: cloneFiveSlots(draft.bans.team1),
       team2: cloneFiveSlots(draft.bans.team2),
     },
+    ...(isTeam(draft.firstPick) ? { firstPick: draft.firstPick } : {}),
   }
 }
 
@@ -212,6 +214,7 @@ function parseSavedDraft(raw: unknown): SavedDraft | null {
       team1: team1Bans,
       team2: team2Bans,
     },
+    ...(isTeam(raw.firstPick) ? { firstPick: raw.firstPick } : {}),
   }
 }
 
@@ -272,6 +275,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0
+}
+
+function isTeam(value: unknown): value is Team {
+  return value === 'team1' || value === 'team2'
 }
 
 function corruptedDataResult(): SeriesStorageResult<never, LoadSeriesError> {

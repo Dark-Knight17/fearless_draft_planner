@@ -24,6 +24,7 @@ import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
 import {
   createInitialDraftState,
+  defaultFirstPick,
   draftSlotsReducer,
   getUsedChampionIds,
 } from './draftSlots'
@@ -74,8 +75,11 @@ export function DraftBoard({
   onDraftChange,
   onRecordGame,
 }: DraftBoardProps) {
+  const currentGameNumber = series.games.length + 1
   const [draftState, setDraftState] = useState<DraftState>(
-    () => initialDraft ?? createInitialDraftState(),
+    () =>
+      initialDraft ??
+      createInitialDraftState(defaultFirstPick(currentGameNumber)),
   )
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
@@ -86,7 +90,6 @@ export function DraftBoard({
   const [selectedWinner, setSelectedWinner] = useState<Team | null>(null)
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
 
-  const currentGameNumber = series.games.length + 1
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled =
     draftState.picks.team1.every((championId) => championId !== null) &&
@@ -140,6 +143,19 @@ export function DraftBoard({
     )
   }
 
+  function handleFirstPickChange(team: Team) {
+    const nextState = draftSlotsReducer(draftState, {
+      type: 'setFirstPick',
+      team,
+    })
+    setDraftState(nextState)
+    onDraftChange?.({
+      picks: nextState.picks,
+      bans: nextState.bans,
+      firstPick: nextState.firstPick,
+    })
+  }
+
   function handleClearSlot(slot: DraftSlot) {
     const nextState = draftSlotsReducer(draftState, {
       type: 'clearSlot',
@@ -153,7 +169,11 @@ export function DraftBoard({
       nextState.picks !== draftState.picks ||
       nextState.bans !== draftState.bans
     ) {
-      onDraftChange?.({ picks: nextState.picks, bans: nextState.bans })
+      onDraftChange?.({
+        picks: nextState.picks,
+        bans: nextState.bans,
+        firstPick: nextState.firstPick,
+      })
     }
   }
 
@@ -191,7 +211,11 @@ export function DraftBoard({
       nextState.picks !== draftState.picks ||
       nextState.bans !== draftState.bans
     ) {
-      onDraftChange?.({ picks: nextState.picks, bans: nextState.bans })
+      onDraftChange?.({
+        picks: nextState.picks,
+        bans: nextState.bans,
+        firstPick: nextState.firstPick,
+      })
     }
   }
 
@@ -282,11 +306,7 @@ export function DraftBoard({
             },
           ]}
           value={draftState.firstPick}
-          onChange={(team) =>
-            setDraftState((current) =>
-              draftSlotsReducer(current, { type: 'setFirstPick', team }),
-            )
-          }
+          onChange={handleFirstPickChange}
         />
       </div>
 

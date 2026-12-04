@@ -55,6 +55,18 @@ describe('createUndoResultResolver', () => {
     expect(result?.announcement).toBe('Undid Game 3.')
   })
 
+  it('defaults the restored draft first pick from the undone game number', () => {
+    const twoGameSeries: Series = {
+      ...recordedSeries,
+      games: [createGame(1), createGame(2)],
+    }
+
+    const result = createUndoResultResolver(twoGameSeries)()
+
+    expect(result?.restoredDraft.firstPick).toBe('team2')
+    expect(result?.savedDraft).toMatchObject({ firstPick: 'team2' })
+  })
+
   it('returns null when there is no series or no game to undo', () => {
     expect(createUndoResultResolver(null)()).toBeNull()
     expect(
