@@ -21,12 +21,16 @@ import { filterChampions } from './championSearch'
 import { getChampionStatus } from './championStatus'
 import type { ChampionStatus } from './championStatus'
 import { draftToGame } from './draftConversion'
-import { createInitialDraftState, draftSlotsReducer } from './draftSlots'
+import {
+  createInitialDraftState,
+  draftSlotsReducer,
+  getUsedChampionIds,
+} from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import { runWithTransition } from './viewTransition'
 import {
   formatChampionClickMessage,
-  formatDraftSlotMessage,
+  formatDraftStatusMessage,
   formatEngineError,
   formatRecordedGameStatus,
 } from './recordFeedback'
@@ -230,17 +234,15 @@ export function DraftBoard({
       ? null
       : (championsById.get(selectedSlotChampionId)?.name ??
         selectedSlotChampionId)
-  const activeSlotPrompt =
-    selectedSlot === null
-      ? 'Select a slot to begin'
-      : formatDraftSlotMessage({
-          teamName: teamNames[selectedSlot.team],
-          kind: selectedSlot.kind,
-          slotNumber: selectedSlot.index + 1,
-          championName: selectedSlotChampionName,
-        })
-
-  const statusLineText = feedbackMessage ?? activeSlotPrompt
+  const draftStatus = formatDraftStatusMessage({
+    firstPick: draftState.firstPick,
+    selectedSlot,
+    championName: selectedSlotChampionName,
+    teamNames,
+    hasAnyDraftEntry: getUsedChampionIds(draftState).size > 0,
+    allPicksFilled,
+  })
+  const statusLineText = feedbackMessage ?? draftStatus.message
   const selectedTeam = draftState.selectedSlot?.team ?? null
 
   let statusBarAccentClasses =
@@ -299,12 +301,23 @@ export function DraftBoard({
           className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0"
           style={{ viewTransitionName: 'draft-status' }}
         >
-          <div aria-live="polite" className="flex min-w-0 items-center gap-2">
-            <p
-              className={`min-w-0 flex-1 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
+          <div className="flex min-w-0 items-center gap-2">
+            <div
+              aria-live="polite"
+              aria-atomic="true"
+              className="min-w-0 flex-1"
             >
-              {statusLineText}
-            </p>
+              {draftStatus.caption !== null && (
+                <p className="text-label-small text-on-surface-variant">
+                  {draftStatus.caption}
+                </p>
+              )}
+              <p
+                className={`min-w-0 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
+              >
+                {statusLineText}
+              </p>
+            </div>
             {selectedSlot !== null && selectedSlotChampionName !== null && (
               <Button
                 variant="text"

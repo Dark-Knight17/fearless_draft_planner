@@ -1,6 +1,8 @@
 import { getWins, isSeriesOver } from '../engine/rules'
 import type { EngineError, Series, Team } from '../engine/types'
 import type { ChampionStatus } from './championStatus'
+import { getTurnInfo } from './draftSlots'
+import type { DraftPhase, DraftSlot } from './draftSlots'
 
 export interface FormatEngineErrorOptions {
   teamNames: Record<Team, string>
@@ -22,6 +24,22 @@ export interface FormatDraftSlotMessageOptions {
   championName: string | null
 }
 
+export interface FormatDraftStatusMessageOptions {
+  firstPick: Team
+  selectedSlot: DraftSlot | null
+  championName: string | null
+  teamNames: Record<Team, string>
+  hasAnyDraftEntry: boolean
+  allPicksFilled: boolean
+}
+
+const DRAFT_PHASE_LABELS: Record<DraftPhase, string> = {
+  ban1: 'Ban phase 1',
+  pick1: 'Pick phase 1',
+  ban2: 'Ban phase 2',
+  pick2: 'Pick phase 2',
+}
+
 export function formatDraftSlotMessage({
   teamName,
   kind,
@@ -33,6 +51,38 @@ export function formatDraftSlotMessage({
   return championName === null
     ? `Choose a champion for ${slotLabel}`
     : `Replacing ${championName} in ${slotLabel}. Choose a champion, or clear the slot.`
+}
+
+export function formatDraftStatusMessage({
+  firstPick,
+  selectedSlot,
+  championName,
+  teamNames,
+  hasAnyDraftEntry,
+  allPicksFilled,
+}: FormatDraftStatusMessageOptions): { caption: string | null; message: string } {
+  if (selectedSlot === null) {
+    return {
+      caption: null,
+      message: allPicksFilled
+        ? 'All 10 picks are in. Record the game when you are ready.'
+        : hasAnyDraftEntry
+          ? 'Select a slot to continue'
+          : 'Select a slot to begin',
+    }
+  }
+
+  const { turn, phase } = getTurnInfo(firstPick, selectedSlot)
+
+  return {
+    caption: `Turn ${turn} of 20 · ${DRAFT_PHASE_LABELS[phase]}`,
+    message: formatDraftSlotMessage({
+      teamName: teamNames[selectedSlot.team],
+      kind: selectedSlot.kind,
+      slotNumber: selectedSlot.index + 1,
+      championName,
+    }),
+  }
 }
 
 export function formatChampionClickMessage({

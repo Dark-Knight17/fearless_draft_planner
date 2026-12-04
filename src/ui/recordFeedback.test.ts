@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { EngineError, Series } from '../engine/types'
+import { getDraftSequence } from './draftSlots'
 import {
   formatChampionClickMessage,
   formatDraftSlotMessage,
+  formatDraftStatusMessage,
   formatEngineError,
   formatRecordedGameStatus,
 } from './recordFeedback'
@@ -167,6 +169,82 @@ describe('formatDraftSlotMessage', () => {
     ).toBe(
       'Replacing Ahri in Glass Harbor ban 2. Choose a champion, or clear the slot.',
     )
+  })
+})
+
+describe('formatDraftStatusMessage', () => {
+  it('adds the selected slot turn and phase caption above the existing prompt', () => {
+    const firstPickSlot = getDraftSequence('team1')[6]!
+
+    expect(
+      formatDraftStatusMessage({
+        firstPick: 'team1',
+        selectedSlot: firstPickSlot,
+        championName: null,
+        teamNames: TEAM_NAMES,
+        hasAnyDraftEntry: false,
+        allPicksFilled: false,
+      }),
+    ).toEqual({
+      caption: 'Turn 7 of 20 · Pick phase 1',
+      message: 'Choose a champion for Emerald Wolves pick 1',
+    })
+  })
+
+  it('uses the specified caption label for each draft phase', () => {
+    const sequence = getDraftSequence('team1')
+    const phaseSlots = [
+      { slot: sequence[0]!, caption: 'Turn 1 of 20 · Ban phase 1' },
+      { slot: sequence[6]!, caption: 'Turn 7 of 20 · Pick phase 1' },
+      { slot: sequence[12]!, caption: 'Turn 13 of 20 · Ban phase 2' },
+      { slot: sequence[16]!, caption: 'Turn 17 of 20 · Pick phase 2' },
+    ]
+
+    for (const { slot, caption } of phaseSlots) {
+      expect(
+        formatDraftStatusMessage({
+          firstPick: 'team1',
+          selectedSlot: slot,
+          championName: null,
+          teamNames: TEAM_NAMES,
+          hasAnyDraftEntry: false,
+          allPicksFilled: false,
+        }).caption,
+      ).toBe(caption)
+    }
+  })
+
+  it('prompts to begin or continue when no slot is selected', () => {
+    const baseOptions = {
+      firstPick: 'team1' as const,
+      selectedSlot: null,
+      championName: null,
+      teamNames: TEAM_NAMES,
+      allPicksFilled: false,
+    }
+
+    expect(
+      formatDraftStatusMessage({ ...baseOptions, hasAnyDraftEntry: false }),
+    ).toEqual({ caption: null, message: 'Select a slot to begin' })
+    expect(
+      formatDraftStatusMessage({ ...baseOptions, hasAnyDraftEntry: true }),
+    ).toEqual({ caption: null, message: 'Select a slot to continue' })
+  })
+
+  it('announces when all ten picks are filled without a selected slot', () => {
+    expect(
+      formatDraftStatusMessage({
+        firstPick: 'team2',
+        selectedSlot: null,
+        championName: null,
+        teamNames: TEAM_NAMES,
+        hasAnyDraftEntry: true,
+        allPicksFilled: true,
+      }),
+    ).toEqual({
+      caption: null,
+      message: 'All 10 picks are in. Record the game when you are ready.',
+    })
   })
 })
 
