@@ -26,7 +26,6 @@ import {
   getLockedChampions,
   getWins,
   isSeriesOver,
-  undoLastGame,
 } from '../engine/rules'
 import type { BestOf, Series } from '../engine/types'
 import { Button } from './Button'
@@ -45,13 +44,13 @@ import { SnackbarHost } from './SnackbarHost'
 import { TopAppBar } from './TopAppBar'
 import { snackbarReducer } from './snackbarReducer'
 import { buildDemoScenario } from './demoScenario'
-import { draftFromGame } from './draftConversion'
 import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { formatForkError } from './realSeries'
 import { useChampionCatalog } from './useChampionCatalog'
 import { getLockGameMap, getVaultGames } from './vault'
+import { createUndoResultResolver } from './undoResult'
 import { runWithTransition } from './viewTransition'
 
 interface ImportSourceMeta {
@@ -406,28 +405,19 @@ export function App() {
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
 
-  function handleUndoLastGame(seriesToUndo: Series | null = series) {
-    if (seriesToUndo === null || seriesToUndo.games.length === 0) {
+  function handleUndoLastGame(seriesToUndo?: Series | null) {
+    const result = createUndoResultResolver(series)(seriesToUndo)
+    if (result === null) {
       return
     }
 
-    const removedGame = seriesToUndo.games[seriesToUndo.games.length - 1]
-    if (removedGame === undefined) {
-      return
-    }
-
-    const restored = draftFromGame(removedGame)
-    const undoneSeries = undoLastGame(seriesToUndo)
     runWithTransition(() => {
-      setRestoredDraft(restored)
-      setSeries(undoneSeries)
+      setRestoredDraft(result.restoredDraft)
+      setSeries(result.series)
       setStatusAnnouncement(null)
-      showSnackbar(`Undid Game ${removedGame.gameNumber}.`)
+      showSnackbar(result.announcement)
     })
-    persistSeriesProgress(undoneSeries, {
-      picks: restored.picks,
-      bans: restored.bans,
-    })
+    persistSeriesProgress(result.series, result.savedDraft)
   }
 
   const wins = series === null ? null : getWins(series)
@@ -469,7 +459,7 @@ export function App() {
           seriesOver={seriesOver}
           importSourceLabel={importSourceLabel}
           isImported={importSource !== null}
-          onUndoLastGame={handleUndoLastGame}
+          onUndoLastGame={() => handleUndoLastGame()}
           onStartOver={() => setConfirmingStartOver(true)}
         />
         <div

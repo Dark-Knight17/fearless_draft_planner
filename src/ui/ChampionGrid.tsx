@@ -65,7 +65,7 @@ export function ChampionGrid({
               teamNames={teamNames}
               lockedGameNumber={lockGameMap.get(champion.id)}
               viewTransitionName={viewTransitionName}
-              onClick={onChampionClick}
+              onClick={(champion, status) => onChampionClick(champion, status)}
             />
           )
         })}

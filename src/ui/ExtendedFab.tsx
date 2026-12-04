@@ -1,15 +1,17 @@
 import { useId } from 'react'
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
+import { runButtonClick } from './buttonClick'
 
 export interface ExtendedFabProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  'disabled'
+  'disabled' | 'onClick'
 > {
   leadingIcon?: ReactNode
   disabled?: boolean
   disabledReason?: string | null
   onDisabledClick?: (reason: string) => void
   viewTransitionName?: string
+  onClick?: () => void
 }
 
 export function ExtendedFab({
@@ -30,14 +32,9 @@ export function ExtendedFab({
     disabled && disabledReason !== null && disabledReason.length > 0
 
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
-    if (disabled) {
-      event.preventDefault()
-      if (hasVisibleReason) {
-        onDisabledClick?.(disabledReason)
-      }
-      return
+    if (!runButtonClick(event, disabled, onClick) && hasVisibleReason) {
+      onDisabledClick?.(disabledReason)
     }
-    onClick?.(event)
   }
 
   const paddingClass = leadingIcon !== undefined ? 'px-4' : 'px-5'

@@ -3,15 +3,17 @@ import { Icon } from './Icon'
 import { getIconButtonClasses } from './iconButtonClasses'
 import type { IconButtonSize } from './iconButtonClasses'
 import type { IconName } from './iconPaths'
+import { runButtonClick } from './buttonClick'
 
 export interface IconButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  'disabled' | 'aria-label' | 'children'
+  'disabled' | 'aria-label' | 'children' | 'onClick'
 > {
   icon: IconName
   label: string
   disabled?: boolean
   size?: IconButtonSize
+  onClick?: () => void
 }
 
 export function IconButton({
@@ -25,11 +27,7 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
-    if (disabled) {
-      event.preventDefault()
-      return
-    }
-    onClick?.(event)
+    runButtonClick(event, disabled, onClick)
   }
 
   const baseClasses = getIconButtonClasses(disabled, size)

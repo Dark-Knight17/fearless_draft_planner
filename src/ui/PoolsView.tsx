@@ -254,7 +254,9 @@ export function PoolsView({
                   lockedGameNumber={lockGameMap.get(champion.id)}
                   viewTransitionName={viewTransitionName}
                   unselectedTargetLabel="cell"
-                  onClick={handleChampionClick}
+                  onClick={(champion, status) =>
+                    handleChampionClick(champion, status)
+                  }
                 />
               )
             })}

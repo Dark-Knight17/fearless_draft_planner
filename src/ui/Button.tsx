@@ -1,14 +1,16 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { getButtonClasses } from './buttonClasses'
 import type { ButtonVariant } from './buttonClasses'
+import { runButtonClick } from './buttonClick'
 
 export interface ButtonProps extends Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
-  'disabled'
+  'disabled' | 'onClick'
 > {
   variant: ButtonVariant
   leadingIcon?: ReactNode
   disabled?: boolean
+  onClick?: () => void
 }
 
 export function Button({
@@ -22,11 +24,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
-    if (disabled) {
-      event.preventDefault()
-      return
-    }
-    onClick?.(event)
+    runButtonClick(event, disabled, onClick)
   }
 
   const baseClasses = getButtonClasses(variant, disabled)
