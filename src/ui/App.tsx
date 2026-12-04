@@ -123,6 +123,7 @@ function loadInitialSession(): InitialSession {
       restoredDraft: {
         picks: loaded.value.draft.picks,
         bans: loaded.value.draft.bans,
+        firstPick: 'team1',
         selectedSlot: null,
       },
       pools:

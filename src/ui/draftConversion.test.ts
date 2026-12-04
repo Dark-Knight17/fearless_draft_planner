@@ -17,6 +17,7 @@ describe('draftConversion', () => {
         team1: [null, null, null, null, null],
         team2: [null, null, null, null, null],
       },
+      firstPick: 'team1',
       selectedSlot: null,
     }
     expect(draftToGame(missingTeam1Pick, 1, 'team1')).toBeNull()
@@ -30,6 +31,7 @@ describe('draftConversion', () => {
         team1: [null, null, null, null, null],
         team2: [null, null, null, null, null],
       },
+      firstPick: 'team1',
       selectedSlot: null,
     }
     expect(draftToGame(missingTeam2Pick, 2, 'team2')).toBeNull()
@@ -45,6 +47,7 @@ describe('draftConversion', () => {
         team1: [null, null, null, null, null],
         team2: [null, null, null, null, null],
       },
+      firstPick: 'team1',
       selectedSlot: { team: 'team1', kind: 'ban', index: 0 },
     }
 
@@ -71,6 +74,7 @@ describe('draftConversion', () => {
         team1: [null, 'champ-11', null, 'champ-12', null],
         team2: [null, null, null, null, null],
       },
+      firstPick: 'team1',
       selectedSlot: null,
     }
 
@@ -108,6 +112,7 @@ describe('draftConversion', () => {
         team1: [null, null, null, null, null],
         team2: [null, null, null, null, null],
       },
+      firstPick: 'team1',
       selectedSlot: null,
     })
 
@@ -120,6 +125,7 @@ describe('draftConversion', () => {
         team1: ['champ-11', 'champ-12', 'champ-13', null, null],
         team2: [null, 'champ-14', null, 'champ-15', 'champ-16'],
       },
+      firstPick: 'team1',
       selectedSlot: { team: 'team2', kind: 'ban', index: 2 },
     }
 
@@ -136,6 +142,7 @@ describe('draftConversion', () => {
         team1: ['champ-11', 'champ-12', 'champ-13', null, null],
         team2: ['champ-14', 'champ-15', 'champ-16', null, null],
       },
+      firstPick: 'team1',
       selectedSlot: null,
     })
   })

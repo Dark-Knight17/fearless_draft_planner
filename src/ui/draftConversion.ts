@@ -59,6 +59,7 @@ export function draftFromGame(game: Game): DraftState {
       team1: toFiveSlots(game.bans?.team1),
       team2: toFiveSlots(game.bans?.team2),
     },
+    firstPick: 'team1',
     selectedSlot: null,
   }
 }
