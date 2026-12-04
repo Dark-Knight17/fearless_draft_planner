@@ -460,6 +460,7 @@ export function App() {
         <div
           ref={stickyTabsRef}
           className="sticky top-0 z-30 bg-surface medium:static"
+          style={{ viewTransitionName: 'primary-tabs' }}
         >
           <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
             <PrimaryTabs

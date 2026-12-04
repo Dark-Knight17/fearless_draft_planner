@@ -278,7 +278,12 @@ option {
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root),
+::view-transition-old(root) {
+  display: none;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
@@ -293,6 +298,14 @@ option {
 ::view-transition-group(app-bar),
 ::view-transition-group(primary-tabs) {
   z-index: 30;
+  animation: none;
+}
+
+::view-transition-old(app-bar),
+::view-transition-new(app-bar),
+::view-transition-old(primary-tabs),
+::view-transition-new(primary-tabs) {
+  animation: none;
 }
 
 ::view-transition-group(snackbar) {
