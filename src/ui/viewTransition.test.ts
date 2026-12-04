@@ -3,20 +3,27 @@ import {
   getChampionViewTransitionName,
   MAX_NAMED_CHAMPION_TILES,
   isViewTransitionCancellation,
-  shouldRunViewTransition,
+  shouldAnimate,
 } from './viewTransition'
 
-describe('shouldRunViewTransition', () => {
-  it('runs when the API is available and reduced motion is not requested', () => {
-    expect(shouldRunViewTransition(true, false)).toBe(true)
+describe('shouldAnimate', () => {
+  it('runs for picker changes when the API is available and motion is allowed', () => {
+    expect(shouldAnimate('filter', true, false)).toBe(true)
+    expect(shouldAnimate('champion', true, false)).toBe(true)
   })
 
   it('skips when the API is unavailable', () => {
-    expect(shouldRunViewTransition(false, false)).toBe(false)
+    expect(shouldAnimate('filter', false, false)).toBe(false)
   })
 
   it('skips when reduced motion is requested', () => {
-    expect(shouldRunViewTransition(true, true)).toBe(false)
+    expect(shouldAnimate('champion', true, true)).toBe(false)
+  })
+
+  it('skips search, record and undo updates', () => {
+    expect(shouldAnimate('search', true, false)).toBe(false)
+    expect(shouldAnimate('record', true, false)).toBe(false)
+    expect(shouldAnimate('undo', true, false)).toBe(false)
   })
 })
 

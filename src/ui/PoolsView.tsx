@@ -216,7 +216,7 @@ export function PoolsView({
               value={selectedClass ?? 'all'}
               options={CLASS_FILTER_OPTIONS}
               onChange={(value) =>
-                runWithTransition(() =>
+                runWithTransition('filter', () =>
                   setSelectedClass(
                     value === 'all' ? null : (value as ChampionClass),
                   ),

@@ -51,7 +51,6 @@ import { formatForkError } from './realSeries'
 import { useChampionCatalog } from './useChampionCatalog'
 import { getLockGameMap, getVaultGames } from './vault'
 import { createUndoResultResolver } from './undoResult'
-import { runWithTransition } from './viewTransition'
 
 interface ImportSourceMeta {
   event: string
@@ -393,14 +392,12 @@ export function App() {
   }
 
   function handleRecordGame(nextSeries: Series, announcement: string) {
-    runWithTransition(() => {
-      setSeries(nextSeries)
-      setRestoredDraft(null)
-      setStatusAnnouncement(null)
-      showSnackbar(announcement, {
-        label: 'Undo',
-        onAction: () => handleUndoLastGame(nextSeries),
-      })
+    setSeries(nextSeries)
+    setRestoredDraft(null)
+    setStatusAnnouncement(null)
+    showSnackbar(announcement, {
+      label: 'Undo',
+      onAction: () => handleUndoLastGame(nextSeries),
     })
     persistSeriesProgress(nextSeries, createEmptySavedDraft())
   }
@@ -411,12 +408,10 @@ export function App() {
       return
     }
 
-    runWithTransition(() => {
-      setRestoredDraft(result.restoredDraft)
-      setSeries(result.series)
-      setStatusAnnouncement(null)
-      showSnackbar(result.announcement)
-    })
+    setRestoredDraft(result.restoredDraft)
+    setSeries(result.series)
+    setStatusAnnouncement(null)
+    showSnackbar(result.announcement)
     persistSeriesProgress(result.series, result.savedDraft)
   }
 

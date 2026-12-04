@@ -8,15 +8,26 @@ interface ViewTransitionResult {
   updateCallbackDone: Promise<void>
 }
 
+export type ViewTransitionTrigger =
+  | 'filter'
+  | 'champion'
+  | 'search'
+  | 'record'
+  | 'undo'
+
+type AnimatedViewTransitionTrigger = 'filter' | 'champion'
+
 type DocumentWithViewTransition = Document & {
   startViewTransition?: (updateCallback: () => void) => ViewTransitionResult
 }
 
-export function shouldRunViewTransition(
+export function shouldAnimate(
+  trigger: ViewTransitionTrigger,
   apiAvailable: boolean,
   prefersReducedMotion: boolean,
 ): boolean {
-  return apiAvailable && !prefersReducedMotion
+  const isEligibleTrigger = trigger === 'filter' || trigger === 'champion'
+  return isEligibleTrigger && apiAvailable && !prefersReducedMotion
 }
 
 export function isViewTransitionCancellation(error: unknown): boolean {
@@ -40,7 +51,10 @@ export function getChampionViewTransitionName(
   return `${grid}-champion-${encodedId || 'empty'}`
 }
 
-export function runWithTransition(update: () => void): void {
+export function runWithTransition(
+  trigger: AnimatedViewTransitionTrigger,
+  update: () => void,
+): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
     update()
     return
@@ -53,7 +67,7 @@ export function runWithTransition(update: () => void): void {
     '(prefers-reduced-motion: reduce)',
   ).matches
 
-  if (!shouldRunViewTransition(apiAvailable, prefersReducedMotion)) {
+  if (!shouldAnimate(trigger, apiAvailable, prefersReducedMotion)) {
     update()
     return
   }

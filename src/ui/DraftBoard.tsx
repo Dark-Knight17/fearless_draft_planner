@@ -140,7 +140,7 @@ export function DraftBoard({
       type: 'clearSlot',
       slot,
     })
-    runWithTransition(() => {
+    runWithTransition('champion', () => {
       setFeedbackMessage(null)
       setDraftState(nextState)
     })
@@ -178,7 +178,7 @@ export function DraftBoard({
       type: 'assignChampion',
       championId: champion.id,
     })
-    runWithTransition(() => {
+    runWithTransition('champion', () => {
       setFeedbackMessage(null)
       setDraftState(nextState)
     })
@@ -338,7 +338,7 @@ export function DraftBoard({
                   value={selectedClass ?? 'all'}
                   options={CLASS_FILTER_OPTIONS}
                   onChange={(value) =>
-                    runWithTransition(() =>
+                    runWithTransition('filter', () =>
                       setSelectedClass(
                         value === 'all' ? null : (value as ChampionClass),
                       ),
@@ -350,7 +350,7 @@ export function DraftBoard({
                   value={selectedStatus}
                   options={STATUS_FILTER_OPTIONS}
                   onChange={(value) =>
-                    runWithTransition(() =>
+                    runWithTransition('filter', () =>
                       setSelectedStatus(value as StatusFilter),
                     )
                   }
