@@ -9,6 +9,13 @@
 @layer base {
   :root {
     --draft-tab-row-height: 3rem;
+    --pool-matrix-pinned-width: 4.5rem;
+  }
+
+  @media (min-width: 37.5rem) {
+    :root {
+      --pool-matrix-pinned-width: 11rem;
+    }
   }
 
   html {

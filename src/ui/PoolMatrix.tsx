@@ -80,9 +80,9 @@ export function PoolMatrix({
             <tr>
               <th
                 scope="col"
-                className="sticky left-0 z-10 w-44 bg-surface-container-highest p-1.5 text-left align-bottom"
+                className="sticky left-0 z-10 w-[var(--pool-matrix-pinned-width)] bg-surface-container-highest p-1.5 text-left align-bottom"
               >
-                <span className="block px-2 py-1.5 text-label-medium text-on-surface-variant">
+                <span className="sr-only medium:not-sr-only medium:block medium:px-2 medium:py-1.5 text-label-medium text-on-surface-variant">
                   Priority \ Role
                 </span>
               </th>
@@ -93,7 +93,7 @@ export function PoolMatrix({
                   <th
                     key={role}
                     scope="col"
-                    className="p-1.5 text-left align-top"
+                    className="min-w-[11rem] p-1.5 text-left align-top medium:min-w-0"
                   >
                     <div className="flex flex-col gap-1.5 px-2 py-1.5">
                       <span className="text-title-small text-on-surface">
@@ -125,18 +125,21 @@ export function PoolMatrix({
                 <tr key={prio}>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 w-44 bg-surface-container-highest p-1.5 text-left align-top"
+                    className="sticky left-0 z-10 w-[var(--pool-matrix-pinned-width)] bg-surface-container-highest p-1.5 text-left align-top"
                   >
-                    <div className="flex flex-col gap-1.5 px-2 py-2">
-                      <div className="flex items-center gap-2">
+                    <div className="flex flex-col items-center gap-1 px-0 py-2 medium:items-start medium:gap-1.5 medium:px-2">
+                      <div className="flex flex-col items-center gap-1 medium:flex-row medium:gap-2">
                         <span className={rowMeta.circleClasses}>
                           <Icon name={rowMeta.icon} size={18} />
                         </span>
-                        <span className="text-label-large text-on-surface">
+                        <span className="text-label-small text-on-surface-variant medium:hidden" aria-hidden="true">
+                          {rowMeta.shortLabel}
+                        </span>
+                        <span className="sr-only text-label-large text-on-surface medium:not-sr-only">
                           {prio}
                         </span>
                       </div>
-                      <span className="text-label-small text-on-surface-variant">
+                      <span className="sr-only text-label-small text-on-surface-variant medium:not-sr-only">
                         {rowMeta.caption}
                       </span>
                     </div>

@@ -13,6 +13,7 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-high-prio')
     expect(meta.circleClasses).toContain('text-on-high-prio')
     expect(meta.caption).toBe('Primary picks')
+    expect(meta.shortLabel).toBe('High')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 
@@ -24,6 +25,7 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-semi-prio')
     expect(meta.circleClasses).toContain('text-on-semi-prio')
     expect(meta.caption).toBe('Situational options')
+    expect(meta.shortLabel).toBe('Semi')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 
@@ -35,6 +37,7 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-fearless-prio')
     expect(meta.circleClasses).toContain('text-on-fearless-prio')
     expect(meta.caption).toBe('Deep series reserves')
+    expect(meta.shortLabel).toBe('Fearless')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 })

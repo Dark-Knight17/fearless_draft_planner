@@ -4,6 +4,7 @@ export interface PrioRowMeta {
   icon: 'star_filled' | 'star_half' | 'star'
   circleClasses: string
   caption: string
+  shortLabel: 'High' | 'Semi' | 'Fearless'
 }
 
 export interface PoolCellPresentation {
@@ -56,18 +57,21 @@ export function getPrioRowMeta(prio: PrioLevel): PrioRowMeta {
         icon: 'star_filled',
         circleClasses: `${BASE_CIRCLE_CLASSES} bg-high-prio text-on-high-prio`,
         caption: 'Primary picks',
+        shortLabel: 'High',
       }
     case 'Semi Prio':
       return {
         icon: 'star_half',
         circleClasses: `${BASE_CIRCLE_CLASSES} bg-semi-prio text-on-semi-prio`,
         caption: 'Situational options',
+        shortLabel: 'Semi',
       }
     case 'Fearless Prio':
       return {
         icon: 'star',
         circleClasses: `${BASE_CIRCLE_CLASSES} bg-fearless-prio text-on-fearless-prio`,
         caption: 'Deep series reserves',
+        shortLabel: 'Fearless',
       }
   }
 }
