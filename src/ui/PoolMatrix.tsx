@@ -101,13 +101,13 @@ export function PoolMatrix({
                       </span>
 
                       {noHighPrioLeft && (
-                        <span className="inline-flex w-fit items-center gap-1.5 rounded-small bg-error-container px-2 py-0.5 text-label-small text-on-error-container">
+                        <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-small bg-error-container px-2 py-0.5 text-label-small text-on-error-container">
                           <Icon
                             name="warning"
                             size={14}
                             className="shrink-0"
                           />
-                          <span>No High Prio left</span>
+                          <span className="min-w-0">No High Prio left</span>
                         </span>
                       )}
                     </div>
@@ -155,7 +155,10 @@ export function PoolMatrix({
                     const count = summary.cells[role][prio]
 
                     return (
-                      <td key={role} className="h-px p-1.5 align-top">
+                      <td
+                        key={role}
+                        className="h-px min-w-[11rem] p-1.5 align-top medium:min-w-0"
+                      >
                         <PoolCell
                           cell={cell}
                           teamName={activeTeamName}
