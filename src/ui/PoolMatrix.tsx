@@ -74,7 +74,10 @@ export function PoolMatrix({
         />
       </div>
 
-      <div className="isolate mt-4 overflow-x-auto pb-1">
+      <div
+        data-pool-matrix-scroller
+        className="isolate mt-4 snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:snap-none medium:scroll-pl-0"
+      >
         <table className="w-full min-w-[64rem] table-fixed border-collapse">
           <thead>
             <tr>
@@ -93,7 +96,7 @@ export function PoolMatrix({
                   <th
                     key={role}
                     scope="col"
-                    className="min-w-[11rem] p-1.5 text-left align-top medium:min-w-0"
+                    className="min-w-[11rem] snap-start p-1.5 text-left align-top medium:min-w-0"
                   >
                     <div className="flex flex-col gap-1.5 px-2 py-1.5">
                       <span className="text-title-small text-on-surface">
@@ -157,7 +160,7 @@ export function PoolMatrix({
                     return (
                       <td
                         key={role}
-                        className="h-px min-w-[11rem] p-1.5 align-top medium:min-w-0"
+                        className="h-px min-w-[11rem] snap-start p-1.5 align-top medium:min-w-0"
                       >
                         <PoolCell
                           cell={cell}
