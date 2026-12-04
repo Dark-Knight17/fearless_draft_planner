@@ -1,15 +1,23 @@
 export type SegmentPosition = 'single' | 'leading' | 'middle' | 'trailing'
 export type SegmentAccent = 'team1' | 'team2'
+export type ConnectedButtonGroupSize = 'default' | 'small'
 
 export interface ConnectedSegmentClassOptions {
   position: SegmentPosition
   selected: boolean
+  size?: ConnectedButtonGroupSize
   accent?: SegmentAccent
   disabled?: boolean
 }
 
 const BASE_SEGMENT_CLASSES =
-  'relative inline-flex h-10 shrink-0 items-center justify-center px-4 text-label-large whitespace-nowrap peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]'
+  'relative inline-flex shrink-0 items-center justify-center whitespace-nowrap peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-secondary before:absolute before:-inset-y-1 before:inset-x-0 before:content-[""]'
+
+function getSizeClasses(size: ConnectedButtonGroupSize): string {
+  return size === 'small'
+    ? 'h-8 px-3 text-label-small'
+    : 'h-10 px-4 text-label-large'
+}
 
 function getShapeClasses(position: SegmentPosition, selected: boolean): string {
   if (selected || position === 'single') {
@@ -52,10 +60,12 @@ function getColourClasses(
 export function getConnectedSegmentClasses({
   position,
   selected,
+  size = 'default',
   accent,
   disabled = false,
 }: ConnectedSegmentClassOptions): string {
+  const sizeClasses = getSizeClasses(size)
   const shapeClasses = getShapeClasses(position, selected)
   const colourClasses = getColourClasses(selected, accent, disabled)
-  return `${BASE_SEGMENT_CLASSES} ${shapeClasses} ${colourClasses}`
+  return `${BASE_SEGMENT_CLASSES} ${sizeClasses} ${shapeClasses} ${colourClasses}`
 }

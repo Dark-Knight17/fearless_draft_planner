@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { getConnectedSegmentClasses } from './connectedButtonGroupClasses'
 import type {
+  ConnectedButtonGroupSize,
   SegmentAccent,
   SegmentPosition,
 } from './connectedButtonGroupClasses'
@@ -19,6 +20,7 @@ export interface ConnectedButtonGroupProps<T extends string | number> {
   options: readonly ConnectedButtonOption<T>[]
   value: T | null
   onChange: (value: T) => void
+  size?: ConnectedButtonGroupSize
   className?: string
 }
 
@@ -42,12 +44,17 @@ export function ConnectedButtonGroup<T extends string | number>({
   options,
   value,
   onChange,
+  size = 'default',
   className,
 }: ConnectedButtonGroupProps<T>) {
   const baseId = useId()
+  const baseGroupClasses =
+    size === 'small'
+      ? 'inline-flex flex-wrap items-center gap-0.5'
+      : 'inline-flex flex-wrap items-center gap-0.5 py-1'
   const groupClasses = className
-    ? `inline-flex flex-wrap items-center gap-0.5 py-1 ${className}`
-    : 'inline-flex flex-wrap items-center gap-0.5 py-1'
+    ? `${baseGroupClasses} ${className}`
+    : baseGroupClasses
 
   return (
     <div
@@ -88,6 +95,7 @@ export function ConnectedButtonGroup<T extends string | number>({
               className={getConnectedSegmentClasses({
                 position,
                 selected: isSelected,
+                size,
                 accent: option.accent,
                 disabled: isDisabled,
               })}

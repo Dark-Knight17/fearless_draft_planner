@@ -5,6 +5,7 @@ import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { Button } from './Button'
 import { ChampionGrid } from './ChampionGrid'
+import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
 import { FilterDropdownChip } from './FilterDropdownChip'
 import type { FilterDropdownChipOption } from './FilterDropdownChip'
@@ -260,6 +261,35 @@ export function DraftBoard({
 
   return (
     <div className="space-y-6">
+      <div className="space-y-0.5">
+        <p className="text-label-small text-on-surface-variant">
+          The first-pick team bans first and picks first.
+        </p>
+        <ConnectedButtonGroup
+          name="draft-first-pick"
+          ariaLabel="First pick"
+          size="small"
+          options={[
+            {
+              value: 'team1',
+              label: series.team1Name,
+              accent: 'team1',
+            },
+            {
+              value: 'team2',
+              label: series.team2Name,
+              accent: 'team2',
+            },
+          ]}
+          value={draftState.firstPick}
+          onChange={(team) =>
+            setDraftState((current) =>
+              draftSlotsReducer(current, { type: 'setFirstPick', team }),
+            )
+          }
+        />
+      </div>
+
       <div className="grid grid-cols-1 gap-4 expanded:grid-cols-2">
         <TeamDraftCard
           team="team1"

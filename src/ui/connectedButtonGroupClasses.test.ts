@@ -18,6 +18,20 @@ describe('getConnectedSegmentClasses', () => {
     expect(classes).toContain('text-label-large')
   })
 
+  it('uses compact dimensions and Label Small typography for small segments', () => {
+    const classes = getConnectedSegmentClasses({
+      position: 'leading',
+      selected: false,
+      size: 'small',
+    })
+
+    expect(classes).toContain('h-8')
+    expect(classes).toContain('px-3')
+    expect(classes).toContain('text-label-small')
+    expect(classes).not.toContain('h-10')
+    expect(classes).not.toContain('text-label-large')
+  })
+
   it('uses team1 and team2 container roles when accented and selected', () => {
     const team1Classes = getConnectedSegmentClasses({
       position: 'leading',
