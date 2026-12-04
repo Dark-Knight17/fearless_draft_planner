@@ -49,7 +49,7 @@ export function PoolMatrix({
   const activeTeamName = teamNames[activeTeam]
 
   return (
-    <Card variant="filled">
+    <Card variant="filled" className="!p-3 medium:!p-4">
       <section aria-label={`${activeTeamName} role pool matrix`}>
       <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
         <div>
@@ -76,7 +76,7 @@ export function PoolMatrix({
 
       <div
         data-pool-matrix-scroller
-        className="isolate mt-4 snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:snap-none medium:scroll-pl-0"
+        className="isolate -mx-3 mt-4 snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:mx-0 medium:snap-none medium:scroll-pl-0"
       >
         <table className="w-full min-w-[64rem] table-fixed border-collapse">
           <thead>
