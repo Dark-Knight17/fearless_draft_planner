@@ -53,7 +53,7 @@ export function ExtendedFab({
 
   return (
     <div
-      className="fixed right-4 bottom-[var(--extended-fab-bottom-offset)] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3"
+      className="fixed right-4 bottom-[var(--extended-fab-bottom-offset)] z-20 !mb-0 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3"
       style={
         viewTransitionName === undefined ? undefined : { viewTransitionName }
       }
