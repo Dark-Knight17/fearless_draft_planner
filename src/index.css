@@ -8,7 +8,7 @@
 
 @layer base {
   :root {
-    --draft-tab-row-height: 3rem;
+    --draft-tab-row-height: 3.0625rem;
     --pool-matrix-pinned-width: 4.5rem;
     --extended-fab-height: 3.5rem;
     --extended-fab-bottom-offset: calc(1rem + env(safe-area-inset-bottom));
@@ -28,6 +28,14 @@
   html {
     @apply bg-surface scroll-pb-24;
     scroll-padding-top: var(--draft-tab-row-height);
+  }
+
+  @media (width < 37.5rem) {
+    html {
+      scroll-padding-top: calc(
+        var(--draft-tab-row-height) + var(--draft-board-height, 0px)
+      );
+    }
   }
 }
 

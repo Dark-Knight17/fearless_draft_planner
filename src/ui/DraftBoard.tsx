@@ -31,6 +31,7 @@ import {
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import { runWithTransition } from './viewTransition'
+import { useDraftBoardHeight } from './useDraftBoardHeight'
 import {
   formatChampionClickMessage,
   formatDraftStatusMessage,
@@ -89,6 +90,9 @@ export function DraftBoard({
     initialStatusMessage,
   )
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
+  const draftBoardRef = useRef<HTMLDivElement>(null)
+
+  useDraftBoardHeight(draftBoardRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled =
@@ -307,7 +311,11 @@ export function DraftBoard({
         />
       </div>
 
-      <Card variant="filled" className="min-w-0 py-0 medium:py-4 medium:contents">
+      <Card
+        ref={draftBoardRef}
+        variant="filled"
+        className="sticky top-[var(--draft-tab-row-height)] z-20 isolate min-w-0 py-0 shadow-level-1 medium:static medium:top-auto medium:z-auto medium:isolation-auto medium:py-4 medium:shadow-level-0 medium:contents"
+      >
         <div className="grid grid-cols-2 gap-0 medium:mb-6 medium:grid-cols-1 medium:gap-4 expanded:grid-cols-2">
           <TeamDraftCard
             team="team1"

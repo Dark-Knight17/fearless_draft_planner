@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { getCardClasses, type CardVariant } from './cardClasses'
 
 export interface CardHeading {
@@ -13,6 +13,7 @@ export interface CardProps {
   heading?: CardHeading
   className?: string
   children: ReactNode
+  ref?: Ref<HTMLDivElement>
 }
 
 export function Card({
@@ -21,6 +22,7 @@ export function Card({
   heading,
   className,
   children,
+  ref,
 }: CardProps) {
   const baseClasses = getCardClasses(variant)
   const combinedClasses = className ? `${baseClasses} ${className}` : baseClasses
@@ -34,6 +36,14 @@ export function Card({
         </HeadingTag>
         {children}
       </section>
+    )
+  }
+
+  if (as === 'div') {
+    return (
+      <div ref={ref} className={combinedClasses}>
+        {children}
+      </div>
     )
   }
 
