@@ -44,7 +44,7 @@ export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
               setIsPaused(false)
             }
           }}
-          className="pointer-events-auto flex min-h-[48px] w-full items-center gap-2 rounded-extra-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface shadow-level-3 transition-opacity duration-short4 ease-emphasized-decelerate"
+          className="snackbar-content pointer-events-auto flex min-h-[48px] w-full items-center gap-2 rounded-extra-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface shadow-level-3 transition-opacity duration-short4 ease-emphasized-decelerate"
         >
           <p className="min-w-0 flex-1">{snackbar.message}</p>
           {snackbar.action !== undefined && (

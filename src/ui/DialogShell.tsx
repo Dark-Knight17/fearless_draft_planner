@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
-import type { ReactNode } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 
 export type DialogCloseRef = { current: (() => void) | null }
 
@@ -49,6 +49,41 @@ export function DialogShell({
     restoreFocus()
   }, [onClose, restoreFocus])
 
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
+    if (event.key !== 'Tab') return
+
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    const focusableElements = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter(
+      (element) => element.tabIndex >= 0 && element.getClientRects().length > 0,
+    )
+    const firstFocusable = focusableElements[0]
+    const lastFocusable = focusableElements[focusableElements.length - 1]
+    const activeElement = document.activeElement
+    const focusOutsideDialog = !dialog.contains(activeElement)
+
+    if (
+      firstFocusable !== undefined &&
+      lastFocusable !== undefined &&
+      ((event.shiftKey &&
+        (activeElement === firstFocusable || focusOutsideDialog)) ||
+        (!event.shiftKey &&
+          (activeElement === lastFocusable || focusOutsideDialog)))
+    ) {
+      event.preventDefault()
+      if (event.shiftKey) {
+        lastFocusable.focus()
+      } else {
+        firstFocusable.focus()
+      }
+    }
+  }
+
   useEffect(() => {
     if (!closeDialogRef) return
 
@@ -84,11 +119,12 @@ export function DialogShell({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={bodyId}
+      onKeyDown={handleTabKeyDown}
       onCancel={(event) => {
         event.preventDefault()
         closeDialog()
       }}
-      className="m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32 open:animate-in open:fade-in open:duration-medium1 open:ease-emphasized-decelerate"
+      className="dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32 open:animate-in open:fade-in open:duration-medium1 open:ease-emphasized-decelerate"
     >
       <h2 id={titleId} className="text-headline-small text-on-surface">
         {title}

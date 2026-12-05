@@ -265,6 +265,14 @@ option {
     --duration-medium4: 1ms;
     --duration-long2: 1ms;
   }
+
+  dialog.dialog-shell[open] {
+    animation: none;
+  }
+
+  .snackbar-content {
+    transition: none;
+  }
 }
 
 ::view-transition-group(*) {
