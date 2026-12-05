@@ -165,35 +165,38 @@ export function TeamDraftCard({
   }
 
   return (
-    <Card variant="filled" className="min-w-0">
-      <section className="min-w-0" aria-label={`${teamName} draft slots`}>
+    <Card variant="filled" className="min-w-0 contents medium:block">
+      <section
+        className={`min-w-0 ${team === 'team1' ? 'pr-2 medium:pr-0' : 'border-l border-outline-variant pl-2 medium:border-l-0 medium:pl-0'}`}
+        aria-label={`${teamName} draft slots`}
+      >
         <div className="flex min-w-0 items-center justify-between gap-3">
-          <h2 className="flex min-w-0 items-center gap-2.5 text-title-medium text-on-surface">
+          <h2 className="flex min-w-0 items-center gap-2.5 text-title-small text-on-surface medium:text-title-medium">
             <TeamMarker team={team} />
             <span className="min-w-0 truncate" title={teamName}>
               {teamName}
             </span>
           </h2>
-          <span className="shrink-0 text-label-small text-on-surface-variant tabular-nums">
+          <span className="hidden shrink-0 text-label-small text-on-surface-variant tabular-nums medium:inline">
             {filledPicks}/5 picks · {filledBans}/5 bans
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2 medium:grid-cols-2 expanded:mt-4 expanded:gap-4">
-          <div className="min-w-0">
-            <h3 className="text-label-medium text-on-surface-variant expanded:text-label-large">
+        <div className="mt-3 grid grid-cols-2 gap-2 medium:grid-cols-2 expanded:mt-4 expanded:gap-4">
+          <div role="group" aria-label={`${teamName} picks`} className="min-w-0">
+            <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Picks
             </h3>
-            <ul className="mt-1 grid grid-cols-5 gap-2 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-1 grid grid-cols-1 gap-2 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
             </ul>
           </div>
 
-          <div className="min-w-0">
-            <h3 className="text-label-medium text-on-surface-variant expanded:text-label-large">
+          <div role="group" aria-label={`${teamName} bans`} className="min-w-0">
+            <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Bans
             </h3>
-            <ul className="mt-1 grid grid-cols-5 gap-2 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-1 grid grid-cols-1 gap-2 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
             </ul>
           </div>

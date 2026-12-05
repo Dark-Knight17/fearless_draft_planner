@@ -4,6 +4,7 @@ import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { Button } from './Button'
+import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
@@ -306,31 +307,33 @@ export function DraftBoard({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 expanded:grid-cols-2">
-        <TeamDraftCard
-          team="team1"
-          teamName={series.team1Name}
-          picks={draftState.picks.team1}
-          bans={draftState.bans.team1}
-          selectedSlot={draftState.selectedSlot}
-          selectedSlotButtonRef={selectedSlotButtonRef}
-          championsById={championsById}
-          onSelectSlot={handleSelectSlot}
-          onClearSlot={handleClearSlot}
-        />
+      <Card variant="filled" className="min-w-0 medium:contents">
+        <div className="grid grid-cols-2 gap-0 medium:mb-6 medium:grid-cols-1 medium:gap-4 expanded:grid-cols-2">
+          <TeamDraftCard
+            team="team1"
+            teamName={series.team1Name}
+            picks={draftState.picks.team1}
+            bans={draftState.bans.team1}
+            selectedSlot={draftState.selectedSlot}
+            selectedSlotButtonRef={selectedSlotButtonRef}
+            championsById={championsById}
+            onSelectSlot={handleSelectSlot}
+            onClearSlot={handleClearSlot}
+          />
 
-        <TeamDraftCard
-          team="team2"
-          teamName={series.team2Name}
-          picks={draftState.picks.team2}
-          bans={draftState.bans.team2}
-          selectedSlot={draftState.selectedSlot}
-          selectedSlotButtonRef={selectedSlotButtonRef}
-          championsById={championsById}
-          onSelectSlot={handleSelectSlot}
-          onClearSlot={handleClearSlot}
-        />
-      </div>
+          <TeamDraftCard
+            team="team2"
+            teamName={series.team2Name}
+            picks={draftState.picks.team2}
+            bans={draftState.bans.team2}
+            selectedSlot={draftState.selectedSlot}
+            selectedSlotButtonRef={selectedSlotButtonRef}
+            championsById={championsById}
+            onSelectSlot={handleSelectSlot}
+            onClearSlot={handleClearSlot}
+          />
+        </div>
+      </Card>
 
       <WinnerDialog
         gameNumber={currentGameNumber}
