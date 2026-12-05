@@ -5,7 +5,7 @@ const FORBIDDEN_TOKEN_PATTERN =
   /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[0-9a-fA-F]{3,8}\b|\b(?:dark|light):|\brounded-(?:sm|md|lg|xl|2xl|3xl)\b|\btext-(?:xs|sm|base|lg|xl|2xl)\b|\b(?:sm|md|lg|xl|2xl):/
 
 describe('getDraftSlotClasses', () => {
-  it('styles empty pick and ban slots with 1px border-outline, surface-container-lowest, responsive 48px target, state-layer, and focus-ring', () => {
+  it('styles empty pick and ban slots with compact target extension, state-layer, and focus-ring', () => {
     const emptyPick = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -19,7 +19,13 @@ describe('getDraftSlotClasses', () => {
       isSelected: false,
     })
 
-    expect(emptyPick).toContain('min-h-12')
+    expect(emptyPick).toContain('h-11')
+    expect(emptyPick).toContain('min-w-12')
+    expect(emptyPick).toContain('w-full')
+    expect(emptyPick).toContain('before:top-1/2')
+    expect(emptyPick).toContain('before:h-12')
+    expect(emptyPick).toContain('before:-translate-y-1/2')
+    expect(emptyPick).toContain('medium:min-h-12')
     expect(emptyPick).toContain('expanded:min-h-touch-target')
     expect(emptyPick).toContain('rounded-small')
     expect(emptyPick).toContain('border')
@@ -37,7 +43,7 @@ describe('getDraftSlotClasses', () => {
     expect(emptyBan).toContain('border-dashed')
   })
 
-  it('uses square compact slots and restores full-width rows at expanded', () => {
+  it('uses full-column compact slots and restores the current dimensions at medium', () => {
     const classes = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -45,8 +51,10 @@ describe('getDraftSlotClasses', () => {
       isSelected: false,
     })
 
-    expect(classes).toContain('aspect-square')
-    expect(classes).toContain('w-12')
+    expect(classes).toContain('w-full')
+    expect(classes).toContain('medium:min-w-0')
+    expect(classes).toContain('medium:aspect-square')
+    expect(classes).toContain('medium:w-12')
     expect(classes).toContain('expanded:aspect-auto')
     expect(classes).toContain('expanded:w-full')
     expect(classes).toContain('expanded:justify-start')

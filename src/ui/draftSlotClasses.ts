@@ -9,7 +9,7 @@ export interface DraftSlotClassOptions {
 }
 
 const BASE_DRAFT_SLOT_CLASSES =
-  'relative col-start-1 row-start-1 flex min-h-12 w-12 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small p-1 text-center aspect-square state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard expanded:min-h-touch-target expanded:w-full expanded:aspect-auto expanded:justify-start expanded:gap-2.5 expanded:p-0 expanded:text-left'
+  'relative col-start-1 row-start-1 flex h-11 w-full min-w-12 cursor-pointer items-center justify-center gap-1 rounded-small p-1 text-center before:absolute before:top-1/2 before:inset-x-0 before:h-12 before:-translate-y-1/2 before:content-[""] state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard medium:min-h-12 medium:h-12 medium:w-12 medium:min-w-0 medium:aspect-square expanded:min-h-touch-target expanded:w-full expanded:aspect-auto expanded:justify-start expanded:gap-2.5 expanded:p-0 expanded:text-left'
 
 export function getDraftSlotClasses({
   team,

@@ -101,7 +101,7 @@ export function TeamDraftCard({
 
           {isFilled ? (
             <>
-              <span className="absolute inset-0 inline-flex h-full w-full items-center justify-center rounded-medium bg-surface-container expanded:relative expanded:inset-auto expanded:h-8 expanded:w-8 expanded:shrink-0 expanded:rounded-extra-small">
+              <span className="absolute inset-0 inline-flex h-full w-full items-center justify-center rounded-small bg-surface-container medium:rounded-medium expanded:relative expanded:inset-auto expanded:h-8 expanded:w-8 expanded:shrink-0 expanded:rounded-extra-small">
                 {champion !== undefined && (
                   <img
                     src={champion.iconUrl}
@@ -109,7 +109,7 @@ export function TeamDraftCard({
                     loading="lazy"
                     width={32}
                     height={32}
-                    className={`h-full w-full rounded-medium object-cover expanded:h-8 expanded:w-8 expanded:rounded-extra-small ${
+                    className={`h-full w-full rounded-small object-cover medium:rounded-medium expanded:h-8 expanded:w-8 expanded:rounded-extra-small ${
                       kind === 'ban' ? 'grayscale' : ''
                     }`}
                   />
@@ -145,7 +145,7 @@ export function TeamDraftCard({
               <Icon
                 name="block"
                 size={16}
-                className="absolute right-1 bottom-1 opacity-70 expanded:static expanded:ml-auto expanded:shrink-0"
+                className="absolute right-1 bottom-1 opacity-40 medium:opacity-70 expanded:static expanded:ml-auto expanded:shrink-0"
               />
             )
           )}
@@ -187,7 +187,7 @@ export function TeamDraftCard({
             <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Picks
             </h3>
-            <ul className="mt-1 grid grid-cols-1 gap-2 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-1 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
             </ul>
           </div>
@@ -196,7 +196,7 @@ export function TeamDraftCard({
             <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Bans
             </h3>
-            <ul className="mt-1 grid grid-cols-1 gap-2 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-1 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
             </ul>
           </div>
