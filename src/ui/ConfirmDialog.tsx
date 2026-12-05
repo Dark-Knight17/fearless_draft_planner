@@ -21,7 +21,11 @@ export function ConfirmDialog({
   return (
     <DialogShell open={open} title={title} body={body} onClose={onCancel}>
       <div className="mt-6 flex justify-end gap-2">
-        <Button variant="text" autoFocus onClick={onCancel}>
+        <Button
+          variant="text"
+          data-dialog-initial-focus
+          onClick={onCancel}
+        >
           Cancel
         </Button>
         <Button variant="text" onClick={onConfirm}>

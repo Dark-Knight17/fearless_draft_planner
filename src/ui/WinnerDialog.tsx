@@ -81,7 +81,7 @@ export function WinnerDialog({
           <div className="flex justify-end">
             <Button
               variant="text"
-              autoFocus
+              data-dialog-initial-focus
               onClick={() => closeDialogRef.current?.()}
             >
               Cancel

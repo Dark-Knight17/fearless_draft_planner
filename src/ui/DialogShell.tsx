@@ -69,6 +69,9 @@ export function DialogShell({
             ? document.activeElement
             : null
         dialog.showModal()
+        dialog
+          .querySelector<HTMLElement>('[data-dialog-initial-focus]')
+          ?.focus()
       }
     } else if (dialog.open) {
       dialog.close()
