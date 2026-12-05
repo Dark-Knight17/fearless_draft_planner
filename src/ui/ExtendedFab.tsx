@@ -41,7 +41,7 @@ export function ExtendedFab({
   const stateClasses = disabled
     ? 'cursor-not-allowed bg-on-surface/12 text-on-surface/38 shadow-level-0'
     : 'state-layer cursor-pointer bg-primary-container text-on-primary-container shadow-level-3'
-  const buttonClasses = `inline-flex h-14 shrink-0 items-center justify-center gap-3 rounded-large ${paddingClass} text-label-large whitespace-nowrap focus-ring ${stateClasses}`
+  const buttonClasses = `inline-flex h-[var(--extended-fab-height)] shrink-0 items-center justify-center gap-3 rounded-large ${paddingClass} text-label-large whitespace-nowrap focus-ring ${stateClasses}`
   const combinedClassName = className
     ? `${buttonClasses} ${className}`
     : buttonClasses
@@ -53,7 +53,7 @@ export function ExtendedFab({
 
   return (
     <div
-      className="fixed right-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3"
+      className="fixed right-4 bottom-[var(--extended-fab-bottom-offset)] z-20 flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-end gap-3"
       style={
         viewTransitionName === undefined ? undefined : { viewTransitionName }
       }

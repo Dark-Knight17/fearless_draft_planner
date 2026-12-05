@@ -30,7 +30,7 @@ export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      className="pointer-events-none fixed right-4 bottom-24 left-4 z-40 flex justify-center medium:right-auto medium:bottom-6 medium:left-1/2 medium:w-full medium:max-w-[600px] medium:-translate-x-1/2"
+      className="pointer-events-none fixed right-4 bottom-[var(--snackbar-bottom-offset)] left-4 z-40 flex justify-center medium:right-auto medium:left-1/2 medium:w-full medium:max-w-[600px] medium:-translate-x-1/2"
       style={{ viewTransitionName: 'snackbar' }}
     >
       {snackbar !== null && (

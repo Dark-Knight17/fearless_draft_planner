@@ -10,6 +10,13 @@
   :root {
     --draft-tab-row-height: 3rem;
     --pool-matrix-pinned-width: 4.5rem;
+    --extended-fab-height: 3.5rem;
+    --extended-fab-bottom-offset: calc(1rem + env(safe-area-inset-bottom));
+    --snackbar-fab-gap: 1rem;
+    --snackbar-bottom-offset: calc(
+      var(--extended-fab-bottom-offset) + var(--extended-fab-height) +
+        var(--snackbar-fab-gap)
+    );
   }
 
   @media (min-width: 37.5rem) {
