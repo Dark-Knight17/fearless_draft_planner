@@ -9,9 +9,9 @@ import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
 import { FilterDropdownChip } from './FilterDropdownChip'
 import type { FilterDropdownChipOption } from './FilterDropdownChip'
-import { RecordGameBar } from './RecordGameBar'
 import { TeamDraftCard } from './TeamDraftCard'
 import { TextField } from './TextField'
+import { WinnerDialog } from './WinnerDialog'
 import {
   CHAMPION_CLASSES,
   filterByClass,
@@ -87,7 +87,6 @@ export function DraftBoard({
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(
     initialStatusMessage,
   )
-  const [selectedWinner, setSelectedWinner] = useState<Team | null>(null)
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
@@ -220,12 +219,8 @@ export function DraftBoard({
     }
   }
 
-  function handleRecordGame() {
-    if (selectedWinner === null) {
-      return
-    }
-
-    const game = draftToGame(draftState, currentGameNumber, selectedWinner)
+  function handleRecordGame(winner: Team) {
+    const game = draftToGame(draftState, currentGameNumber, winner)
     if (game === null) {
       return
     }
@@ -337,12 +332,10 @@ export function DraftBoard({
         />
       </div>
 
-      <RecordGameBar
+      <WinnerDialog
         gameNumber={currentGameNumber}
         teamNames={teamNames}
         allPicksFilled={allPicksFilled}
-        selectedWinner={selectedWinner}
-        onSelectWinner={setSelectedWinner}
         onRecord={handleRecordGame}
         onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
       />
