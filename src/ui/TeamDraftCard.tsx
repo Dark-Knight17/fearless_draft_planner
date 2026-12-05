@@ -182,12 +182,12 @@ export function TeamDraftCard({
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 medium:grid-cols-2 expanded:mt-4 expanded:gap-4">
+        <div className="mt-2 grid grid-cols-2 gap-2 medium:mt-3 medium:grid-cols-2 expanded:mt-4 expanded:gap-4">
           <div role="group" aria-label={`${teamName} picks`} className="min-w-0">
             <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Picks
             </h3>
-            <ul className="mt-1 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:mt-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
             </ul>
           </div>
@@ -196,7 +196,7 @@ export function TeamDraftCard({
             <h3 className="text-label-small text-on-surface-variant medium:text-label-medium expanded:text-label-large">
               Bans
             </h3>
-            <ul className="mt-1 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
+            <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:mt-1 medium:grid-cols-5 medium:gap-1 expanded:mt-2 expanded:flex expanded:flex-col expanded:gap-2">
               {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
             </ul>
           </div>

@@ -307,7 +307,7 @@ export function DraftBoard({
         />
       </div>
 
-      <Card variant="filled" className="min-w-0 medium:contents">
+      <Card variant="filled" className="min-w-0 py-0 medium:py-4 medium:contents">
         <div className="grid grid-cols-2 gap-0 medium:mb-6 medium:grid-cols-1 medium:gap-4 expanded:grid-cols-2">
           <TeamDraftCard
             team="team1"
@@ -333,34 +333,32 @@ export function DraftBoard({
             onClearSlot={handleClearSlot}
           />
         </div>
-      </Card>
 
-      <WinnerDialog
-        gameNumber={currentGameNumber}
-        teamNames={teamNames}
-        allPicksFilled={allPicksFilled}
-        onRecord={handleRecordGame}
-        onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
-      />
+        <WinnerDialog
+          gameNumber={currentGameNumber}
+          teamNames={teamNames}
+          allPicksFilled={allPicksFilled}
+          onRecord={handleRecordGame}
+          onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
+        />
 
-      <div className="min-w-0">
         <div
-          className="sticky top-[var(--draft-tab-row-height)] z-20 border-b border-outline-variant bg-surface medium:static medium:z-auto medium:border-0 medium:bg-surface/0"
+          className="min-w-0 border-t border-outline-variant medium:border-0 medium:pt-0"
           style={{ viewTransitionName: 'draft-status' }}
         >
-          <div className="flex min-w-0 items-center gap-2">
-            <div
-              aria-live="polite"
-              aria-atomic="true"
-              className="min-w-0 flex-1"
-            >
+          <div
+            aria-live="polite"
+            aria-atomic="true"
+            className="flex min-w-0 items-center gap-2"
+          >
+            <div className="min-w-0 flex-1">
               {draftStatus.caption !== null && (
                 <p className="text-label-small text-on-surface-variant">
                   {draftStatus.caption}
                 </p>
               )}
               <p
-                className={`min-w-0 rounded-small border px-2.5 py-1 text-body-small font-medium transition medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
+                className={`min-h-9 min-w-0 rounded-small border px-2.5 py-0 text-body-small font-medium transition medium:min-h-0 medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
               >
                 {statusLineText}
               </p>
@@ -370,14 +368,16 @@ export function DraftBoard({
                 variant="text"
                 aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
                 onClick={handleClearSelectedSlot}
-                className="min-h-12 shrink-0 expanded:hidden"
+                className="min-h-10 shrink-0 medium:min-h-12 expanded:hidden"
               >
                 Clear
               </Button>
             )}
           </div>
         </div>
+      </Card>
 
+      <div className="min-w-0">
         <div className="mt-3.5">
           <FilterBar
             search={
