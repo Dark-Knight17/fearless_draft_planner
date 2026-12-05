@@ -33,6 +33,29 @@ describe('getButtonClasses', () => {
     expect(text).toContain('state-layer')
   })
 
+  it('uses the matching team container roles for accented tonal buttons', () => {
+    const team1 = getButtonClasses('tonal', false, 'team1')
+    expect(team1).toContain('bg-team1-container')
+    expect(team1).toContain('text-on-team1-container')
+    expect(team1).not.toContain('bg-secondary-container')
+
+    const team2 = getButtonClasses('tonal', false, 'team2')
+    expect(team2).toContain('bg-team2-container')
+    expect(team2).toContain('text-on-team2-container')
+    expect(team2).not.toContain('bg-secondary-container')
+  })
+
+  it('keeps team accents scoped to enabled tonal buttons', () => {
+    const disabled = getButtonClasses('tonal', true, 'team1')
+    expect(disabled).toContain('bg-on-surface/12')
+    expect(disabled).toContain('text-on-surface/38')
+    expect(disabled).not.toContain('bg-team1-container')
+
+    const filled = getButtonClasses('filled', false, 'team1')
+    expect(filled).toContain('bg-primary')
+    expect(filled).not.toContain('bg-team1-container')
+  })
+
   it('applies disabled M3 opacities, focus-ring, and cursor-not-allowed without state-layer', () => {
     const filled = getButtonClasses('filled', true)
     expect(filled).toContain('bg-on-surface/12')

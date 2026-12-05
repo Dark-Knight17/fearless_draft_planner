@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
 import { getButtonClasses } from './buttonClasses'
-import type { ButtonVariant } from './buttonClasses'
+import type { ButtonAccent, ButtonVariant } from './buttonClasses'
 import { runButtonClick } from './buttonClick'
 
 export interface ButtonProps extends Omit<
@@ -8,6 +8,7 @@ export interface ButtonProps extends Omit<
   'disabled' | 'onClick'
 > {
   variant: ButtonVariant
+  accent?: ButtonAccent
   leadingIcon?: ReactNode
   disabled?: boolean
   onClick?: () => void
@@ -15,6 +16,7 @@ export interface ButtonProps extends Omit<
 
 export function Button({
   variant,
+  accent,
   leadingIcon,
   disabled = false,
   type = 'button',
@@ -27,7 +29,7 @@ export function Button({
     runButtonClick(event, disabled, onClick)
   }
 
-  const baseClasses = getButtonClasses(variant, disabled)
+  const baseClasses = getButtonClasses(variant, disabled, accent)
   const combinedClassName = className
     ? `${baseClasses} ${className}`
     : baseClasses
