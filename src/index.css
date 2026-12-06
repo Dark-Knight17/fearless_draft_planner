@@ -39,12 +39,19 @@
   html {
     @apply bg-surface scroll-pb-24;
     scroll-padding-top: calc(
-      var(--draft-tab-row-height) + var(--pinned-stack-height, 0px)
+      var(--draft-tab-row-height, 0px) + var(--pinned-stack-height, 0px) +
+        var(--pinned-toolbar-height, 0px)
     );
   }
 
   .pinned-draft-stack :focus {
-    scroll-margin-top: calc(0px - var(--pinned-stack-height, 0px));
+    scroll-margin-top: calc(
+      0px - var(--pinned-stack-height, 0px) - var(--pinned-toolbar-height, 0px)
+    );
+  }
+
+  .pinned-draft-toolbar :focus {
+    scroll-margin-top: calc(0px - var(--pinned-toolbar-height, 0px));
   }
 }
 
