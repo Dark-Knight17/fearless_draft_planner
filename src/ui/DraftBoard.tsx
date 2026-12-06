@@ -345,7 +345,7 @@ export function DraftBoard({
         variant="filled"
         className={`${DRAFT_BOARD_TRANSITION_CLASS} sticky top-[var(--draft-tab-row-height)] z-20 isolate min-w-0 py-0 shadow-level-1 medium:static medium:top-auto medium:z-auto medium:isolation-auto medium:py-4 medium:shadow-level-0 medium:contents`}
       >
-        <div className="grid grid-cols-2 gap-0 medium:mb-6 medium:grid-cols-1 medium:gap-4 expanded:grid-cols-2">
+        <div className="grid grid-cols-2 gap-0">
           <TeamDraftCard
             team="team1"
             teamName={series.team1Name}
