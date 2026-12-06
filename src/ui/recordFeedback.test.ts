@@ -142,7 +142,7 @@ describe('formatDraftSlotMessage', () => {
         slotNumber: 3,
         championName: null,
       }),
-    ).toBe('Choose a champion for Cinder Hawks pick 3')
+    ).toBe('choose a champion for Cinder Hawks pick 3')
   })
 
   it('explains replacement and clearing when the selected slot is filled', () => {
@@ -151,10 +151,10 @@ describe('formatDraftSlotMessage', () => {
         teamName: 'Cinder Hawks',
         kind: 'pick',
         slotNumber: 3,
-        championName: 'Ahri',
+        championName: 'Valkyrie',
       }),
     ).toBe(
-      'Replacing Ahri in Cinder Hawks pick 3. Choose a champion, or clear the slot.',
+      'replacing Valkyrie in Cinder Hawks pick 3. Choose a champion, or clear the slot.',
     )
   })
 
@@ -164,87 +164,141 @@ describe('formatDraftSlotMessage', () => {
         teamName: 'Glass Harbor',
         kind: 'ban',
         slotNumber: 2,
-        championName: 'Ahri',
+        championName: 'Valkyrie',
       }),
     ).toBe(
-      'Replacing Ahri in Glass Harbor ban 2. Choose a champion, or clear the slot.',
+      'replacing Valkyrie in Glass Harbor ban 2. Choose a champion, or clear the slot.',
     )
   })
 })
 
 describe('formatDraftStatusMessage', () => {
-  it('adds the selected slot turn and phase caption above the existing prompt', () => {
+  it('announces a selected empty slot with turn number, phase, team, kind, and index', () => {
     const firstPickSlot = getDraftSequence('team1')[6]!
 
     expect(
       formatDraftStatusMessage({
+        type: 'selectSlot',
         firstPick: 'team1',
-        selectedSlot: firstPickSlot,
+        slot: firstPickSlot,
         championName: null,
-        teamNames: TEAM_NAMES,
-        hasAnyDraftEntry: false,
+        teamNames: { team1: 'Glass Harbor', team2: 'Cinder Hawks' },
         allPicksFilled: false,
       }),
-    ).toEqual({
-      caption: 'Turn 7 of 20 · Pick phase 1',
-      message: 'Choose a champion for Emerald Wolves pick 1',
-    })
+    ).toBe(
+      'Turn 7 of 20, Pick phase 1: choose a champion for Glass Harbor pick 1',
+    )
   })
 
-  it('uses the specified caption label for each draft phase', () => {
-    const sequence = getDraftSequence('team1')
-    const phaseSlots = [
-      { slot: sequence[0]!, caption: 'Turn 1 of 20 · Ban phase 1' },
-      { slot: sequence[6]!, caption: 'Turn 7 of 20 · Pick phase 1' },
-      { slot: sequence[12]!, caption: 'Turn 13 of 20 · Ban phase 2' },
-      { slot: sequence[16]!, caption: 'Turn 17 of 20 · Pick phase 2' },
-    ]
+  it('announces a selected filled slot with its turn and replacement guidance', () => {
+    const slot = getDraftSequence('team1')[0]!
 
-    for (const { slot, caption } of phaseSlots) {
-      expect(
-        formatDraftStatusMessage({
-          firstPick: 'team1',
-          selectedSlot: slot,
-          championName: null,
-          teamNames: TEAM_NAMES,
-          hasAnyDraftEntry: false,
-          allPicksFilled: false,
-        }).caption,
-      ).toBe(caption)
-    }
-  })
-
-  it('prompts to begin or continue when no slot is selected', () => {
-    const baseOptions = {
-      firstPick: 'team1' as const,
-      selectedSlot: null,
-      championName: null,
-      teamNames: TEAM_NAMES,
-      allPicksFilled: false,
-    }
-
-    expect(
-      formatDraftStatusMessage({ ...baseOptions, hasAnyDraftEntry: false }),
-    ).toEqual({ caption: null, message: 'Select a slot to begin' })
-    expect(
-      formatDraftStatusMessage({ ...baseOptions, hasAnyDraftEntry: true }),
-    ).toEqual({ caption: null, message: 'Select a slot to continue' })
-  })
-
-  it('announces when all ten picks are filled without a selected slot', () => {
     expect(
       formatDraftStatusMessage({
-        firstPick: 'team2',
-        selectedSlot: null,
-        championName: null,
+        type: 'selectSlot',
+        firstPick: 'team1',
+        slot,
+        championName: 'Bastion',
         teamNames: TEAM_NAMES,
-        hasAnyDraftEntry: true,
+        allPicksFilled: false,
+      }),
+    ).toBe(
+      'Turn 1 of 20, Ban phase 1: replacing Bastion in Emerald Wolves ban 1. Choose a champion, or clear the slot.',
+    )
+  })
+
+  it('uses the expected phase label for every draft phase boundary', () => {
+    const sequence = getDraftSequence('team1')
+    const cases = [
+      { slot: sequence[0]!, expectedPrefix: 'Turn 1 of 20, Ban phase 1:' },
+      { slot: sequence[6]!, expectedPrefix: 'Turn 7 of 20, Pick phase 1:' },
+      { slot: sequence[12]!, expectedPrefix: 'Turn 13 of 20, Ban phase 2:' },
+      { slot: sequence[16]!, expectedPrefix: 'Turn 17 of 20, Pick phase 2:' },
+    ]
+
+    for (const { slot, expectedPrefix } of cases) {
+      expect(
+        formatDraftStatusMessage({
+          type: 'selectSlot',
+          firstPick: 'team1',
+          slot,
+          championName: null,
+          teamNames: TEAM_NAMES,
+          allPicksFilled: false,
+        }),
+      ).toContain(expectedPrefix)
+    }
+  })
+
+  it('announces a placed champion together with the next target turn', () => {
+    const sequence = getDraftSequence('team1')
+
+    expect(
+      formatDraftStatusMessage({
+        type: 'placeChampion',
+        firstPick: 'team1',
+        championName: 'Valkyrie',
+        placedSlot: sequence[0]!,
+        nextSlot: sequence[1]!,
+        teamNames: TEAM_NAMES,
+        allPicksFilled: false,
+      }),
+    ).toBe(
+      'Placed Valkyrie in Emerald Wolves ban 1. Next: Turn 2 of 20, Ban phase 1: Amber Hawks ban 1.',
+    )
+  })
+
+  it('announces when all 10 picks are in upon placing the final pick', () => {
+    const sequence = getDraftSequence('team1')
+
+    expect(
+      formatDraftStatusMessage({
+        type: 'placeChampion',
+        firstPick: 'team1',
+        championName: 'Solstice',
+        placedSlot: sequence[19]!,
+        nextSlot: null,
+        teamNames: TEAM_NAMES,
         allPicksFilled: true,
       }),
-    ).toEqual({
-      caption: null,
-      message: 'All 10 picks are in. Record the game when you are ready.',
-    })
+    ).toBe(
+      'Placed Solstice in Amber Hawks pick 5. All 10 picks are in. Record the game when you are ready.',
+    )
+  })
+
+  it('announces all 10 picks ready when deselecting a slot with all picks filled', () => {
+    expect(
+      formatDraftStatusMessage({
+        type: 'selectSlot',
+        firstPick: 'team2',
+        slot: null,
+        championName: null,
+        teamNames: TEAM_NAMES,
+        allPicksFilled: true,
+      }),
+    ).toBe('All 10 picks are in. Record the game when you are ready.')
+
+    expect(
+      formatDraftStatusMessage({
+        type: 'selectSlot',
+        firstPick: 'team2',
+        slot: null,
+        championName: null,
+        teamNames: TEAM_NAMES,
+        allPicksFilled: false,
+      }),
+    ).toBe('Selection cleared.')
+  })
+
+  it('announces when a slot is cleared', () => {
+    expect(
+      formatDraftStatusMessage({
+        type: 'clearSlot',
+        championName: 'Zephyr',
+        slot: { team: 'team2', kind: 'pick', index: 2 },
+        teamNames: TEAM_NAMES,
+      }),
+    ).toBe('Cleared Zephyr from Amber Hawks pick 3.')
   })
 })
 

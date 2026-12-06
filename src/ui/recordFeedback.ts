@@ -24,20 +24,51 @@ export interface FormatDraftSlotMessageOptions {
   championName: string | null
 }
 
-export interface FormatDraftStatusMessageOptions {
-  firstPick: Team
-  selectedSlot: DraftSlot | null
-  championName: string | null
-  teamNames: Record<Team, string>
-  hasAnyDraftEntry: boolean
-  allPicksFilled: boolean
-}
+export type DraftStatusEvent =
+  | {
+      type: 'selectSlot'
+      firstPick: Team
+      slot: DraftSlot | null
+      championName: string | null
+      teamNames: Record<Team, string>
+      allPicksFilled: boolean
+    }
+  | {
+      type: 'placeChampion'
+      firstPick: Team
+      championName: string
+      placedSlot: DraftSlot
+      nextSlot: DraftSlot | null
+      teamNames: Record<Team, string>
+      allPicksFilled: boolean
+    }
+  | {
+      type: 'clearSlot'
+      championName: string
+      slot: DraftSlot
+      teamNames: Record<Team, string>
+    }
 
 const DRAFT_PHASE_LABELS: Record<DraftPhase, string> = {
   ban1: 'Ban phase 1',
   pick1: 'Pick phase 1',
   ban2: 'Ban phase 2',
   pick2: 'Pick phase 2',
+}
+
+export const ALL_PICKS_READY_MESSAGE =
+  'All 10 picks are in. Record the game when you are ready.'
+
+function formatSlotLabel(
+  teamNames: Record<Team, string>,
+  slot: DraftSlot,
+): string {
+  return `${teamNames[slot.team]} ${slot.kind} ${slot.index + 1}`
+}
+
+function formatTurnPrefix(firstPick: Team, slot: DraftSlot): string {
+  const { turn, phase } = getTurnInfo(firstPick, slot)
+  return `Turn ${turn} of 20, ${DRAFT_PHASE_LABELS[phase]}`
 }
 
 export function formatDraftSlotMessage({
@@ -49,39 +80,51 @@ export function formatDraftSlotMessage({
   const slotLabel = `${teamName} ${kind} ${slotNumber}`
 
   return championName === null
-    ? `Choose a champion for ${slotLabel}`
-    : `Replacing ${championName} in ${slotLabel}. Choose a champion, or clear the slot.`
+    ? `choose a champion for ${slotLabel}`
+    : `replacing ${championName} in ${slotLabel}. Choose a champion, or clear the slot.`
 }
 
-export function formatDraftStatusMessage({
-  firstPick,
-  selectedSlot,
-  championName,
-  teamNames,
-  hasAnyDraftEntry,
-  allPicksFilled,
-}: FormatDraftStatusMessageOptions): { caption: string | null; message: string } {
-  if (selectedSlot === null) {
-    return {
-      caption: null,
-      message: allPicksFilled
-        ? 'All 10 picks are in. Record the game when you are ready.'
-        : hasAnyDraftEntry
-          ? 'Select a slot to continue'
-          : 'Select a slot to begin',
+export function formatDraftStatusMessage(event: DraftStatusEvent): string {
+  switch (event.type) {
+    case 'selectSlot': {
+      if (event.slot === null) {
+        return event.allPicksFilled
+          ? ALL_PICKS_READY_MESSAGE
+          : 'Selection cleared.'
+      }
+
+      const turnPrefix = formatTurnPrefix(event.firstPick, event.slot)
+      const prompt = formatDraftSlotMessage({
+        teamName: event.teamNames[event.slot.team],
+        kind: event.slot.kind,
+        slotNumber: event.slot.index + 1,
+        championName: event.championName,
+      })
+
+      return `${turnPrefix}: ${prompt}`
     }
-  }
 
-  const { turn, phase } = getTurnInfo(firstPick, selectedSlot)
+    case 'placeChampion': {
+      const placedLabel = formatSlotLabel(event.teamNames, event.placedSlot)
+      const parts = [`Placed ${event.championName} in ${placedLabel}.`]
 
-  return {
-    caption: `Turn ${turn} of 20 · ${DRAFT_PHASE_LABELS[phase]}`,
-    message: formatDraftSlotMessage({
-      teamName: teamNames[selectedSlot.team],
-      kind: selectedSlot.kind,
-      slotNumber: selectedSlot.index + 1,
-      championName,
-    }),
+      if (event.allPicksFilled) {
+        parts.push(ALL_PICKS_READY_MESSAGE)
+      }
+
+      if (event.nextSlot !== null) {
+        const nextPrefix = formatTurnPrefix(event.firstPick, event.nextSlot)
+        const nextLabel = formatSlotLabel(event.teamNames, event.nextSlot)
+        parts.push(`Next: ${nextPrefix}: ${nextLabel}.`)
+      }
+
+      return parts.join(' ')
+    }
+
+    case 'clearSlot': {
+      const slotLabel = formatSlotLabel(event.teamNames, event.slot)
+      return `Cleared ${event.championName} from ${slotLabel}.`
+    }
   }
 }
 

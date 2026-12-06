@@ -3,7 +3,6 @@ import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
-import { Button } from './Button'
 import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
@@ -27,10 +26,12 @@ import {
   createInitialDraftState,
   defaultFirstPick,
   draftSlotsReducer,
-  getUsedChampionIds,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
-import { runWithTransition } from './viewTransition'
+import {
+  DRAFT_BOARD_TRANSITION_CLASS,
+  runWithTransition,
+} from './viewTransition'
 import { useDraftBoardHeight } from './useDraftBoardHeight'
 import {
   formatChampionClickMessage,
@@ -68,6 +69,13 @@ const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
   })),
 ]
 
+function areAllPicksFilled(state: DraftState): boolean {
+  return (
+    state.picks.team1.every((championId) => championId !== null) &&
+    state.picks.team2.every((championId) => championId !== null)
+  )
+}
+
 export function DraftBoard({
   series,
   champions,
@@ -86,8 +94,8 @@ export function DraftBoard({
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
   const [selectedStatus, setSelectedStatus] = useState<StatusFilter>('all')
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(
-    initialStatusMessage,
+  const [liveAnnouncement, setLiveAnnouncement] = useState<string>(
+    initialStatusMessage ?? '',
   )
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
   const draftBoardRef = useRef<HTMLDivElement>(null)
@@ -95,9 +103,7 @@ export function DraftBoard({
   useDraftBoardHeight(draftBoardRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
-  const allPicksFilled =
-    draftState.picks.team1.every((championId) => championId !== null) &&
-    draftState.picks.team2.every((championId) => championId !== null)
+  const allPicksFilled = areAllPicksFilled(draftState)
 
   const teamNames: Record<Team, string> = {
     team1: series.team1Name,
@@ -140,10 +146,37 @@ export function DraftBoard({
         ? `No champions match “${trimmedQuery}”. Try a different name.`
         : `No champions match “${trimmedQuery}” with the selected filters.`
 
+  function getSlotChampionName(
+    state: DraftState,
+    slot: DraftSlot | null,
+  ): string | null {
+    if (slot === null) {
+      return null
+    }
+    const championId = (slot.kind === 'pick' ? state.picks : state.bans)[
+      slot.team
+    ][slot.index]
+    if (championId === null) {
+      return null
+    }
+    return championsById.get(championId)?.name ?? championId
+  }
+
   function handleSelectSlot(slot: DraftSlot | null) {
-    setFeedbackMessage(null)
-    setDraftState((current) =>
-      draftSlotsReducer(current, { type: 'selectSlot', slot }),
+    const nextState = draftSlotsReducer(draftState, {
+      type: 'selectSlot',
+      slot,
+    })
+    setDraftState(nextState)
+    setLiveAnnouncement(
+      formatDraftStatusMessage({
+        type: 'selectSlot',
+        firstPick: nextState.firstPick,
+        slot: nextState.selectedSlot,
+        championName: getSlotChampionName(nextState, nextState.selectedSlot),
+        teamNames,
+        allPicksFilled: areAllPicksFilled(nextState),
+      }),
     )
   }
 
@@ -161,32 +194,32 @@ export function DraftBoard({
   }
 
   function handleClearSlot(slot: DraftSlot) {
+    const clearedChampionName = getSlotChampionName(draftState, slot)
     const nextState = draftSlotsReducer(draftState, {
       type: 'clearSlot',
       slot,
     })
-    runWithTransition('champion', () => {
-      setFeedbackMessage(null)
-      setDraftState(nextState)
-    })
-    if (
-      nextState.picks !== draftState.picks ||
-      nextState.bans !== draftState.bans
-    ) {
-      onDraftChange?.({
-        picks: nextState.picks,
-        bans: nextState.bans,
-        firstPick: nextState.firstPick,
-      })
+    const changed =
+      nextState.picks !== draftState.picks || nextState.bans !== draftState.bans
+    if (!changed || clearedChampionName === null) {
+      return
     }
-  }
 
-  function handleClearSelectedSlot() {
-    const slot = draftState.selectedSlot
-    if (slot === null) return
-
-    handleClearSlot(slot)
-    selectedSlotButtonRef.current?.focus()
+    const announcement = formatDraftStatusMessage({
+      type: 'clearSlot',
+      championName: clearedChampionName,
+      slot,
+      teamNames,
+    })
+    runWithTransition('champion', () => {
+      setDraftState(nextState)
+      setLiveAnnouncement(announcement)
+    })
+    onDraftChange?.({
+      picks: nextState.picks,
+      bans: nextState.bans,
+      firstPick: nextState.firstPick,
+    })
   }
 
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
@@ -199,22 +232,36 @@ export function DraftBoard({
     })
 
     if (clickMessage !== null) {
-      setFeedbackMessage(clickMessage)
+      setLiveAnnouncement(clickMessage)
       return
     }
 
+    const placedSlot = draftState.selectedSlot
     const nextState = draftSlotsReducer(draftState, {
       type: 'assignChampion',
       championId: champion.id,
     })
+    const changed =
+      nextState.picks !== draftState.picks || nextState.bans !== draftState.bans
+    const announcement =
+      changed && placedSlot !== null
+        ? formatDraftStatusMessage({
+            type: 'placeChampion',
+            firstPick: nextState.firstPick,
+            championName: champion.name,
+            placedSlot,
+            nextSlot: nextState.selectedSlot,
+            teamNames,
+            allPicksFilled: areAllPicksFilled(nextState),
+          })
+        : null
     runWithTransition('champion', () => {
-      setFeedbackMessage(null)
       setDraftState(nextState)
+      if (announcement !== null) {
+        setLiveAnnouncement(announcement)
+      }
     })
-    if (
-      nextState.picks !== draftState.picks ||
-      nextState.bans !== draftState.bans
-    ) {
+    if (changed) {
       setQuery('')
       onDraftChange?.({
         picks: nextState.picks,
@@ -232,7 +279,7 @@ export function DraftBoard({
 
     const result = recordGame(series, game)
     if (!result.ok) {
-      setFeedbackMessage(
+      setLiveAnnouncement(
         formatEngineError(result.error, {
           teamNames,
           resolveChampionName: (championId) =>
@@ -248,44 +295,19 @@ export function DraftBoard({
     )
   }
 
-  const selectedSlot = draftState.selectedSlot
-  const selectedSlotChampionId =
-    selectedSlot === null
-      ? null
-      : (selectedSlot.kind === 'pick' ? draftState.picks : draftState.bans)[
-          selectedSlot.team
-        ][selectedSlot.index]
-  const selectedSlotChampionName =
-    selectedSlotChampionId === null
-      ? null
-      : (championsById.get(selectedSlotChampionId)?.name ??
-        selectedSlotChampionId)
-  const draftStatus = formatDraftStatusMessage({
-    firstPick: draftState.firstPick,
-    selectedSlot,
-    championName: selectedSlotChampionName,
-    teamNames,
-    hasAnyDraftEntry: getUsedChampionIds(draftState).size > 0,
-    allPicksFilled,
-  })
-  const statusLineText = feedbackMessage ?? draftStatus.message
   const selectedTeam = draftState.selectedSlot?.team ?? null
-
-  let statusBarAccentClasses =
-    'border-outline-variant bg-surface-container-high text-on-surface-variant'
-  if (feedbackMessage !== null) {
-    statusBarAccentClasses =
-      'border-outline bg-surface-container-highest text-on-surface'
-  } else if (selectedTeam === 'team1') {
-    statusBarAccentClasses =
-      'border-team1-container bg-team1-container text-on-team1-container'
-  } else if (selectedTeam === 'team2') {
-    statusBarAccentClasses =
-      'border-team2-container bg-team2-container text-on-team2-container'
-  }
 
   return (
     <div className="space-y-6">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {liveAnnouncement}
+      </div>
+
       <div className="space-y-0.5">
         <p className="text-label-small text-on-surface-variant">
           The first-pick team bans first and picks first.
@@ -314,7 +336,7 @@ export function DraftBoard({
       <Card
         ref={draftBoardRef}
         variant="filled"
-        className="sticky top-[var(--draft-tab-row-height)] z-20 isolate min-w-0 py-0 shadow-level-1 medium:static medium:top-auto medium:z-auto medium:isolation-auto medium:py-4 medium:shadow-level-0 medium:contents"
+        className={`${DRAFT_BOARD_TRANSITION_CLASS} sticky top-[var(--draft-tab-row-height)] z-20 isolate min-w-0 py-0 shadow-level-1 medium:static medium:top-auto medium:z-auto medium:isolation-auto medium:py-4 medium:shadow-level-0 medium:contents`}
       >
         <div className="grid grid-cols-2 gap-0 medium:mb-6 medium:grid-cols-1 medium:gap-4 expanded:grid-cols-2">
           <TeamDraftCard
@@ -341,49 +363,15 @@ export function DraftBoard({
             onClearSlot={handleClearSlot}
           />
         </div>
-
-        <WinnerDialog
-          gameNumber={currentGameNumber}
-          teamNames={teamNames}
-          allPicksFilled={allPicksFilled}
-          onRecord={handleRecordGame}
-          onDisabledRecordClick={(reason) => setFeedbackMessage(reason)}
-        />
-
-        <div
-          className="min-w-0 border-t border-outline-variant medium:border-0 medium:pt-0"
-          style={{ viewTransitionName: 'draft-status' }}
-        >
-          <div
-            aria-live="polite"
-            aria-atomic="true"
-            className="flex min-w-0 items-center gap-2"
-          >
-            <div className="min-w-0 flex-1">
-              {draftStatus.caption !== null && (
-                <p className="text-label-small text-on-surface-variant">
-                  {draftStatus.caption}
-                </p>
-              )}
-              <p
-                className={`min-h-9 min-w-0 rounded-small border px-2.5 py-0 text-body-small font-medium transition medium:min-h-0 medium:px-3.5 medium:py-2 medium:text-body-medium ${statusBarAccentClasses}`}
-              >
-                {statusLineText}
-              </p>
-            </div>
-            {selectedSlot !== null && selectedSlotChampionName !== null && (
-              <Button
-                variant="text"
-                aria-label={`Clear ${teamNames[selectedSlot.team]} ${selectedSlot.kind} ${selectedSlot.index + 1}`}
-                onClick={handleClearSelectedSlot}
-                className="min-h-10 shrink-0 medium:min-h-12 expanded:hidden"
-              >
-                Clear
-              </Button>
-            )}
-          </div>
-        </div>
       </Card>
+
+      <WinnerDialog
+        gameNumber={currentGameNumber}
+        teamNames={teamNames}
+        allPicksFilled={allPicksFilled}
+        onRecord={handleRecordGame}
+        onDisabledRecordClick={(reason) => setLiveAnnouncement(reason)}
+      />
 
       <div className="min-w-0">
         <div className="mt-3.5">

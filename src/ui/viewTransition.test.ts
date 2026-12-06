@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  DRAFT_BOARD_TRANSITION_CLASS,
   getChampionViewTransitionName,
   MAX_NAMED_CHAMPION_TILES,
   isViewTransitionCancellation,
@@ -68,5 +69,11 @@ describe('champion view transition names', () => {
 
   it('sets the named tile cap to 48', () => {
     expect(MAX_NAMED_CHAMPION_TILES).toBe(48)
+  })
+})
+
+describe('compact draft board view transition styles', () => {
+  it('uses the class name scoped to the mobile board transition selector', () => {
+    expect(DRAFT_BOARD_TRANSITION_CLASS).toBe('draft-board')
   })
 })
