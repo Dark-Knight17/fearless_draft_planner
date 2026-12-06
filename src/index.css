@@ -1,11 +1,13 @@
 /*
  * Layer scale: component internals use z-0 through z-10 inside isolated components.
- * Compact draft board and Extended FAB use z-20; app bar and tab row use z-30;
+ * Pinned draft stack and Extended FAB use z-20; tab row uses z-30;
  * snackbar uses z-40.
  * Native dialogs use the browser top layer and do not need a z-index.
  */
 @import "tailwindcss";
 @import "./theme/dark.css";
+
+@custom-variant short (@media (max-height: 599px));
 
 @layer base {
   :root {
@@ -28,19 +30,13 @@
 
   html {
     @apply bg-surface scroll-pb-24;
-    scroll-padding-top: var(--draft-tab-row-height);
+    scroll-padding-top: calc(
+      var(--draft-tab-row-height) + var(--pinned-stack-height, 0px)
+    );
   }
 
-  @media (width < 37.5rem) {
-    html {
-      scroll-padding-top: calc(
-        var(--draft-tab-row-height) + var(--draft-board-height, 0px)
-      );
-    }
-
-    .draft-board :focus {
-      scroll-margin-top: calc(0px - var(--draft-board-height, 0px));
-    }
+  .pinned-draft-stack :focus {
+    scroll-margin-top: calc(0px - var(--pinned-stack-height, 0px));
   }
 }
 

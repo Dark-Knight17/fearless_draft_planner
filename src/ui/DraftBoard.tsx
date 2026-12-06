@@ -30,7 +30,7 @@ import {
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import { runWithTransition } from './viewTransition'
-import { useDraftBoardHeight } from './useDraftBoardHeight'
+import { usePinnedStackHeight } from './usePinnedStackHeight'
 import {
   formatChampionClickMessage,
   formatDraftStatusMessage,
@@ -96,9 +96,9 @@ export function DraftBoard({
     initialStatusMessage ?? '',
   )
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
-  const draftBoardRef = useRef<HTMLDivElement>(null)
+  const pinnedStackRef = useRef<HTMLDivElement>(null)
 
-  useDraftBoardHeight(draftBoardRef)
+  usePinnedStackHeight(pinnedStackRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled = areAllPicksFilled(draftState)
@@ -338,7 +338,7 @@ export function DraftBoard({
       </div>
 
       <PinnedDraftStack
-        ref={draftBoardRef}
+        ref={pinnedStackRef}
         board={
           <div className="grid grid-cols-2 gap-0">
             <TeamDraftCard
