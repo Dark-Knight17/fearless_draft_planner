@@ -341,33 +341,35 @@ export function DraftBoard({
       <PinnedDraftStack
         ref={pinnedStackRef}
         board={
-          <div className="grid grid-cols-2 gap-0">
-            <TeamDraftCard
-              team="team1"
-              teamName={series.team1Name}
-              picks={draftState.picks.team1}
-              bans={draftState.bans.team1}
-              selectedSlot={draftState.selectedSlot}
-              selectedSlotButtonRef={selectedSlotButtonRef}
-              championsById={championsById}
-              onSelectSlot={handleSelectSlot}
-              onClearSlot={handleClearSlot}
-              onClearSelectedSlot={handleClearSelectedSlot}
-            />
+          <Card variant="filled" padding="compact" className="min-w-0">
+            <div className="grid grid-cols-2 gap-0">
+              <TeamDraftCard
+                team="team1"
+                teamName={series.team1Name}
+                picks={draftState.picks.team1}
+                bans={draftState.bans.team1}
+                selectedSlot={draftState.selectedSlot}
+                selectedSlotButtonRef={selectedSlotButtonRef}
+                championsById={championsById}
+                onSelectSlot={handleSelectSlot}
+                onClearSlot={handleClearSlot}
+                onClearSelectedSlot={handleClearSelectedSlot}
+              />
 
-            <TeamDraftCard
-              team="team2"
-              teamName={series.team2Name}
-              picks={draftState.picks.team2}
-              bans={draftState.bans.team2}
-              selectedSlot={draftState.selectedSlot}
-              selectedSlotButtonRef={selectedSlotButtonRef}
-              championsById={championsById}
-              onSelectSlot={handleSelectSlot}
-              onClearSlot={handleClearSlot}
-              onClearSelectedSlot={handleClearSelectedSlot}
-            />
-          </div>
+              <TeamDraftCard
+                team="team2"
+                teamName={series.team2Name}
+                picks={draftState.picks.team2}
+                bans={draftState.bans.team2}
+                selectedSlot={draftState.selectedSlot}
+                selectedSlotButtonRef={selectedSlotButtonRef}
+                championsById={championsById}
+                onSelectSlot={handleSelectSlot}
+                onClearSlot={handleClearSlot}
+                onClearSelectedSlot={handleClearSelectedSlot}
+              />
+            </div>
+          </Card>
         }
       />
 

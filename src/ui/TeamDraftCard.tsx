@@ -142,11 +142,11 @@ export function TeamDraftCard({
 
   return (
     <section
-      className={`min-w-0 ${team === 'team1' ? 'pr-2 medium:pr-2.5 expanded:pr-3' : 'border-l border-outline-variant pl-2 medium:pl-2.5 expanded:pl-3'}`}
+      className={`min-w-0 ${team === 'team1' ? 'pr-2 medium:pr-3' : 'border-l border-outline-variant pl-2 medium:pl-3'}`}
       aria-label={`${teamName} draft slots`}
     >
-      <div className="flex h-6 min-w-0 items-center justify-between gap-2">
-        <h2 className="flex min-w-0 flex-1 items-center gap-1.5 text-title-small text-on-surface medium:gap-2 medium:text-title-medium">
+      <div className="flex h-5 min-w-0 items-center justify-between gap-2">
+        <h2 className="flex min-w-0 flex-1 items-center gap-1.5 text-title-small text-on-surface medium:gap-2">
           <TeamMarker team={team} />
           <span className="min-w-0 truncate" title={teamName}>
             {teamName}
@@ -157,7 +157,7 @@ export function TeamDraftCard({
             variant="text"
             aria-label={`Clear ${teamName} ${ownedSelectedSlot.kind} ${ownedSelectedSlot.index + 1}`}
             onClick={() => onClearSelectedSlot(ownedSelectedSlot)}
-            className="-my-2 min-w-12 shrink-0 px-2"
+            className="-my-2.5 min-w-12 shrink-0 px-2"
           >
             Clear
           </Button>
