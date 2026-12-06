@@ -3,6 +3,7 @@ import type { SlotKind } from './draftSlots'
 
 export const COMPACT_DRAFT_SLOT_SIZE_PX = 44
 export const WIDE_DRAFT_SLOT_MAX_SIZE_PX = 56
+export const EXPANDED_DRAFT_SLOT_MAX_SIZE_PX = 64
 export const DRAFT_SLOT_GAP_PX = 4
 export const DRAFT_SLOT_TARGET_MIN_PX = 48
 export const DRAFT_SLOTS_PER_ROW = 5
@@ -17,6 +18,7 @@ export interface DraftSlotClassOptions {
 export function getDraftSlotSizePx(
   availableRowWidth: number,
   isMediumUp: boolean,
+  isExpandedUp = false,
 ): number {
   if (!isMediumUp) {
     return COMPACT_DRAFT_SLOT_SIZE_PX
@@ -24,7 +26,10 @@ export function getDraftSlotSizePx(
 
   const totalGap = DRAFT_SLOT_GAP_PX * (DRAFT_SLOTS_PER_ROW - 1)
   const slotWidth = Math.max(0, (availableRowWidth - totalGap) / DRAFT_SLOTS_PER_ROW)
-  return Math.min(WIDE_DRAFT_SLOT_MAX_SIZE_PX, slotWidth)
+  const maxSlotSize = isExpandedUp
+    ? EXPANDED_DRAFT_SLOT_MAX_SIZE_PX
+    : WIDE_DRAFT_SLOT_MAX_SIZE_PX
+  return Math.min(maxSlotSize, slotWidth)
 }
 
 export interface DraftSlotPresentation {
@@ -39,7 +44,7 @@ export interface DraftSlotPresentation {
 }
 
 const BASE_DRAFT_SLOT_CLASSES =
-  'relative col-start-1 row-start-1 flex h-11 w-11 aspect-square min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small text-center before:absolute before:top-1/2 before:left-1/2 before:h-12 before:w-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard medium:h-auto medium:w-full medium:max-w-[3.5rem]'
+  'relative col-start-1 row-start-1 flex h-11 w-11 aspect-square min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small text-center before:absolute before:top-1/2 before:left-1/2 before:h-12 before:w-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard medium:h-auto medium:w-full medium:max-w-[3.5rem] expanded:max-w-16'
 
 const FILLED_NUMBER_BADGE_CLASSES =
   'absolute top-1 left-1 z-10 rounded-extra-small bg-scrim/75 px-1 text-label-small tabular-nums text-on-surface'

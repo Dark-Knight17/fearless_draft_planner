@@ -103,8 +103,8 @@ export function TeamDraftCard({
                   src={champion.iconUrl}
                   alt=""
                   loading="lazy"
-                  width={56}
-                  height={56}
+                  width={64}
+                  height={64}
                   className={presentation.imageClasses}
                 />
               )}
@@ -164,27 +164,31 @@ export function TeamDraftCard({
         <div
           role="group"
           aria-label={`${teamName} picks`}
-          className="min-w-0 expanded:flex expanded:items-center expanded:gap-2"
+          className="min-w-0 medium:flex medium:justify-center"
         >
-          <h3 className="text-center text-label-small text-on-surface-variant medium:text-left expanded:w-9 expanded:shrink-0">
-            Picks
-          </h3>
-          <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:w-full medium:max-w-[18.5rem] medium:grid-cols-5 medium:gap-1 expanded:mt-0">
-            {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
-          </ul>
+          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem]">
+            <h3 className="text-center text-label-small text-on-surface-variant medium:text-left">
+              Picks
+            </h3>
+            <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1">
+              {SLOT_INDICES.map((index) => renderSlotButton('pick', index))}
+            </ul>
+          </div>
         </div>
 
         <div
           role="group"
           aria-label={`${teamName} bans`}
-          className="min-w-0 expanded:flex expanded:items-center expanded:gap-2"
+          className="min-w-0 medium:flex medium:justify-center"
         >
-          <h3 className="text-center text-label-small text-on-surface-variant medium:text-left expanded:w-9 expanded:shrink-0">
-            Bans
-          </h3>
-          <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:w-full medium:max-w-[18.5rem] medium:grid-cols-5 medium:gap-1 expanded:mt-0">
-            {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
-          </ul>
+          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem]">
+            <h3 className="text-center text-label-small text-on-surface-variant medium:text-left">
+              Bans
+            </h3>
+            <ul className="mt-0.5 grid grid-cols-1 gap-1 medium:grid-cols-5 medium:gap-1">
+              {SLOT_INDICES.map((index) => renderSlotButton('ban', index))}
+            </ul>
+          </div>
         </div>
       </div>
     </section>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMPACT_DRAFT_SLOT_SIZE_PX,
+  EXPANDED_DRAFT_SLOT_MAX_SIZE_PX,
   WIDE_DRAFT_SLOT_MAX_SIZE_PX,
   getDraftSlotClasses,
   getDraftSlotPresentation,
@@ -13,13 +14,25 @@ const FORBIDDEN_TOKEN_PATTERN =
 describe('getDraftSlotSizePx', () => {
   it('returns 44px below medium regardless of available width', () => {
     expect(getDraftSlotSizePx(140, false)).toBe(COMPACT_DRAFT_SLOT_SIZE_PX)
-    expect(getDraftSlotSizePx(400, false)).toBe(COMPACT_DRAFT_SLOT_SIZE_PX)
+    expect(getDraftSlotSizePx(400, false, true)).toBe(
+      COMPACT_DRAFT_SLOT_SIZE_PX,
+    )
   })
 
-  it('caps medium-up square slots at 56px and shrinks smoothly below 296px row width', () => {
+  it('caps medium square slots at 56px and shrinks smoothly below 296px row width', () => {
     expect(getDraftSlotSizePx(256, true)).toBe(48)
     expect(getDraftSlotSizePx(296, true)).toBe(WIDE_DRAFT_SLOT_MAX_SIZE_PX)
     expect(getDraftSlotSizePx(500, true)).toBe(WIDE_DRAFT_SLOT_MAX_SIZE_PX)
+  })
+
+  it('caps expanded-up square slots at 64px and shrinks smoothly below 336px row width', () => {
+    expect(getDraftSlotSizePx(296, true, true)).toBe(56)
+    expect(getDraftSlotSizePx(336, true, true)).toBe(
+      EXPANDED_DRAFT_SLOT_MAX_SIZE_PX,
+    )
+    expect(getDraftSlotSizePx(600, true, true)).toBe(
+      EXPANDED_DRAFT_SLOT_MAX_SIZE_PX,
+    )
   })
 })
 
@@ -60,7 +73,7 @@ describe('getDraftSlotClasses', () => {
     expect(emptyBan).toContain('border-dashed')
   })
 
-  it('scales square slots up to 56px (3.5rem) from medium up with no expanded row layout overrides', () => {
+  it('scales square slots up to 56px from medium and 64px from expanded', () => {
     const classes = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -72,6 +85,7 @@ describe('getDraftSlotClasses', () => {
     expect(classes).toContain('medium:h-auto')
     expect(classes).toContain('medium:w-full')
     expect(classes).toContain('medium:max-w-[3.5rem]')
+    expect(classes).toContain('expanded:max-w-16')
     expect(classes).not.toContain('medium:before:hidden')
     expect(classes).not.toContain('expanded:aspect-auto')
     expect(classes).not.toContain('expanded:justify-start')
