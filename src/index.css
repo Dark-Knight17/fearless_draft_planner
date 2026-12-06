@@ -394,6 +394,29 @@ option {
   mix-blend-mode: normal;
 }
 
+@media (min-width: 52.5rem) and (min-height: 740px) {
+  .pinned-draft-toolbar {
+    view-transition-name: pinned-draft-toolbar;
+  }
+}
+
+::view-transition-group(pinned-draft-toolbar) {
+  z-index: 10;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(pinned-draft-toolbar) {
+  display: none;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(pinned-draft-toolbar) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 ::view-transition-group(snackbar) {
   z-index: 40;
 }

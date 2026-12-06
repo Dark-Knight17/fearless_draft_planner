@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PINNED_DRAFT_STACK_TRANSITION_CLASS,
+  PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS,
   getChampionViewTransitionName,
   MAX_NAMED_CHAMPION_TILES,
   isViewTransitionCancellation,
@@ -75,5 +76,9 @@ describe('champion view transition names', () => {
 describe('pinned draft stack view transition styles', () => {
   it('uses the class name scoped to the pinned draft stack transition selector', () => {
     expect(PINNED_DRAFT_STACK_TRANSITION_CLASS).toBe('pinned-draft-stack')
+  })
+
+  it('uses the class name scoped to the pinned draft toolbar transition selector', () => {
+    expect(PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS).toBe('pinned-draft-toolbar')
   })
 })

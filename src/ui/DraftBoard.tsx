@@ -33,7 +33,10 @@ import {
   hasAnyFilledSlot,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
-import { runWithTransition } from './viewTransition'
+import {
+  PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS,
+  runWithTransition,
+} from './viewTransition'
 import { usePinnedStackHeight } from './usePinnedStackHeight'
 import {
   formatChampionClickMessage,
@@ -430,7 +433,7 @@ export function DraftBoard({
       >
         <div
           ref={toolbarRef}
-          className="min-w-0 border-b border-outline-variant pb-3 expanded:tall:sticky expanded:tall:top-[calc(var(--draft-tab-row-height)+var(--pinned-stack-height,0px))] expanded:tall:z-10 expanded:tall:-mx-3 expanded:tall:-mt-3 expanded:tall:bg-surface-container-low expanded:tall:px-3 expanded:tall:pt-3 short:static short:top-auto short:z-auto"
+          className={`${PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS} min-w-0 border-b border-outline-variant pb-3 expanded:tall:sticky expanded:tall:top-[calc(var(--draft-tab-row-height)+var(--pinned-stack-height,0px))] expanded:tall:z-10 expanded:tall:-mx-3 expanded:tall:-mt-3 expanded:tall:bg-surface-container-low expanded:tall:px-3 expanded:tall:pt-3 short:static short:top-auto short:z-auto`}
         >
           <FilterBar
             inlineOnCompact

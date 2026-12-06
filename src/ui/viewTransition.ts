@@ -2,6 +2,7 @@ import { flushSync } from 'react-dom'
 
 export const MAX_NAMED_CHAMPION_TILES = 48
 export const PINNED_DRAFT_STACK_TRANSITION_CLASS = 'pinned-draft-stack'
+export const PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS = 'pinned-draft-toolbar'
 
 interface ViewTransitionResult {
   ready: Promise<void>
