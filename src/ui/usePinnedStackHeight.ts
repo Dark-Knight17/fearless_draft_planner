@@ -1,59 +1,80 @@
 import { useLayoutEffect } from 'react'
 import type { RefObject } from 'react'
-import { publishedPinnedStackHeight } from './pinnedStackHeight'
+import { publishedPinnedHeights } from './pinnedStackHeight'
+import type { PinnedElementMeasurement } from './pinnedStackHeight'
 
 const PINNED_STACK_HEIGHT_PROPERTY = '--pinned-stack-height'
+const PINNED_TOOLBAR_HEIGHT_PROPERTY = '--pinned-toolbar-height'
 
-export function usePinnedStackHeight<T extends HTMLElement>(
-  stackRef: RefObject<T | null>,
-): void {
+function measureElement(element: HTMLElement | null): PinnedElementMeasurement {
+  if (element === null) {
+    return { position: 'static', height: 0 }
+  }
+
+  const style = window.getComputedStyle(element)
+  const isHidden =
+    element.hidden ||
+    style.display === 'none' ||
+    style.visibility === 'hidden' ||
+    style.visibility === 'collapse' ||
+    element.getClientRects().length === 0
+
+  return {
+    position: style.position,
+    height: isHidden ? 0 : element.getBoundingClientRect().height,
+  }
+}
+
+export function usePinnedStackHeight<
+  S extends HTMLElement,
+  T extends HTMLElement = HTMLElement,
+>(stackRef: RefObject<S | null>, toolbarRef?: RefObject<T | null>): void {
   useLayoutEffect(() => {
     const root = document.documentElement
     const stack = stackRef.current
+    const toolbar = toolbarRef?.current ?? null
 
-    function resetStackHeight() {
+    function resetHeights() {
       root.style.setProperty(PINNED_STACK_HEIGHT_PROPERTY, '0px')
+      root.style.setProperty(PINNED_TOOLBAR_HEIGHT_PROPERTY, '0px')
     }
 
-    if (stack === null) {
-      resetStackHeight()
-      return resetStackHeight
+    if (stack === null && toolbar === null) {
+      resetHeights()
+      return resetHeights
     }
 
-    const observedStack = stack
+    function updateHeights() {
+      const { stackHeight, toolbarHeight } = publishedPinnedHeights(
+        measureElement(stack),
+        toolbar === null ? undefined : measureElement(toolbar),
+      )
 
-    function updateStackHeight() {
-      const style = window.getComputedStyle(observedStack)
-      const isHidden =
-        observedStack.hidden ||
-        style.display === 'none' ||
-        style.visibility === 'hidden' ||
-        style.visibility === 'collapse' ||
-        observedStack.getClientRects().length === 0
-      const height = isHidden
-        ? 0
-        : observedStack.getBoundingClientRect().height
-      const publishedHeight = publishedPinnedStackHeight(style.position, height)
-
+      root.style.setProperty(PINNED_STACK_HEIGHT_PROPERTY, `${stackHeight}px`)
       root.style.setProperty(
-        PINNED_STACK_HEIGHT_PROPERTY,
-        `${publishedHeight}px`,
+        PINNED_TOOLBAR_HEIGHT_PROPERTY,
+        `${toolbarHeight}px`,
       )
     }
 
-    updateStackHeight()
+    updateHeights()
 
     const observer =
       typeof ResizeObserver === 'function'
-        ? new ResizeObserver(updateStackHeight)
+        ? new ResizeObserver(updateHeights)
         : null
-    observer?.observe(observedStack)
-    window.addEventListener('resize', updateStackHeight)
+    if (stack !== null) {
+      observer?.observe(stack)
+    }
+    if (toolbar !== null) {
+      observer?.observe(toolbar)
+    }
+    window.addEventListener('resize', updateHeights)
 
     return () => {
       observer?.disconnect()
-      window.removeEventListener('resize', updateStackHeight)
-      resetStackHeight()
+      window.removeEventListener('resize', updateHeights)
+      resetHeights()
     }
-  }, [stackRef])
+  }, [stackRef, toolbarRef])
 }
