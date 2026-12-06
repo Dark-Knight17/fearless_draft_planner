@@ -1,16 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import {
+  CHAMPION_GRID_LIST_CLASSES,
+  getChampionGridColumnCount,
   getChampionTileAccessibleDescription,
   getChampionTileAriaLabel,
   getChampionTilePresentation,
+  shouldRenderTileStatusLine,
 } from './championTileClasses'
 import type { ChampionTileStatus } from './championTileClasses'
 
 const FORBIDDEN_TOKEN_PATTERN =
   /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[0-9a-fA-F]{3,8}\b|\b(?:dark|light):|\brounded-(?:sm|md|lg|xl|2xl|3xl)\b|\btext-(?:xs|sm|base|lg|xl|2xl)\b|\b(?:sm|md|lg|xl|2xl):/
 
+describe('champion grid and tile layout helpers', () => {
+  it('uses auto-fill minmax with the shared --champion-tile-min-width variable and 8px gap', () => {
+    expect(CHAMPION_GRID_LIST_CLASSES).toContain('--champion-tile-min-width')
+    expect(CHAMPION_GRID_LIST_CLASSES).toContain('auto-fill')
+    expect(CHAMPION_GRID_LIST_CLASSES).toContain('gap-2')
+  })
+
+  it('computes expected column counts for compact and medium-up container widths', () => {
+    expect(getChampionGridColumnCount(264, false)).toBe(3)
+    expect(getChampionGridColumnCount(304, false)).toBe(4)
+    expect(getChampionGridColumnCount(356, false)).toBe(5)
+    expect(getChampionGridColumnCount(528, true)).toBe(6)
+    expect(getChampionGridColumnCount(768, true)).toBe(9)
+    expect(getChampionGridColumnCount(1080, true)).toBe(13)
+  })
+
+  it('renders a status line only when a status label is present', () => {
+    expect(shouldRenderTileStatusLine(null)).toBe(false)
+    expect(shouldRenderTileStatusLine('Picked')).toBe(true)
+    expect(shouldRenderTileStatusLine('Banned')).toBe(true)
+    expect(shouldRenderTileStatusLine('Locked · Game 1')).toBe(true)
+  })
+})
+
 describe('getChampionTilePresentation', () => {
-  it('renders available tiles with a selected slot as interactive with state-layer, focus-ring, full contrast, and hidden status label', () => {
+  it('renders available tiles with a selected slot as interactive with compact surface-container styling and no empty status line', () => {
     const presentation = getChampionTilePresentation({
       status: { kind: 'available' },
       selectedTeam: 'team1',
@@ -21,8 +48,10 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.overlayClasses).toBeNull()
     expect(presentation.statusIcon).toBeNull()
     expect(presentation.statusLabel).toBeNull()
-    expect(presentation.tileClasses).toContain('bg-surface-container-low')
-    expect(presentation.tileClasses).toContain('rounded-medium')
+    expect(presentation.showStatusLine).toBe(false)
+    expect(presentation.tileClasses).toContain('bg-surface-container')
+    expect(presentation.tileClasses).toContain('rounded-small')
+    expect(presentation.tileClasses).toContain('p-1.5')
     expect(presentation.tileClasses).toContain('isolate')
     expect(presentation.tileClasses).toContain('focus-ring')
     expect(presentation.tileClasses).toContain('state-layer')
@@ -31,7 +60,8 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.tileClasses).toContain('ease-standard')
     expect(presentation.imageClasses).not.toContain('grayscale')
     expect(presentation.imageClasses).not.toContain('opacity-75')
-    expect(presentation.nameClasses).toContain('text-label-medium')
+    expect(presentation.nameClasses).toContain('text-label-small')
+    expect(presentation.nameClasses).toContain('truncate')
     expect(presentation.nameClasses).toContain('text-on-surface')
     expect(presentation.statusLabelClasses).toContain('text-label-small')
   })
@@ -43,6 +73,7 @@ describe('getChampionTilePresentation', () => {
     })
 
     expect(presentation.statusLabel).toBeNull()
+    expect(presentation.showStatusLine).toBe(false)
     expect(presentation.tileClasses).not.toContain('state-layer')
     expect(presentation.tileClasses).toContain('cursor-default')
     expect(presentation.tileClasses).toContain('focus-ring')
@@ -50,7 +81,7 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.nameClasses).toContain('text-on-surface-variant')
   })
 
-  it('preserves the lock game hint on available tiles when rendered in PoolsView', () => {
+  it('preserves the lock game hint and renders the status line on available tiles in PoolsView', () => {
     const presentation = getChampionTilePresentation({
       status: { kind: 'available' },
       selectedTeam: 'team2',
@@ -58,6 +89,7 @@ describe('getChampionTilePresentation', () => {
     })
 
     expect(presentation.statusLabel).toBe('Locked · Game 2')
+    expect(presentation.showStatusLine).toBe(true)
     expect(presentation.tileClasses).toContain('state-layer')
   })
 

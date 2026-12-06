@@ -11,11 +11,41 @@ export interface ChampionTilePresentationInput {
   lockedGameNumber?: number
 }
 
+export const COMPACT_CHAMPION_TILE_MIN_WIDTH_PX = 64
+export const MEDIUM_CHAMPION_TILE_MIN_WIDTH_PX = 72
+export const CHAMPION_GRID_GAP_PX = 8
+export const CHAMPION_GRID_LIST_CLASSES =
+  'grid grid-cols-[repeat(auto-fill,minmax(var(--champion-tile-min-width),1fr))] gap-2'
+
+export function getChampionGridColumnCount(
+  containerWidth: number,
+  isMediumUp: boolean,
+): number {
+  const minTileWidth = isMediumUp
+    ? MEDIUM_CHAMPION_TILE_MIN_WIDTH_PX
+    : COMPACT_CHAMPION_TILE_MIN_WIDTH_PX
+  if (containerWidth <= minTileWidth) {
+    return 1
+  }
+  return Math.max(
+    1,
+    Math.floor(
+      (containerWidth + CHAMPION_GRID_GAP_PX) /
+        (minTileWidth + CHAMPION_GRID_GAP_PX),
+    ),
+  )
+}
+
+export function shouldRenderTileStatusLine(statusLabel: string | null): boolean {
+  return statusLabel !== null
+}
+
 export interface ChampionTilePresentation {
   markerTeam: Team | null
   overlayIcon: 'block' | 'lock' | null
   statusIcon: 'check' | null
   statusLabel: string | null
+  showStatusLine: boolean
   tileClasses: string
   imageClasses: string
   overlayClasses: string | null
@@ -24,19 +54,19 @@ export interface ChampionTilePresentation {
 }
 
 const BASE_TILE_CLASSES =
-  'isolate flex w-full min-w-0 flex-col items-center gap-1.5 rounded-medium bg-surface-container-low p-2 medium:p-2.5 text-center focus-ring transition-[box-shadow,background-color,color] duration-[var(--duration-short4)] ease-standard'
+  'isolate flex w-full min-w-0 flex-col items-center gap-1 rounded-small bg-surface-container p-1.5 text-center focus-ring transition-[box-shadow,background-color,color] duration-[var(--duration-short4)] ease-standard'
 
 const BASE_IMAGE_CLASSES =
-  'h-16 w-16 rounded-small bg-surface-container-high object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'
+  'h-full w-full rounded-small bg-surface-container-high object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'
 
 const BASE_NAME_CLASSES =
-  'w-full truncate text-label-medium transition-colors duration-[var(--duration-short4)] ease-standard'
+  'w-full truncate text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const BASE_STATUS_LABEL_CLASSES =
-  'inline-flex min-h-4 items-center justify-center gap-1 text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
+  'inline-flex w-full min-w-0 items-center justify-center gap-0.5 text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const CIRCLE_OVERLAY_CLASSES =
-  'inline-flex h-8 w-8 items-center justify-center rounded-full bg-scrim/75 text-on-surface'
+  'inline-flex h-6 w-6 items-center justify-center rounded-full bg-scrim/75 text-on-surface medium:h-7 medium:w-7'
 
 export function getChampionTilePresentation({
   status,
@@ -49,6 +79,7 @@ export function getChampionTilePresentation({
         lockedGameNumber !== undefined
           ? `Locked · Game ${lockedGameNumber}`
           : null
+      const showStatusLine = shouldRenderTileStatusLine(statusLabel)
 
       if (selectedTeam === null) {
         return {
@@ -56,6 +87,7 @@ export function getChampionTilePresentation({
           overlayIcon: null,
           statusIcon: null,
           statusLabel,
+          showStatusLine,
           tileClasses: `${BASE_TILE_CLASSES} cursor-default text-on-surface-variant`,
           imageClasses: `${BASE_IMAGE_CLASSES} opacity-75`,
           overlayClasses: null,
@@ -69,6 +101,7 @@ export function getChampionTilePresentation({
         overlayIcon: null,
         statusIcon: null,
         statusLabel,
+        showStatusLine,
         tileClasses: `${BASE_TILE_CLASSES} state-layer cursor-pointer text-on-surface`,
         imageClasses: BASE_IMAGE_CLASSES,
         overlayClasses: null,
@@ -85,12 +118,14 @@ export function getChampionTilePresentation({
           : 'ring-3 ring-inset ring-team2'
       const teamTextClass =
         status.team === 'team1' ? 'text-team1' : 'text-team2'
+      const statusLabel = status.kind === 'picked' ? 'Picked' : 'Added'
 
       return {
         markerTeam: status.team,
         overlayIcon: null,
         statusIcon: 'check',
-        statusLabel: status.kind === 'picked' ? 'Picked' : 'Added',
+        statusLabel,
+        showStatusLine: shouldRenderTileStatusLine(statusLabel),
         tileClasses: `${BASE_TILE_CLASSES} cursor-not-allowed ${ringClasses}`,
         imageClasses: BASE_IMAGE_CLASSES,
         overlayClasses: null,
@@ -100,11 +135,13 @@ export function getChampionTilePresentation({
     }
 
     case 'banned': {
+      const statusLabel = 'Banned'
       return {
         markerTeam: status.team,
         overlayIcon: 'block',
         statusIcon: null,
-        statusLabel: 'Banned',
+        statusLabel,
+        showStatusLine: shouldRenderTileStatusLine(statusLabel),
         tileClasses: `${BASE_TILE_CLASSES} cursor-not-allowed`,
         imageClasses: `${BASE_IMAGE_CLASSES} grayscale`,
         overlayClasses: CIRCLE_OVERLAY_CLASSES,
@@ -114,14 +151,16 @@ export function getChampionTilePresentation({
     }
 
     case 'locked': {
+      const statusLabel =
+        lockedGameNumber !== undefined
+          ? `Locked · Game ${lockedGameNumber}`
+          : 'Locked'
       return {
         markerTeam: null,
         overlayIcon: 'lock',
         statusIcon: null,
-        statusLabel:
-          lockedGameNumber !== undefined
-            ? `Locked · Game ${lockedGameNumber}`
-            : 'Locked',
+        statusLabel,
+        showStatusLine: shouldRenderTileStatusLine(statusLabel),
         tileClasses: `${BASE_TILE_CLASSES} cursor-not-allowed`,
         imageClasses: `${BASE_IMAGE_CLASSES} grayscale opacity-50`,
         overlayClasses: CIRCLE_OVERLAY_CLASSES,

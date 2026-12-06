@@ -13,6 +13,7 @@
   :root {
     --draft-tab-row-height: 3.0625rem;
     --pool-matrix-pinned-width: 4.5rem;
+    --champion-tile-min-width: 4rem;
     --extended-fab-height: 3.5rem;
     --extended-fab-bottom-offset: calc(1rem + env(safe-area-inset-bottom));
     --snackbar-fab-gap: 1rem;
@@ -25,6 +26,7 @@
   @media (min-width: 37.5rem) {
     :root {
       --pool-matrix-pinned-width: 11rem;
+      --champion-tile-min-width: 4.5rem;
     }
   }
 

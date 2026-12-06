@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
 import { ChampionTile } from './ChampionTile'
+import { CHAMPION_GRID_LIST_CLASSES } from './championTileClasses'
 import type { GroupedChampions, StatusFilter } from './championFilters'
 import { getChampionStatus } from './championStatus'
 import type { ChampionStatus, DraftUsage } from './championStatus'
@@ -20,9 +21,6 @@ export interface ChampionGridProps {
   teamNames: Record<Team, string>
   onChampionClick: (champion: Champion, status: ChampionStatus) => void
 }
-
-const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-2 medium:grid-cols-5 medium:gap-3 expanded:grid-cols-7 large:grid-cols-10'
 
 const STATUS_LABELS: Record<Exclude<StatusFilter, 'all'>, string> = {
   available: 'Available',
@@ -48,7 +46,7 @@ export function ChampionGrid({
     tileOffset: number,
   ) {
     return (
-      <ul className={GRID_LIST_CLASSES}>
+      <ul className={CHAMPION_GRID_LIST_CLASSES}>
         {champions.map((champion, index) => {
           const status = getChampionStatus(champion.id, draftUsage, lockedIds)
           const viewTransitionName =

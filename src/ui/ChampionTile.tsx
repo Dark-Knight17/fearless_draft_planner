@@ -76,7 +76,7 @@ export function ChampionTile<
         onClick={() => onClick(champion, status)}
         className={presentation.tileClasses}
       >
-        <span className="relative inline-flex h-16 w-16 shrink-0">
+        <span className="relative inline-flex aspect-square w-full max-w-[3.5rem] shrink-0 medium:max-w-16">
           <img
             src={champion.iconUrl}
             alt={champion.name}
@@ -93,7 +93,11 @@ export function ChampionTile<
                 className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-small"
               >
                 <span className={presentation.overlayClasses}>
-                  <Icon name={presentation.overlayIcon} size={18} />
+                  <Icon
+                    name={presentation.overlayIcon}
+                    size={14}
+                    className="medium:h-4 medium:w-4"
+                  />
                 </span>
               </span>
             )}
@@ -101,25 +105,32 @@ export function ChampionTile<
           {presentation.markerTeam !== null && (
             <TeamMarker
               team={presentation.markerTeam}
-              className="pointer-events-none absolute -top-1.5 -right-1.5 shadow-level-1"
+              size="compact"
+              className="pointer-events-none absolute top-0.5 right-0.5 shadow-level-1"
             />
           )}
         </span>
 
-        <span className={presentation.nameClasses}>{champion.name}</span>
-
-        <span aria-hidden="true" className={presentation.statusLabelClasses}>
-          {presentation.statusIcon !== null && (
-            <Icon
-              name={presentation.statusIcon}
-              size={14}
-              className="shrink-0"
-            />
-          )}
-          {presentation.statusLabel !== null && (
-            <span className="truncate">{presentation.statusLabel}</span>
-          )}
+        <span className={presentation.nameClasses} title={champion.name}>
+          {champion.name}
         </span>
+
+        {presentation.showStatusLine && (
+          <span aria-hidden="true" className={presentation.statusLabelClasses}>
+            {presentation.statusIcon !== null && (
+              <Icon
+                name={presentation.statusIcon}
+                size={12}
+                className="shrink-0"
+              />
+            )}
+            {presentation.statusLabel !== null && (
+              <span className="min-w-0 truncate">
+                {presentation.statusLabel}
+              </span>
+            )}
+          </span>
+        )}
 
         {accessibleDescription !== null && (
           <span id={descriptionId} className="sr-only">

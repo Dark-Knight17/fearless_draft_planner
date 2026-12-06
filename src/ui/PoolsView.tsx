@@ -5,6 +5,7 @@ import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
+import { CHAMPION_GRID_LIST_CLASSES } from './championTileClasses'
 import { FilterBar } from './FilterBar'
 import { FilterDropdownChip } from './FilterDropdownChip'
 import type { FilterDropdownChipOption } from './FilterDropdownChip'
@@ -29,9 +30,6 @@ export interface PoolsViewProps {
   poolState: PoolState
   onPoolAction: Dispatch<PoolAction>
 }
-
-const GRID_LIST_CLASSES =
-  'grid grid-cols-3 gap-2 medium:grid-cols-5 medium:gap-3 expanded:grid-cols-7 large:grid-cols-10'
 
 const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
   { value: 'all', label: 'All' },
@@ -242,7 +240,7 @@ export function PoolsView({
         </p>
       ) : (
         <section aria-label="Pool champion picker">
-          <ul className={GRID_LIST_CLASSES}>
+          <ul className={CHAMPION_GRID_LIST_CLASSES}>
             {filteredChampions.map((champion, index) => {
               const tileStatus: ChampionTileStatus =
                 selectedCell !== null && selectedCellChampionIds.has(champion.id)
