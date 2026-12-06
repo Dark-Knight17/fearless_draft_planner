@@ -1,11 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { getDraftSlotClasses } from './draftSlotClasses'
+import {
+  COMPACT_DRAFT_SLOT_SIZE_PX,
+  WIDE_DRAFT_SLOT_MAX_SIZE_PX,
+  getDraftSlotClasses,
+  getDraftSlotSizePx,
+} from './draftSlotClasses'
 
 const FORBIDDEN_TOKEN_PATTERN =
   /\b(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-|#[0-9a-fA-F]{3,8}\b|\b(?:dark|light):|\brounded-(?:sm|md|lg|xl|2xl|3xl)\b|\btext-(?:xs|sm|base|lg|xl|2xl)\b|\b(?:sm|md|lg|xl|2xl):/
 
+describe('getDraftSlotSizePx', () => {
+  it('returns 44px below medium regardless of available width', () => {
+    expect(getDraftSlotSizePx(140, false)).toBe(COMPACT_DRAFT_SLOT_SIZE_PX)
+    expect(getDraftSlotSizePx(400, false)).toBe(COMPACT_DRAFT_SLOT_SIZE_PX)
+  })
+
+  it('caps medium-up square slots at 56px and shrinks smoothly below 296px row width', () => {
+    expect(getDraftSlotSizePx(256, true)).toBe(48)
+    expect(getDraftSlotSizePx(296, true)).toBe(WIDE_DRAFT_SLOT_MAX_SIZE_PX)
+    expect(getDraftSlotSizePx(500, true)).toBe(WIDE_DRAFT_SLOT_MAX_SIZE_PX)
+  })
+})
+
 describe('getDraftSlotClasses', () => {
-  it('styles empty pick and ban slots with compact target extension, state-layer, and focus-ring', () => {
+  it('styles empty pick and ban slots as 44px squares with 48x48 ::before hit targets', () => {
     const emptyPick = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -20,14 +38,14 @@ describe('getDraftSlotClasses', () => {
     })
 
     expect(emptyPick).toContain('h-11')
-    expect(emptyPick).toContain('min-w-12')
-    expect(emptyPick).toContain('w-full')
+    expect(emptyPick).toContain('w-11')
+    expect(emptyPick).toContain('aspect-square')
     expect(emptyPick).toContain('before:top-1/2')
+    expect(emptyPick).toContain('before:left-1/2')
     expect(emptyPick).toContain('before:h-12')
+    expect(emptyPick).toContain('before:w-12')
+    expect(emptyPick).toContain('before:-translate-x-1/2')
     expect(emptyPick).toContain('before:-translate-y-1/2')
-    expect(emptyPick).toContain('medium:min-h-12')
-    expect(emptyPick).toContain('medium:max-w-[4.5rem]')
-    expect(emptyPick).toContain('medium:aspect-square')
     expect(emptyPick).toContain('rounded-small')
     expect(emptyPick).toContain('border')
     expect(emptyPick).toContain('border-outline')
@@ -41,7 +59,7 @@ describe('getDraftSlotClasses', () => {
     expect(emptyBan).toContain('border-dashed')
   })
 
-  it('uses square icon-only slots capped at 72px from medium up with no expanded row layout overrides', () => {
+  it('scales square slots up to 56px (3.5rem) from medium up with no expanded row layout overrides', () => {
     const classes = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -49,10 +67,11 @@ describe('getDraftSlotClasses', () => {
       isSelected: false,
     })
 
-    expect(classes).toContain('w-full')
-    expect(classes).toContain('min-w-12')
-    expect(classes).toContain('medium:aspect-square')
-    expect(classes).toContain('medium:max-w-[4.5rem]')
+    expect(classes).toContain('aspect-square')
+    expect(classes).toContain('medium:h-auto')
+    expect(classes).toContain('medium:w-full')
+    expect(classes).toContain('medium:max-w-[3.5rem]')
+    expect(classes).not.toContain('medium:before:hidden')
     expect(classes).not.toContain('expanded:aspect-auto')
     expect(classes).not.toContain('expanded:justify-start')
   })
