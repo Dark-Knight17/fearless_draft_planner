@@ -300,6 +300,12 @@ describe('formatDraftStatusMessage', () => {
       }),
     ).toBe('Cleared Zephyr from Amber Hawks pick 3.')
   })
+
+  it('announces when the entire draft is cleared', () => {
+    expect(formatDraftStatusMessage({ type: 'resetDraft' })).toBe(
+      'Draft cleared.',
+    )
+  })
 })
 
 describe('formatChampionClickMessage', () => {

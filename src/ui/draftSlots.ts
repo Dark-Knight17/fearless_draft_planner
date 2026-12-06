@@ -39,6 +39,7 @@ export type DraftAction =
   | { type: 'setFirstPick'; team: Team }
   | { type: 'assignChampion'; championId: string }
   | { type: 'clearSlot'; slot: DraftSlot }
+  | { type: 'resetDraft' }
 
 export const DRAFT_TURN_DEFINITIONS = [
   { phase: 'ban1', actor: 'first', kind: 'ban', index: 0 },
@@ -230,6 +231,10 @@ export function getUsedChampionIds(state: DraftState): Set<string> {
   return used
 }
 
+export function hasAnyFilledSlot(state: DraftState): boolean {
+  return getUsedChampionIds(state).size > 0
+}
+
 export function draftSlotsReducer(
   state: DraftState,
   action: DraftAction,
@@ -272,6 +277,10 @@ export function draftSlotsReducer(
 
     case 'clearSlot': {
       return updateSlotGroup(state, action.slot, null)
+    }
+
+    case 'resetDraft': {
+      return createInitialDraftState(state.firstPick)
     }
   }
 }

@@ -8,6 +8,7 @@ export interface ConfirmDialogProps {
   confirmLabel: string
   onConfirm: () => void
   onCancel: () => void
+  onMissingTriggerFocus?: () => void
 }
 
 export function ConfirmDialog({
@@ -17,9 +18,16 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onCancel,
+  onMissingTriggerFocus,
 }: ConfirmDialogProps) {
   return (
-    <DialogShell open={open} title={title} body={body} onClose={onCancel}>
+    <DialogShell
+      open={open}
+      title={title}
+      body={body}
+      onClose={onCancel}
+      onMissingTriggerFocus={onMissingTriggerFocus}
+    >
       <div className="mt-6 flex justify-end gap-2">
         <Button
           variant="text"

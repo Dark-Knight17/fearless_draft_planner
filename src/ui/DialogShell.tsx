@@ -8,6 +8,7 @@ export interface DialogShellProps {
   title: string
   body: string
   onClose: () => void
+  onMissingTriggerFocus?: () => void
   closeDialogRef?: DialogCloseRef
   children: ReactNode
 }
@@ -17,19 +18,30 @@ export function DialogShell({
   title,
   body,
   onClose,
+  onMissingTriggerFocus,
   closeDialogRef,
   children,
 }: DialogShellProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
+  const missingTriggerFocusRef = useRef(onMissingTriggerFocus)
   const titleId = useId()
   const bodyId = useId()
+
+  useEffect(() => {
+    missingTriggerFocusRef.current = onMissingTriggerFocus
+  }, [onMissingTriggerFocus])
 
   const restoreFocus = useCallback(() => {
     requestAnimationFrame(() => {
       const trigger = triggerRef.current
       if (trigger && trigger.isConnected) {
         trigger.focus()
+        return
+      }
+
+      if (missingTriggerFocusRef.current !== undefined) {
+        missingTriggerFocusRef.current()
         return
       }
 

@@ -3,8 +3,10 @@ import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
+import { Button } from './Button'
 import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
+import { ConfirmDialog } from './ConfirmDialog'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
 import { FilterDropdownChip } from './FilterDropdownChip'
@@ -28,6 +30,7 @@ import {
   defaultFirstPick,
   draftSlotsReducer,
   findFirstEmptySlot,
+  hasAnyFilledSlot,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import { runWithTransition } from './viewTransition'
@@ -96,13 +99,16 @@ export function DraftBoard({
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>(
     initialStatusMessage ?? '',
   )
+  const [confirmingClearDraft, setConfirmingClearDraft] = useState(false)
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
+  const firstPickGroupRef = useRef<HTMLDivElement>(null)
   const pinnedStackRef = useRef<HTMLDivElement>(null)
 
   usePinnedStackHeight(pinnedStackRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled = areAllPicksFilled(draftState)
+  const hasFilledSlot = hasAnyFilledSlot(draftState)
 
   const teamNames: Record<Team, string> = {
     team1: series.team1Name,
@@ -226,6 +232,29 @@ export function DraftBoard({
     handleClearSlot(slot)
   }
 
+  function focusFirstPickGroup() {
+    const target =
+      firstPickGroupRef.current?.querySelector<HTMLInputElement>(
+        'input[type="radio"]:checked',
+      ) ??
+      firstPickGroupRef.current?.querySelector<HTMLInputElement>(
+        'input[type="radio"]',
+      )
+    target?.focus()
+  }
+
+  function handleConfirmClearDraft() {
+    const nextState = draftSlotsReducer(draftState, { type: 'resetDraft' })
+    setConfirmingClearDraft(false)
+    setDraftState(nextState)
+    setLiveAnnouncement(formatDraftStatusMessage({ type: 'resetDraft' }))
+    onDraftChange?.({
+      picks: nextState.picks,
+      bans: nextState.bans,
+      firstPick: nextState.firstPick,
+    })
+  }
+
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
     const clickMessage = formatChampionClickMessage({
       championName: champion.name,
@@ -317,25 +346,39 @@ export function DraftBoard({
         <p className="text-label-small text-on-surface-variant">
           The first-pick team bans first and picks first.
         </p>
-        <ConnectedButtonGroup
-          name="draft-first-pick"
-          ariaLabel="First pick"
-          size="small"
-          options={[
-            {
-              value: 'team1',
-              label: series.team1Name,
-              accent: 'team1',
-            },
-            {
-              value: 'team2',
-              label: series.team2Name,
-              accent: 'team2',
-            },
-          ]}
-          value={draftState.firstPick}
-          onChange={handleFirstPickChange}
-        />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div ref={firstPickGroupRef} className="inline-flex max-w-full">
+            <ConnectedButtonGroup
+              name="draft-first-pick"
+              ariaLabel="First pick"
+              size="small"
+              options={[
+                {
+                  value: 'team1',
+                  label: series.team1Name,
+                  accent: 'team1',
+                },
+                {
+                  value: 'team2',
+                  label: series.team2Name,
+                  accent: 'team2',
+                },
+              ]}
+              value={draftState.firstPick}
+              onChange={handleFirstPickChange}
+            />
+          </div>
+          {hasFilledSlot && (
+            <Button
+              variant="text"
+              aria-label="Clear draft"
+              onClick={() => setConfirmingClearDraft(true)}
+              className="shrink-0"
+            >
+              Clear draft
+            </Button>
+          )}
+        </div>
       </div>
 
       <PinnedDraftStack
@@ -443,6 +486,16 @@ export function DraftBoard({
           )}
         </div>
       </Card>
+
+      <ConfirmDialog
+        open={confirmingClearDraft}
+        title="Clear this draft?"
+        body={`This removes all picks and bans for Game ${currentGameNumber}. Recorded games are not affected.`}
+        confirmLabel="Clear draft"
+        onConfirm={handleConfirmClearDraft}
+        onCancel={() => setConfirmingClearDraft(false)}
+        onMissingTriggerFocus={focusFirstPickGroup}
+      />
 
       <WinnerDialog
         gameNumber={currentGameNumber}

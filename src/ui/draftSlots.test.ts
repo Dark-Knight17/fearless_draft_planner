@@ -7,6 +7,7 @@ import {
   getDraftSequence,
   getTurnInfo,
   getUsedChampionIds,
+  hasAnyFilledSlot,
   resolveFirstPick,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
@@ -427,5 +428,94 @@ describe('draftSlots', () => {
         'champ-07',
       ]),
     )
+  })
+
+  it('resets an empty draft while preserving firstPick and keeping selectedSlot null', () => {
+    const empty = createInitialDraftState('team2')
+    const selected: DraftState = {
+      ...empty,
+      selectedSlot: { team: 'team2', kind: 'ban', index: 0 },
+    }
+
+    const reset = draftSlotsReducer(selected, { type: 'resetDraft' })
+
+    expect(reset).toEqual(createInitialDraftState('team2'))
+    expect(reset.firstPick).toBe('team2')
+    expect(reset.selectedSlot).toBeNull()
+    expect(hasAnyFilledSlot(reset)).toBe(false)
+    expect(selected.selectedSlot).toEqual({
+      team: 'team2',
+      kind: 'ban',
+      index: 0,
+    })
+  })
+
+  it('resets a partly filled draft immutably while preserving firstPick and clearing selection', () => {
+    const partlyFilled: DraftState = {
+      picks: {
+        team1: ['champ-01', null, 'champ-02', null, null],
+        team2: ['champ-03', null, null, null, null],
+      },
+      bans: {
+        team1: ['champ-04', null, null, null, null],
+        team2: [null, 'champ-05', null, null, null],
+      },
+      firstPick: 'team2',
+      selectedSlot: { team: 'team1', kind: 'pick', index: 1 },
+    }
+
+    expect(hasAnyFilledSlot(partlyFilled)).toBe(true)
+
+    const reset = draftSlotsReducer(partlyFilled, { type: 'resetDraft' })
+
+    expect(reset.picks.team1).toEqual([null, null, null, null, null])
+    expect(reset.picks.team2).toEqual([null, null, null, null, null])
+    expect(reset.bans.team1).toEqual([null, null, null, null, null])
+    expect(reset.bans.team2).toEqual([null, null, null, null, null])
+    expect(reset.firstPick).toBe('team2')
+    expect(reset.selectedSlot).toBeNull()
+    expect(hasAnyFilledSlot(reset)).toBe(false)
+
+    // Prior state is not mutated
+    expect(partlyFilled.picks.team1[0]).toBe('champ-01')
+    expect(partlyFilled.bans.team2[1]).toBe('champ-05')
+    expect(partlyFilled.selectedSlot).toEqual({
+      team: 'team1',
+      kind: 'pick',
+      index: 1,
+    })
+    expect(reset.picks).not.toBe(partlyFilled.picks)
+    expect(reset.bans).not.toBe(partlyFilled.bans)
+  })
+
+  it('resets a full 20-slot board and lets implicit placement target turn 1 next', () => {
+    const full: DraftState = {
+      picks: {
+        team1: ['champ-01', 'champ-02', 'champ-03', 'champ-04', 'champ-05'],
+        team2: ['champ-06', 'champ-07', 'champ-08', 'champ-09', 'champ-10'],
+      },
+      bans: {
+        team1: ['champ-11', 'champ-12', 'champ-13', 'champ-14', 'champ-15'],
+        team2: ['champ-16', 'champ-17', 'champ-18', 'champ-19', 'champ-20'],
+      },
+      firstPick: 'team1',
+      selectedSlot: { team: 'team2', kind: 'pick', index: 4 },
+    }
+
+    expect(hasAnyFilledSlot(full)).toBe(true)
+
+    const reset = draftSlotsReducer(full, { type: 'resetDraft' })
+
+    expect(getUsedChampionIds(reset).size).toBe(0)
+    expect(reset.firstPick).toBe('team1')
+    expect(reset.selectedSlot).toBeNull()
+    expect(full.picks.team1[0]).toBe('champ-01')
+    expect(full.bans.team2[4]).toBe('champ-20')
+
+    const nextAssigned = draftSlotsReducer(reset, {
+      type: 'assignChampion',
+      championId: 'champ-99',
+    })
+    expect(nextAssigned.bans.team1[0]).toBe('champ-99')
   })
 })

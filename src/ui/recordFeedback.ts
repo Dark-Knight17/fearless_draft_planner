@@ -47,6 +47,9 @@ export type DraftStatusEvent =
       slot: DraftSlot
       teamNames: Record<Team, string>
     }
+  | {
+      type: 'resetDraft'
+    }
 
 const DRAFT_PHASE_LABELS: Record<DraftPhase, string> = {
   ban1: 'Ban phase 1',
@@ -124,6 +127,9 @@ export function formatDraftStatusMessage(event: DraftStatusEvent): string {
       const slotLabel = formatSlotLabel(event.teamNames, event.slot)
       return `Cleared ${event.championName} from ${slotLabel}.`
     }
+
+    case 'resetDraft':
+      return 'Draft cleared.'
   }
 }
 
