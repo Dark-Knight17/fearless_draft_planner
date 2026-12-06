@@ -266,6 +266,22 @@ option {
   --state-disabled-outline-opacity: 0.12;
 }
 
+@keyframes fab-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fab-enter {
+  animation: fab-enter var(--duration-short4) var(--ease-emphasized-decelerate)
+    both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-short2: 1ms;
@@ -283,6 +299,10 @@ option {
 
   .snackbar-content {
     transition: none;
+  }
+
+  .fab-enter {
+    animation: none;
   }
 }
 

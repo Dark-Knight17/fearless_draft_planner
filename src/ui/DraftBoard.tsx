@@ -344,7 +344,12 @@ export function DraftBoard({
 
       <div className="mb-2 space-y-0.5">
         <p className="text-label-small text-on-surface-variant">
-          The first-pick team bans first and picks first.
+          <span className="block">
+            The first-pick team bans first and picks first.
+          </span>
+          <span className="block">
+            Record Game appears once all 10 picks are in.
+          </span>
         </p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div ref={firstPickGroupRef} className="inline-flex max-w-full">
@@ -502,7 +507,6 @@ export function DraftBoard({
         teamNames={teamNames}
         allPicksFilled={allPicksFilled}
         onRecord={handleRecordGame}
-        onDisabledRecordClick={(reason) => setLiveAnnouncement(reason)}
       />
     </div>
   )

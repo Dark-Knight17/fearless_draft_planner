@@ -11,7 +11,6 @@ export interface WinnerDialogProps {
   teamNames: Record<Team, string>
   allPicksFilled: boolean
   onRecord: (winner: Team) => void
-  onDisabledRecordClick?: (reason: string) => void
 }
 
 export function WinnerDialog({
@@ -19,7 +18,6 @@ export function WinnerDialog({
   teamNames,
   allPicksFilled,
   onRecord,
-  onDisabledRecordClick,
 }: WinnerDialogProps) {
   const [open, setOpen] = useState(false)
   const acceptedChoiceRef = useRef(false)
@@ -50,7 +48,6 @@ export function WinnerDialog({
         gameNumber={gameNumber}
         allPicksFilled={allPicksFilled}
         onRecord={openDialog}
-        onDisabledRecordClick={onDisabledRecordClick}
       />
       <DialogShell
         open={open}
