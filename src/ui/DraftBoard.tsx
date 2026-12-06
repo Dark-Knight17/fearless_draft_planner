@@ -222,6 +222,11 @@ export function DraftBoard({
     })
   }
 
+  function handleClearSelectedSlot(slot: DraftSlot) {
+    selectedSlotButtonRef.current?.focus()
+    handleClearSlot(slot)
+  }
+
   function handleChampionClick(champion: Champion, status: ChampionStatus) {
     const clickMessage = formatChampionClickMessage({
       championName: champion.name,
@@ -349,6 +354,7 @@ export function DraftBoard({
             championsById={championsById}
             onSelectSlot={handleSelectSlot}
             onClearSlot={handleClearSlot}
+            onClearSelectedSlot={handleClearSelectedSlot}
           />
 
           <TeamDraftCard
@@ -361,6 +367,7 @@ export function DraftBoard({
             championsById={championsById}
             onSelectSlot={handleSelectSlot}
             onClearSlot={handleClearSlot}
+            onClearSelectedSlot={handleClearSelectedSlot}
           />
         </div>
       </Card>
