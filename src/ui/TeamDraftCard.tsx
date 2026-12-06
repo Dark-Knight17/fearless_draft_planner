@@ -4,7 +4,7 @@ import type { Team } from '../engine/types'
 import { Button } from './Button'
 import { Icon } from './Icon'
 import { TeamMarker } from './TeamMarker'
-import { getDraftSlotClasses } from './draftSlotClasses'
+import { getDraftSlotPresentation } from './draftSlotClasses'
 import { getDraftSlotKeyAction } from './draftSlotKeyAction'
 import type { DraftSlot, FiveSlots, SlotIndex, SlotKind } from './draftSlots'
 
@@ -65,17 +65,12 @@ export function TeamDraftCard({
     const isFilled = championId !== null
     const slotNumber = index + 1
     const ariaLabel = `${teamName} ${kind} ${slotNumber}, ${displayName ?? 'empty'}`
-    const slotClasses = getDraftSlotClasses({
+    const presentation = getDraftSlotPresentation({
       team,
       kind,
       isFilled,
       isSelected,
     })
-    const numberClasses = isFilled
-      ? 'absolute top-1 left-1 z-10 rounded-extra-small bg-scrim/75 px-1 text-label-small tabular-nums text-on-surface'
-      : `w-4 shrink-0 text-center text-label-medium tabular-nums ${
-          isSelected ? '' : 'text-on-surface-variant'
-        }`
 
     return (
       <li
@@ -95,9 +90,9 @@ export function TeamDraftCard({
             }
           }}
           ref={isSelected ? selectedSlotButtonRef : undefined}
-          className={slotClasses}
+          className={presentation.buttonClasses}
         >
-          <span aria-hidden="true" className={numberClasses}>
+          <span aria-hidden="true" className={presentation.numberBadgeClasses}>
             {slotNumber}
           </span>
 
@@ -110,28 +105,29 @@ export function TeamDraftCard({
                   loading="lazy"
                   width={56}
                   height={56}
-                  className={`h-full w-full rounded-small object-cover ${
-                    kind === 'ban' ? 'grayscale' : ''
-                  }`}
+                  className={presentation.imageClasses}
                 />
               )}
-              {kind === 'ban' && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-small"
-                >
-                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-scrim/75 text-on-surface">
-                    <Icon name="block" size={14} />
+              {presentation.showBanOverlay &&
+                presentation.banOverlayWrapperClasses !== null &&
+                presentation.banOverlayCircleClasses !== null && (
+                  <span
+                    aria-hidden="true"
+                    className={presentation.banOverlayWrapperClasses}
+                  >
+                    <span className={presentation.banOverlayCircleClasses}>
+                      <Icon name="block" size={14} />
+                    </span>
                   </span>
-                </span>
-              )}
+                )}
             </span>
           ) : (
-            kind === 'ban' && (
+            presentation.showEmptyBanIcon &&
+            presentation.emptyBanIconClasses !== null && (
               <Icon
                 name="block"
                 size={16}
-                className="absolute right-1 bottom-1 opacity-40 medium:opacity-70"
+                className={presentation.emptyBanIconClasses}
               />
             )
           )}

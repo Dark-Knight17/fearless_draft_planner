@@ -3,6 +3,7 @@ import {
   COMPACT_DRAFT_SLOT_SIZE_PX,
   WIDE_DRAFT_SLOT_MAX_SIZE_PX,
   getDraftSlotClasses,
+  getDraftSlotPresentation,
   getDraftSlotSizePx,
 } from './draftSlotClasses'
 
@@ -155,6 +156,117 @@ describe('getDraftSlotClasses', () => {
 
     for (const classes of combinations) {
       expect(classes).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
+    }
+  })
+})
+
+describe('getDraftSlotPresentation', () => {
+  it('subordinates filled ban slots with grayscale 70% opacity, centered block circle, and scrim number badge', () => {
+    const filledBan = getDraftSlotPresentation({
+      team: 'team1',
+      kind: 'ban',
+      isFilled: true,
+      isSelected: false,
+    })
+
+    expect(filledBan.imageClasses).toContain('grayscale')
+    expect(filledBan.imageClasses).toContain('opacity-70')
+    expect(filledBan.showBanOverlay).toBe(true)
+    expect(filledBan.banOverlayWrapperClasses).toContain('items-center')
+    expect(filledBan.banOverlayWrapperClasses).toContain('justify-center')
+    expect(filledBan.banOverlayCircleClasses).toContain('rounded-full')
+    expect(filledBan.banOverlayCircleClasses).toContain('bg-scrim/75')
+    expect(filledBan.banOverlayCircleClasses).toContain('text-on-surface')
+    expect(filledBan.numberBadgeClasses).toContain('bg-scrim/75')
+    expect(filledBan.numberBadgeClasses).toContain('text-on-surface')
+    expect(filledBan.numberBadgeClasses).toContain('z-10')
+    expect(filledBan.showEmptyBanIcon).toBe(false)
+    expect(filledBan.emptyBanIconClasses).toBeNull()
+  })
+
+  it('keeps filled pick slots full-colour without ban overlay', () => {
+    const filledPick = getDraftSlotPresentation({
+      team: 'team2',
+      kind: 'pick',
+      isFilled: true,
+      isSelected: false,
+    })
+
+    expect(filledPick.imageClasses).not.toContain('grayscale')
+    expect(filledPick.imageClasses).not.toContain('opacity-70')
+    expect(filledPick.showBanOverlay).toBe(false)
+    expect(filledPick.banOverlayWrapperClasses).toBeNull()
+    expect(filledPick.banOverlayCircleClasses).toBeNull()
+    expect(filledPick.numberBadgeClasses).toContain('bg-scrim/75')
+    expect(filledPick.showEmptyBanIcon).toBe(false)
+  })
+
+  it('keeps empty ban slots with dashed border and faint block icon, and empty pick slots plain', () => {
+    const emptyBan = getDraftSlotPresentation({
+      team: 'team1',
+      kind: 'ban',
+      isFilled: false,
+      isSelected: false,
+    })
+    const emptyPick = getDraftSlotPresentation({
+      team: 'team1',
+      kind: 'pick',
+      isFilled: false,
+      isSelected: true,
+    })
+
+    expect(emptyBan.buttonClasses).toContain('border-dashed')
+    expect(emptyBan.showBanOverlay).toBe(false)
+    expect(emptyBan.showEmptyBanIcon).toBe(true)
+    expect(emptyBan.emptyBanIconClasses).toContain('opacity-40')
+    expect(emptyBan.numberBadgeClasses).toContain('text-on-surface-variant')
+
+    expect(emptyPick.showBanOverlay).toBe(false)
+    expect(emptyPick.showEmptyBanIcon).toBe(false)
+    expect(emptyPick.numberBadgeClasses).not.toContain('text-on-surface-variant')
+  })
+
+  it('uses only M3 token classes across all presentation fields', () => {
+    const presentations = [
+      getDraftSlotPresentation({
+        team: 'team1',
+        kind: 'ban',
+        isFilled: true,
+        isSelected: false,
+      }),
+      getDraftSlotPresentation({
+        team: 'team1',
+        kind: 'ban',
+        isFilled: true,
+        isSelected: true,
+      }),
+      getDraftSlotPresentation({
+        team: 'team2',
+        kind: 'pick',
+        isFilled: true,
+        isSelected: false,
+      }),
+      getDraftSlotPresentation({
+        team: 'team2',
+        kind: 'ban',
+        isFilled: false,
+        isSelected: false,
+      }),
+    ]
+
+    for (const p of presentations) {
+      for (const value of [
+        p.buttonClasses,
+        p.numberBadgeClasses,
+        p.imageClasses,
+        p.banOverlayWrapperClasses,
+        p.banOverlayCircleClasses,
+        p.emptyBanIconClasses,
+      ]) {
+        if (value !== null) {
+          expect(value).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
+        }
+      }
     }
   })
 })
