@@ -26,6 +26,7 @@ import {
   createInitialDraftState,
   defaultFirstPick,
   draftSlotsReducer,
+  findFirstEmptySlot,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
 import {
@@ -232,7 +233,6 @@ export function DraftBoard({
       championName: champion.name,
       status,
       teamNames,
-      hasSelectedSlot: draftState.selectedSlot !== null,
       lockedGameNumber: lockGameMap.get(champion.id),
     })
 
@@ -241,7 +241,8 @@ export function DraftBoard({
       return
     }
 
-    const placedSlot = draftState.selectedSlot
+    const placedSlot =
+      draftState.selectedSlot ?? findFirstEmptySlot(draftState)
     const nextState = draftSlotsReducer(draftState, {
       type: 'assignChampion',
       championId: champion.id,
@@ -300,7 +301,8 @@ export function DraftBoard({
     )
   }
 
-  const selectedTeam = draftState.selectedSlot?.team ?? null
+  const selectedTeam =
+    (draftState.selectedSlot ?? findFirstEmptySlot(draftState))?.team ?? null
 
   return (
     <div className="space-y-6">

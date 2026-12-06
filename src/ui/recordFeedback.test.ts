@@ -309,7 +309,6 @@ describe('formatChampionClickMessage', () => {
         championName: 'Valkyrie',
         status: { kind: 'locked' },
         teamNames: TEAM_NAMES,
-        hasSelectedSlot: true,
         lockedGameNumber: 2,
       }),
     ).toBe('Valkyrie is locked for the rest of the series (picked in Game 2).')
@@ -319,7 +318,6 @@ describe('formatChampionClickMessage', () => {
         championName: 'Valkyrie',
         status: { kind: 'locked' },
         teamNames: TEAM_NAMES,
-        hasSelectedSlot: false,
       }),
     ).toBe('Valkyrie is locked for the rest of the series.')
   })
@@ -330,7 +328,6 @@ describe('formatChampionClickMessage', () => {
         championName: 'Bastion',
         status: { kind: 'picked', team: 'team1' },
         teamNames: TEAM_NAMES,
-        hasSelectedSlot: true,
       }),
     ).toBe('Bastion is already picked by Emerald Wolves this game')
 
@@ -339,27 +336,16 @@ describe('formatChampionClickMessage', () => {
         championName: 'Zephyr',
         status: { kind: 'banned', team: 'team2' },
         teamNames: TEAM_NAMES,
-        hasSelectedSlot: true,
       }),
     ).toBe('Zephyr is already banned by Amber Hawks this game')
   })
 
-  it('prompts to select a slot when available with no slot selected and returns null when assignable', () => {
+  it('returns null when an available champion is clicked', () => {
     expect(
       formatChampionClickMessage({
         championName: 'Solstice',
         status: { kind: 'available' },
         teamNames: TEAM_NAMES,
-        hasSelectedSlot: false,
-      }),
-    ).toBe('Select a pick or ban slot before choosing Solstice')
-
-    expect(
-      formatChampionClickMessage({
-        championName: 'Solstice',
-        status: { kind: 'available' },
-        teamNames: TEAM_NAMES,
-        hasSelectedSlot: true,
       }),
     ).toBeNull()
   })

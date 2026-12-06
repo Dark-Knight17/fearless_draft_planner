@@ -13,7 +13,6 @@ export interface FormatChampionClickMessageOptions {
   championName: string
   status: ChampionStatus
   teamNames: Record<Team, string>
-  hasSelectedSlot: boolean
   lockedGameNumber?: number
 }
 
@@ -132,7 +131,6 @@ export function formatChampionClickMessage({
   championName,
   status,
   teamNames,
-  hasSelectedSlot,
   lockedGameNumber,
 }: FormatChampionClickMessageOptions): string | null {
   switch (status.kind) {
@@ -148,9 +146,7 @@ export function formatChampionClickMessage({
       return `${championName} is already banned by ${teamNames[status.team]} this game`
 
     case 'available':
-      return hasSelectedSlot
-        ? null
-        : `Select a pick or ban slot before choosing ${championName}`
+      return null
 
     default: {
       const exhaustiveCheck: never = status

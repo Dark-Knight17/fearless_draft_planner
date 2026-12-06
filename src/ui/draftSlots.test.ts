@@ -52,15 +52,111 @@ describe('draftSlots', () => {
     expect(selected.selectedSlot).toEqual(slot)
   })
 
-  it('ignores assignChampion when no slot is selected', () => {
-    const initial = createInitialDraftState()
+  it('places into the first empty slot in draft-sequence order when no slot is selected on an empty board', () => {
+    for (const firstPick of ['team1', 'team2'] as const) {
+      const sequence = getDraftSequence(firstPick)
+      const initial = createInitialDraftState(firstPick)
 
-    const next = draftSlotsReducer(initial, {
+      const next = draftSlotsReducer(initial, {
+        type: 'assignChampion',
+        championId: `invented-champ-${firstPick}-01`,
+      })
+
+      const firstSlot = sequence[0]!
+      expect(next.bans[firstSlot.team][firstSlot.index]).toBe(
+        `invented-champ-${firstPick}-01`,
+      )
+      expect(next.selectedSlot).toEqual(sequence[1])
+    }
+  })
+
+  it('places into the first empty slot in sequence order on a partly filled board when deselected', () => {
+    const sequence = getDraftSequence('team1')
+    let state = createInitialDraftState('team1')
+
+    // Fill turn 1 (team1 ban 1) and turn 3 (team1 ban 2), leaving turn 2 (team2 ban 1) empty.
+    state = draftSlotsReducer(state, {
+      type: 'selectSlot',
+      slot: sequence[0]!,
+    })
+    state = draftSlotsReducer(state, {
       type: 'assignChampion',
-      championId: 'champ-01',
+      championId: 'invented-champ-a',
+    })
+    state = draftSlotsReducer(state, {
+      type: 'selectSlot',
+      slot: sequence[2]!,
+    })
+    state = draftSlotsReducer(state, {
+      type: 'assignChampion',
+      championId: 'invented-champ-b',
+    })
+    state = draftSlotsReducer(state, { type: 'selectSlot', slot: null })
+
+    const next = draftSlotsReducer(state, {
+      type: 'assignChampion',
+      championId: 'invented-champ-c',
     })
 
-    expect(next).toEqual(initial)
+    expect(next.bans.team2[0]).toBe('invented-champ-c')
+    expect(next.selectedSlot).toEqual(sequence[3])
+  })
+
+  it('ignores assignChampion when no slot is selected and all 20 slots are full', () => {
+    const sequence = getDraftSequence('team1')
+    let state = createInitialDraftState('team1')
+
+    for (let turn = 0; turn < sequence.length; turn += 1) {
+      state = draftSlotsReducer(state, {
+        type: 'assignChampion',
+        championId: `invented-champ-full-${turn + 1}`,
+      })
+    }
+
+    expect(state.selectedSlot).toBeNull()
+    expect(getUsedChampionIds(state).size).toBe(20)
+
+    const afterExtra = draftSlotsReducer(state, {
+      type: 'assignChampion',
+      championId: 'invented-champ-overflow',
+    })
+
+    expect(afterExtra).toBe(state)
+    expect(getUsedChampionIds(afterExtra).size).toBe(20)
+  })
+
+  it('prefers the explicitly selected slot over the first empty sequence slot', () => {
+    const initial = createInitialDraftState('team1')
+    const chosenSlot: DraftSlot = { team: 'team2', kind: 'pick', index: 4 }
+    const selected = draftSlotsReducer(initial, {
+      type: 'selectSlot',
+      slot: chosenSlot,
+    })
+
+    const next = draftSlotsReducer(selected, {
+      type: 'assignChampion',
+      championId: 'invented-champ-explicit',
+    })
+
+    expect(next.picks.team2[4]).toBe('invented-champ-explicit')
+    expect(next.bans.team1[0]).toBeNull()
+    expect(next.selectedSlot).toEqual(getDraftSequence('team1')[0])
+  })
+
+  it('still rejects duplicate champions during implicit placement', () => {
+    let state = createInitialDraftState('team1')
+    state = draftSlotsReducer(state, {
+      type: 'assignChampion',
+      championId: 'invented-champ-dup',
+    })
+    state = draftSlotsReducer(state, { type: 'selectSlot', slot: null })
+
+    const next = draftSlotsReducer(state, {
+      type: 'assignChampion',
+      championId: 'invented-champ-dup',
+    })
+
+    expect(next).toBe(state)
   })
 
   it('defines all twenty tournament turns in order for either first-pick team', () => {

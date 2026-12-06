@@ -156,6 +156,18 @@ function getSlotValue(state: DraftState, slot: DraftSlot): string | null {
     : state.bans[slot.team][slot.index]
 }
 
+export function findFirstEmptySlot(state: DraftState): DraftSlot | null {
+  const sequence = getDraftSequence(state.firstPick)
+
+  for (const candidate of sequence) {
+    if (getSlotValue(state, candidate) === null) {
+      return candidate
+    }
+  }
+
+  return null
+}
+
 function findNextEmptySlot(
   state: DraftState,
   afterSlot: DraftSlot,
@@ -241,20 +253,20 @@ export function draftSlotsReducer(
       return { ...state, firstPick: action.team }
 
     case 'assignChampion': {
-      if (state.selectedSlot === null) {
-        return state
-      }
-
       if (getUsedChampionIds(state).has(action.championId)) {
         return state
       }
 
-      const { selectedSlot } = state
-      const nextState = updateSlotGroup(state, selectedSlot, action.championId)
+      const targetSlot = state.selectedSlot ?? findFirstEmptySlot(state)
+      if (targetSlot === null) {
+        return state
+      }
+
+      const nextState = updateSlotGroup(state, targetSlot, action.championId)
 
       return {
         ...nextState,
-        selectedSlot: findNextEmptySlot(nextState, selectedSlot),
+        selectedSlot: findNextEmptySlot(nextState, targetSlot),
       }
     }
 
