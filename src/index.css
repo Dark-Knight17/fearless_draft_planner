@@ -61,7 +61,7 @@
     );
   }
 
-  @media (min-width: 52.5rem) and (min-height: 740px) {
+  @media (min-width: 37.5rem) and (min-height: 740px) {
     .pinned-draft-toolbar ~ * {
       overflow-anchor: none;
     }
@@ -407,7 +407,7 @@ option {
   mix-blend-mode: normal;
 }
 
-@media (min-width: 52.5rem) and (min-height: 740px) {
+@media (min-width: 37.5rem) and (min-height: 740px) {
   .pinned-draft-toolbar {
     view-transition-name: pinned-draft-toolbar;
   }
