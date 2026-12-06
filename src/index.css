@@ -50,8 +50,21 @@
     );
   }
 
-  .pinned-draft-toolbar :focus {
-    scroll-margin-top: calc(0px - var(--pinned-toolbar-height, 0px));
+  /*
+   * While focus is inside the pinned toolbar (Search, Class, Status), exclude
+   * the toolbar's own height from scroll-padding-top so focusing or typing
+   * never scrolls the page to push the sticky control below itself.
+   */
+  html:has(.pinned-draft-toolbar :focus) {
+    scroll-padding-top: calc(
+      var(--draft-tab-row-height, 0px) + var(--pinned-stack-height, 0px)
+    );
+  }
+
+  @media (min-width: 52.5rem) and (min-height: 740px) {
+    .pinned-draft-toolbar ~ * {
+      overflow-anchor: none;
+    }
   }
 }
 
