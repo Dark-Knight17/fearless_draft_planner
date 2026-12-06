@@ -1,6 +1,7 @@
 /*
  * Layer scale: component internals use z-0 through z-10 inside isolated components.
- * Extended FAB uses z-20; app bar and tab row use z-30; snackbar uses z-40.
+ * Compact draft board and Extended FAB use z-20; app bar and tab row use z-30;
+ * snackbar uses z-40.
  * Native dialogs use the browser top layer and do not need a z-index.
  */
 @import "tailwindcss";
@@ -35,6 +36,10 @@
       scroll-padding-top: calc(
         var(--draft-tab-row-height) + var(--draft-board-height, 0px)
       );
+    }
+
+    .draft-board :focus {
+      scroll-margin-top: calc(0px - var(--draft-board-height, 0px));
     }
   }
 }
@@ -319,7 +324,7 @@ option {
   mix-blend-mode: normal;
 }
 
-::view-transition-group(draft-status),
+::view-transition-group(pinned-draft-stack),
 ::view-transition-group(record-game-fab),
 ::view-transition-group(fork-fab) {
   z-index: 20;
@@ -336,6 +341,26 @@ option {
 ::view-transition-old(primary-tabs),
 ::view-transition-new(primary-tabs) {
   animation: none;
+}
+
+.pinned-draft-stack {
+  view-transition-name: pinned-draft-stack;
+}
+
+::view-transition-group(pinned-draft-stack) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(pinned-draft-stack) {
+  display: none;
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(pinned-draft-stack) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 ::view-transition-group(snackbar) {

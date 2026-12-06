@@ -3,12 +3,12 @@ import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
-import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
 import { FilterDropdownChip } from './FilterDropdownChip'
 import type { FilterDropdownChipOption } from './FilterDropdownChip'
+import { PinnedDraftStack } from './PinnedDraftStack'
 import { TeamDraftCard } from './TeamDraftCard'
 import { TextField } from './TextField'
 import { WinnerDialog } from './WinnerDialog'
@@ -29,10 +29,7 @@ import {
   findFirstEmptySlot,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
-import {
-  DRAFT_BOARD_TRANSITION_CLASS,
-  runWithTransition,
-} from './viewTransition'
+import { runWithTransition } from './viewTransition'
 import { useDraftBoardHeight } from './useDraftBoardHeight'
 import {
   formatChampionClickMessage,
@@ -340,55 +337,44 @@ export function DraftBoard({
         />
       </div>
 
-      <Card
+      <PinnedDraftStack
         ref={draftBoardRef}
-        variant="filled"
-        className={`${DRAFT_BOARD_TRANSITION_CLASS} sticky top-[var(--draft-tab-row-height)] z-20 isolate min-w-0 py-0 shadow-level-1 medium:static medium:top-auto medium:z-auto medium:isolation-auto medium:py-4 medium:shadow-level-0 medium:contents`}
-      >
-        <div className="grid grid-cols-2 gap-0">
-          <TeamDraftCard
-            team="team1"
-            teamName={series.team1Name}
-            picks={draftState.picks.team1}
-            bans={draftState.bans.team1}
-            selectedSlot={draftState.selectedSlot}
-            selectedSlotButtonRef={selectedSlotButtonRef}
-            championsById={championsById}
-            onSelectSlot={handleSelectSlot}
-            onClearSlot={handleClearSlot}
-            onClearSelectedSlot={handleClearSelectedSlot}
-          />
+        board={
+          <div className="grid grid-cols-2 gap-0">
+            <TeamDraftCard
+              team="team1"
+              teamName={series.team1Name}
+              picks={draftState.picks.team1}
+              bans={draftState.bans.team1}
+              selectedSlot={draftState.selectedSlot}
+              selectedSlotButtonRef={selectedSlotButtonRef}
+              championsById={championsById}
+              onSelectSlot={handleSelectSlot}
+              onClearSlot={handleClearSlot}
+              onClearSelectedSlot={handleClearSelectedSlot}
+            />
 
-          <TeamDraftCard
-            team="team2"
-            teamName={series.team2Name}
-            picks={draftState.picks.team2}
-            bans={draftState.bans.team2}
-            selectedSlot={draftState.selectedSlot}
-            selectedSlotButtonRef={selectedSlotButtonRef}
-            championsById={championsById}
-            onSelectSlot={handleSelectSlot}
-            onClearSlot={handleClearSlot}
-            onClearSelectedSlot={handleClearSelectedSlot}
-          />
-        </div>
-      </Card>
-
-      <WinnerDialog
-        gameNumber={currentGameNumber}
-        teamNames={teamNames}
-        allPicksFilled={allPicksFilled}
-        onRecord={handleRecordGame}
-        onDisabledRecordClick={(reason) => setLiveAnnouncement(reason)}
-      />
-
-      <div className="min-w-0">
-        <div className="mt-3.5">
+            <TeamDraftCard
+              team="team2"
+              teamName={series.team2Name}
+              picks={draftState.picks.team2}
+              bans={draftState.bans.team2}
+              selectedSlot={draftState.selectedSlot}
+              selectedSlotButtonRef={selectedSlotButtonRef}
+              championsById={championsById}
+              onSelectSlot={handleSelectSlot}
+              onClearSlot={handleClearSlot}
+              onClearSelectedSlot={handleClearSelectedSlot}
+            />
+          </div>
+        }
+        filterBar={
           <FilterBar
+            inlineOnCompact
             search={
               <TextField
                 type="search"
-                label="Search champions"
+                label="Search"
                 leadingIcon="search"
                 clearable
                 value={query}
@@ -399,6 +385,7 @@ export function DraftBoard({
             filters={
               <>
                 <FilterDropdownChip
+                  compact
                   label="Class"
                   value={selectedClass ?? 'all'}
                   options={CLASS_FILTER_OPTIONS}
@@ -411,6 +398,7 @@ export function DraftBoard({
                   }
                 />
                 <FilterDropdownChip
+                  compact
                   label="Status"
                   value={selectedStatus}
                   options={STATUS_FILTER_OPTIONS}
@@ -423,26 +411,34 @@ export function DraftBoard({
               </>
             }
           />
-        </div>
+        }
+      />
 
-        <div className="mt-4">
-          {!hasVisibleChampions ? (
-            <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
-              {emptyStateMessage}
-            </p>
-          ) : (
-            <ChampionGrid
-              groups={groups}
-              statusFilter={selectedStatus}
-              draftUsage={draftUsage}
-              lockedIds={lockedIds}
-              lockGameMap={lockGameMap}
-              selectedTeam={selectedTeam}
-              teamNames={teamNames}
-              onChampionClick={handleChampionClick}
-            />
-          )}
-        </div>
+      <WinnerDialog
+        gameNumber={currentGameNumber}
+        teamNames={teamNames}
+        allPicksFilled={allPicksFilled}
+        onRecord={handleRecordGame}
+        onDisabledRecordClick={(reason) => setLiveAnnouncement(reason)}
+      />
+
+      <div className="min-w-0">
+        {!hasVisibleChampions ? (
+          <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
+            {emptyStateMessage}
+          </p>
+        ) : (
+          <ChampionGrid
+            groups={groups}
+            statusFilter={selectedStatus}
+            draftUsage={draftUsage}
+            lockedIds={lockedIds}
+            lockGameMap={lockGameMap}
+            selectedTeam={selectedTeam}
+            teamNames={teamNames}
+            onChampionClick={handleChampionClick}
+          />
+        )}
       </div>
     </div>
   )

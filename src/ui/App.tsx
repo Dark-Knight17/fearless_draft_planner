@@ -449,10 +449,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <div
-        ref={stickyRegionRef}
-        className="contents medium:block medium:sticky medium:top-0 medium:z-30 medium:bg-surface"
-      >
+      <div ref={stickyRegionRef} className="contents">
         <TopAppBar
           series={series}
           wins={wins}
@@ -464,7 +461,7 @@ export function App() {
         />
         <div
           ref={stickyTabsRef}
-          className="sticky top-0 z-30 bg-surface medium:static"
+          className="sticky top-0 z-30 bg-surface"
           style={{ viewTransitionName: 'primary-tabs' }}
         >
           <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  DRAFT_BOARD_TRANSITION_CLASS,
+  PINNED_DRAFT_STACK_TRANSITION_CLASS,
   getChampionViewTransitionName,
   MAX_NAMED_CHAMPION_TILES,
   isViewTransitionCancellation,
@@ -72,8 +72,8 @@ describe('champion view transition names', () => {
   })
 })
 
-describe('compact draft board view transition styles', () => {
-  it('uses the class name scoped to the mobile board transition selector', () => {
-    expect(DRAFT_BOARD_TRANSITION_CLASS).toBe('draft-board')
+describe('pinned draft stack view transition styles', () => {
+  it('uses the class name scoped to the pinned draft stack transition selector', () => {
+    expect(PINNED_DRAFT_STACK_TRANSITION_CLASS).toBe('pinned-draft-stack')
   })
 })
