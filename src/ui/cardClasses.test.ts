@@ -26,6 +26,23 @@ describe('getCardClasses', () => {
     expect(classes).toContain('border-outline-variant')
   })
 
+  it('supports compact 12px padding and surface-container-low surface role', () => {
+    const compactFilled = getCardClasses('filled', { padding: 'compact' })
+    expect(compactFilled).toContain('rounded-medium')
+    expect(compactFilled).toContain('p-3')
+    expect(compactFilled).not.toContain('p-4')
+    expect(compactFilled).toContain('bg-surface-container-highest')
+
+    const lowCompact = getCardClasses('filled', {
+      padding: 'compact',
+      surface: 'low',
+    })
+    expect(lowCompact).toContain('rounded-medium')
+    expect(lowCompact).toContain('p-3')
+    expect(lowCompact).toContain('bg-surface-container-low')
+    expect(lowCompact).not.toContain('bg-surface-container-highest')
+  })
+
   it('does not include hover, interactive, or elevated classes', () => {
     for (const variant of ['filled', 'outlined'] as const) {
       const classes = getCardClasses(variant)

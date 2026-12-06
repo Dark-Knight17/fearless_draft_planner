@@ -3,6 +3,7 @@ import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
+import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
@@ -302,7 +303,7 @@ export function DraftBoard({
     (draftState.selectedSlot ?? findFirstEmptySlot(draftState))?.team ?? null
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0">
       <div
         role="status"
         aria-live="polite"
@@ -312,7 +313,7 @@ export function DraftBoard({
         {liveAnnouncement}
       </div>
 
-      <div className="space-y-0.5">
+      <div className="mb-2 space-y-0.5">
         <p className="text-label-small text-on-surface-variant">
           The first-pick team bans first and picks first.
         </p>
@@ -368,7 +369,15 @@ export function DraftBoard({
             />
           </div>
         }
-        filterBar={
+      />
+
+      <Card
+        variant="filled"
+        surface="low"
+        padding="compact"
+        className="min-w-0"
+      >
+        <div className="min-w-0 border-b border-outline-variant pb-3">
           <FilterBar
             inlineOnCompact
             search={
@@ -411,8 +420,27 @@ export function DraftBoard({
               </>
             }
           />
-        }
-      />
+        </div>
+
+        <div className="mt-3 min-w-0">
+          {!hasVisibleChampions ? (
+            <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
+              {emptyStateMessage}
+            </p>
+          ) : (
+            <ChampionGrid
+              groups={groups}
+              statusFilter={selectedStatus}
+              draftUsage={draftUsage}
+              lockedIds={lockedIds}
+              lockGameMap={lockGameMap}
+              selectedTeam={selectedTeam}
+              teamNames={teamNames}
+              onChampionClick={handleChampionClick}
+            />
+          )}
+        </div>
+      </Card>
 
       <WinnerDialog
         gameNumber={currentGameNumber}
@@ -421,25 +449,6 @@ export function DraftBoard({
         onRecord={handleRecordGame}
         onDisabledRecordClick={(reason) => setLiveAnnouncement(reason)}
       />
-
-      <div className="min-w-0">
-        {!hasVisibleChampions ? (
-          <p className="rounded-small border border-outline-variant bg-surface-container px-4 py-12 text-center text-on-surface-variant">
-            {emptyStateMessage}
-          </p>
-        ) : (
-          <ChampionGrid
-            groups={groups}
-            statusFilter={selectedStatus}
-            draftUsage={draftUsage}
-            lockedIds={lockedIds}
-            lockGameMap={lockGameMap}
-            selectedTeam={selectedTeam}
-            teamNames={teamNames}
-            onChampionClick={handleChampionClick}
-          />
-        )}
-      </div>
     </div>
   )
 }

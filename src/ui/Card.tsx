@@ -1,5 +1,10 @@
 import type { ReactNode, Ref } from 'react'
-import { getCardClasses, type CardVariant } from './cardClasses'
+import {
+  getCardClasses,
+  type CardPadding,
+  type CardSurface,
+  type CardVariant,
+} from './cardClasses'
 
 export interface CardHeading {
   id: string
@@ -9,6 +14,8 @@ export interface CardHeading {
 
 export interface CardProps {
   variant?: CardVariant
+  padding?: CardPadding
+  surface?: CardSurface
   as?: 'section' | 'div' | 'li'
   heading?: CardHeading
   className?: string
@@ -18,13 +25,15 @@ export interface CardProps {
 
 export function Card({
   variant = 'filled',
+  padding = 'default',
+  surface = 'default',
   as = 'div',
   heading,
   className,
   children,
   ref,
 }: CardProps) {
-  const baseClasses = getCardClasses(variant)
+  const baseClasses = getCardClasses(variant, { padding, surface })
   const combinedClasses = className ? `${baseClasses} ${className}` : baseClasses
 
   if (heading) {
