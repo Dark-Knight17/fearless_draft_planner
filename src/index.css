@@ -8,6 +8,12 @@
 @import "./theme/dark.css";
 
 @custom-variant short (@media (max-height: 599px));
+/*
+ * Tall viewport threshold for pinning the champions toolbar under the board:
+ * tab row (49px) + board wrapper (232px) + stuck toolbar (81px) = 362px;
+ * 2 * 362px = 724px -> rounded up to next 20px = 740px so the grid keeps >= 50%.
+ */
+@custom-variant tall (@media (min-height: 740px));
 
 @layer base {
   :root {

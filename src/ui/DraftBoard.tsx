@@ -103,8 +103,9 @@ export function DraftBoard({
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
   const firstPickGroupRef = useRef<HTMLDivElement>(null)
   const pinnedStackRef = useRef<HTMLDivElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
 
-  usePinnedStackHeight(pinnedStackRef)
+  usePinnedStackHeight(pinnedStackRef, toolbarRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled = areAllPicksFilled(draftState)
@@ -425,9 +426,12 @@ export function DraftBoard({
         variant="filled"
         surface="low"
         padding="compact"
-        className="min-w-0"
+        className="min-w-0 isolate expanded:tall:overflow-clip"
       >
-        <div className="min-w-0 border-b border-outline-variant pb-3">
+        <div
+          ref={toolbarRef}
+          className="min-w-0 border-b border-outline-variant pb-3 expanded:tall:sticky expanded:tall:top-[calc(var(--draft-tab-row-height)+var(--pinned-stack-height,0px))] expanded:tall:z-10 expanded:tall:-mx-3 expanded:tall:-mt-3 expanded:tall:bg-surface-container-low expanded:tall:px-3 expanded:tall:pt-3 short:static short:top-auto short:z-auto"
+        >
           <FilterBar
             inlineOnCompact
             search={
