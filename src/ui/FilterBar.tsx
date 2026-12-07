@@ -13,7 +13,7 @@ export function FilterBar({
 }: FilterBarProps) {
   if (inlineOnCompact) {
     return (
-      <div className="flex min-w-0 flex-row items-center gap-1.5 medium:gap-3">
+      <div className="flex min-w-0 flex-row items-center gap-1 medium:gap-3">
         <div className="min-w-0 flex-1">{search}</div>
         <div className="flex shrink-0 items-center gap-1 medium:gap-2">
           {filters}

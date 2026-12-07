@@ -27,7 +27,7 @@ export function FilterDropdownChip({
   const isSelected = selectedLabel !== null
   const selectedFaceTypeClass = isSelected ? 'max-medium:text-label-medium' : ''
   const compactFaceSpacingClass = compact
-    ? 'max-medium:gap-1 max-medium:px-1.5'
+    ? 'max-medium:gap-0.5 max-medium:px-1.5'
     : ''
 
   return (
