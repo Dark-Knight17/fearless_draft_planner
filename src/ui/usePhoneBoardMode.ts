@@ -102,21 +102,30 @@ export function usePhoneBoardMode(
       return
     }
     prevModeRef.current = state.mode
-    compensatingRef.current = true
+    const stack = stackRef.current
+    const stickyTop =
+      stack === null ? 0 : parseFloat(window.getComputedStyle(stack).top) || 0
+    const isStuckAtTop =
+      stack !== null && stack.getBoundingClientRect().top <= stickyTop + 1
+
+    compensatingRef.current = isStuckAtTop
     residualDeltaRef.current = 0
 
     if (settleTimerRef.current !== null) {
       window.clearTimeout(settleTimerRef.current)
     }
 
-    applyHeightCompensation()
-
-    settleTimerRef.current = window.setTimeout(() => {
-      compensatingRef.current = false
-      residualDeltaRef.current = 0
-      settleTimerRef.current = null
-    }, TRANSITION_SETTLE_MS)
-  }, [state.mode, applyHeightCompensation])
+    if (isStuckAtTop) {
+      applyHeightCompensation()
+      settleTimerRef.current = window.setTimeout(() => {
+        compensatingRef.current = false
+        residualDeltaRef.current = 0
+        settleTimerRef.current = null
+      }, TRANSITION_SETTLE_MS)
+    } else if (stack !== null) {
+      prevStackHeightRef.current = stack.getBoundingClientRect().height
+    }
+  }, [state.mode, stackRef, applyHeightCompensation])
 
   useEffect(() => {
     const stack = stackRef.current
