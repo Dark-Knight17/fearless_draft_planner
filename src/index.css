@@ -10,15 +10,17 @@
 @custom-variant short (@media (max-height: 599px));
 /*
  * Tall viewport threshold for pinning the champions toolbar under the board
- * so the champion grid keeps at least 280px (~3 rows of tiles):
- * - 600-839px wide (Picks-row + Bans-row board): tab (49px) + board wrapper
+ * at any width so the champion grid keeps at least 280px (~3 rows of tiles):
+ * - < 600px wide (360x800, 375x667, 390x844, 412x915, 427x952): tab (49px) +
+ *   board wrapper (316px) + stuck toolbar (81px) = 446px (largest pinned stack).
+ * - 600-839px wide (600x900, 768x1024, 834x1194): tab (49px) + board wrapper
  *   (196px at 600x900; 216px at 768x1024 and 834x1194) + stuck toolbar (81px)
  *   = 326px to 346px.
  * - >= 840px wide (1024x768, 1280x800, 1920x1080): tab (49px) + board wrapper
- *   (232px) + stuck toolbar (81px) = 362px (largest pinned stack).
- * Largest stack (362px) + 280px = 642px -> rounded up to next 20px = 660px.
+ *   (232px) + stuck toolbar (81px) = 362px.
+ * Largest stack (446px) + 280px = 726px -> rounded up to next 20px = 740px.
  */
-@custom-variant tall (@media (min-height: 660px));
+@custom-variant tall (@media (min-height: 740px));
 
 @layer base {
   :root {
@@ -66,7 +68,7 @@
     );
   }
 
-  @media (min-width: 37.5rem) and (min-height: 660px) {
+  @media (min-height: 740px) {
     .pinned-draft-toolbar ~ * {
       overflow-anchor: none;
     }
@@ -412,7 +414,7 @@ option {
   mix-blend-mode: normal;
 }
 
-@media (min-width: 37.5rem) and (min-height: 660px) {
+@media (min-height: 740px) {
   .pinned-draft-toolbar {
     view-transition-name: pinned-draft-toolbar;
   }
