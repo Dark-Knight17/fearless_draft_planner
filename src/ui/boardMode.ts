@@ -126,3 +126,19 @@ export function getCompactStripSummary(
     groupSlots,
   }
 }
+
+export const BOARD_COLLAPSED_ANNOUNCEMENT =
+  'Board collapsed. Expand the board to edit slots.'
+export const BOARD_EXPANDED_ANNOUNCEMENT = 'Board expanded.'
+
+export function formatBoardModeAnnouncement(
+  previousMode: BoardMode,
+  nextMode: BoardMode,
+): string | null {
+  if (previousMode === nextMode) {
+    return null
+  }
+  return nextMode === 'collapsed'
+    ? BOARD_COLLAPSED_ANNOUNCEMENT
+    : BOARD_EXPANDED_ANNOUNCEMENT
+}

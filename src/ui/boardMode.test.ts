@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BOARD_COLLAPSED_ANNOUNCEMENT,
   BOARD_COLLAPSE_THRESHOLD_PX,
+  BOARD_EXPANDED_ANNOUNCEMENT,
   BOARD_EXPAND_THRESHOLD_PX,
   INITIAL_BOARD_MODE_STATE,
   boardModeReducer,
+  formatBoardModeAnnouncement,
   getCompactStripSummary,
 } from './boardMode'
 import type { BoardModeEvent, BoardModeState } from './boardMode'
@@ -259,5 +262,18 @@ describe('getCompactStripSummary', () => {
       targetLabel: 'Pick 3',
       groupSlots: [null, null, null, null, null],
     })
+  })
+})
+
+describe('formatBoardModeAnnouncement', () => {
+  it('announces collapse and expand transitions and stays silent when unchanged', () => {
+    expect(formatBoardModeAnnouncement('expanded', 'collapsed')).toBe(
+      BOARD_COLLAPSED_ANNOUNCEMENT,
+    )
+    expect(formatBoardModeAnnouncement('collapsed', 'expanded')).toBe(
+      BOARD_EXPANDED_ANNOUNCEMENT,
+    )
+    expect(formatBoardModeAnnouncement('expanded', 'expanded')).toBeNull()
+    expect(formatBoardModeAnnouncement('collapsed', 'collapsed')).toBeNull()
   })
 })

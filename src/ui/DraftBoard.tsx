@@ -16,7 +16,10 @@ import { PinnedDraftStack } from './PinnedDraftStack'
 import { TeamDraftCard } from './TeamDraftCard'
 import { TextField } from './TextField'
 import { WinnerDialog } from './WinnerDialog'
-import { getCompactStripSummary } from './boardMode'
+import {
+  formatBoardModeAnnouncement,
+  getCompactStripSummary,
+} from './boardMode'
 import {
   CHAMPION_CLASSES,
   filterByClass,
@@ -118,7 +121,16 @@ export function DraftBoard({
     collapsed: isBoardCollapsed,
     handleSearchFocus,
     handleToggle: togglePhoneBoardMode,
-  } = usePhoneBoardMode(pinnedStackRef, championsCardRef)
+  } = usePhoneBoardMode(
+    pinnedStackRef,
+    championsCardRef,
+    (previousMode, nextMode) => {
+      const announcement = formatBoardModeAnnouncement(previousMode, nextMode)
+      if (announcement !== null) {
+        setLiveAnnouncement(announcement)
+      }
+    },
+  )
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled = areAllPicksFilled(draftState)

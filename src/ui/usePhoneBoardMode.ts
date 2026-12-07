@@ -40,8 +40,15 @@ export interface UsePhoneBoardModeResult {
 export function usePhoneBoardMode(
   stackRef: RefObject<HTMLElement | null>,
   championsCardRef: RefObject<HTMLElement | null>,
+  onModeChange?: (previousMode: BoardModeState['mode'], nextMode: BoardModeState['mode']) => void,
 ): UsePhoneBoardModeResult {
   const [state, setState] = useState<BoardModeState>(INITIAL_BOARD_MODE_STATE)
+  const stateRef = useRef<BoardModeState>(INITIAL_BOARD_MODE_STATE)
+  const onModeChangeRef = useRef(onModeChange)
+  useLayoutEffect(() => {
+    onModeChangeRef.current = onModeChange
+  }, [onModeChange])
+
   const isPhoneStickyRef = useRef(false)
   const lastScrollYRef = useRef(0)
   const prevStackHeightRef = useRef<number | null>(null)
@@ -51,7 +58,16 @@ export function usePhoneBoardMode(
   const prevModeRef = useRef<BoardModeState['mode']>(INITIAL_BOARD_MODE_STATE.mode)
 
   const dispatch = useCallback((event: BoardModeEvent) => {
-    setState((prev) => boardModeReducer(prev, event, isPhoneStickyRef.current))
+    const prev = stateRef.current
+    const next = boardModeReducer(prev, event, isPhoneStickyRef.current)
+    if (next === prev) {
+      return
+    }
+    stateRef.current = next
+    setState(next)
+    if (next.mode !== prev.mode) {
+      onModeChangeRef.current?.(prev.mode, next.mode)
+    }
   }, [])
 
   const applyHeightCompensation = useCallback(() => {
