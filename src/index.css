@@ -16,20 +16,36 @@
  * + 16px classic desktop scrollbar allowance = 1092px -> next 20px = 1100px.
  */
 @custom-variant wide (@media (min-width: 1100px));
-@custom-variant short (@media (max-height: 599px));
 /*
- * Tall viewport threshold for pinning the champions toolbar under the board
- * at any width so the champion grid keeps at least 280px (~3 rows of tiles):
- * - < 600px wide (360x800, 375x667, 390x844, 412x915, 427x952): tab (49px) +
- *   board wrapper (316px) + stuck toolbar (81px) = 446px (largest pinned stack).
- * - 600-839px wide (600x900, 768x1024, 834x1194): tab (49px) + board wrapper
- *   (196px at 600x900; 216px at 768x1024 and 834x1194) + stuck toolbar (81px)
- *   = 326px to 346px.
- * - >= 840px wide (1024x768, 1280x800, 1920x1080): tab (49px) + board wrapper
- *   (232px) + stuck toolbar (81px) = 362px.
- * Largest stack (446px) + 280px = 726px -> rounded up to next 20px = 740px.
+ * Per-layout viewport thresholds for pinning the champions toolbar under the
+ * draft board so the champion grid keeps at least 280px (~3 rows of tiles),
+ * while respecting the short-viewport escape (max-height: 599px -> min 600px).
+ * Tailwind v4 custom-variant shorthand splits on commas inside parentheses,
+ * so block syntax with three @media rules defines one `pin:` variant:
+ * - Wide (>= 1100px; measured 1100x800, 1280x800, 1440x900, 1920x1080):
+ *   tab (49px) + board wrapper (127px at 1100px; 130px at 1280-1920px) +
+ *   stuck toolbar (81px) = 260px largest stack.
+ *   260 + 280 = 540px -> next 20px = 540px, clamped to 600px short-viewport floor.
+ * - Two-row (600-1099px; measured 600x900, 768x1024, 840x900, 1024x768, 1080x800):
+ *   tab (49px) + board wrapper (196px at 600px; 216px at 768px; 232px at 840-1080px)
+ *   + stuck toolbar (81px) = 362px largest stack.
+ *   362 + 280 = 642px -> next 20px = 660px.
+ * - Phone (<= 599px; measured 360x800, 375x667, 390x844, 412x915, 427x952):
+ *   tab (49px) + board wrapper (316px) + stuck toolbar (81px) = 446px largest stack.
+ *   446 + 280 = 726px -> next 20px = 740px.
  */
-@custom-variant tall (@media (min-height: 740px));
+@custom-variant pin {
+  @media (min-width: 1100px) and (min-height: 600px) {
+    @slot;
+  }
+  @media (min-width: 600px) and (max-width: 1099px) and (min-height: 660px) {
+    @slot;
+  }
+  @media (max-width: 599px) and (min-height: 740px) {
+    @slot;
+  }
+}
+@custom-variant short (@media (max-height: 599px));
 
 @layer base {
   :root {
@@ -77,7 +93,9 @@
     );
   }
 
-  @media (min-height: 740px) {
+  @media (min-width: 1100px) and (min-height: 600px),
+    (min-width: 600px) and (max-width: 1099px) and (min-height: 660px),
+    (max-width: 599px) and (min-height: 740px) {
     .pinned-draft-toolbar ~ * {
       overflow-anchor: none;
     }
@@ -423,7 +441,9 @@ option {
   mix-blend-mode: normal;
 }
 
-@media (min-height: 740px) {
+@media (min-width: 1100px) and (min-height: 600px),
+  (min-width: 600px) and (max-width: 1099px) and (min-height: 660px),
+  (max-width: 599px) and (min-height: 740px) {
   .pinned-draft-toolbar {
     view-transition-name: pinned-draft-toolbar;
   }

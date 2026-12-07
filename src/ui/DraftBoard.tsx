@@ -429,11 +429,11 @@ export function DraftBoard({
         variant="filled"
         surface="low"
         padding="compact"
-        className="min-w-0 isolate tall:overflow-clip"
+        className="min-w-0 isolate pin:overflow-clip"
       >
         <div
           ref={toolbarRef}
-          className={`${PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS} min-w-0 border-b border-outline-variant pb-3 tall:sticky tall:top-[calc(var(--draft-tab-row-height)+var(--pinned-stack-height,0px))] tall:z-10 tall:-mx-3 tall:-mt-3 tall:bg-surface-container-low tall:px-3 tall:pt-3 short:static short:top-auto short:z-auto`}
+          className={`${PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS} min-w-0 border-b border-outline-variant pb-3 pin:sticky pin:top-[calc(var(--draft-tab-row-height)+var(--pinned-stack-height,0px))] pin:z-10 pin:-mx-3 pin:-mt-3 pin:bg-surface-container-low pin:px-3 pin:pt-3 short:static short:top-auto short:z-auto`}
         >
           <FilterBar
             inlineOnCompact
