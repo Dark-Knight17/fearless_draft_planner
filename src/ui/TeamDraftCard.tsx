@@ -160,13 +160,13 @@ export function TeamDraftCard({
         )}
       </div>
 
-      <div className="mt-0.5 grid grid-cols-2 gap-2 medium:mt-1 medium:grid-cols-1 medium:gap-1">
+      <div className="mt-0.5 grid grid-cols-2 gap-2 medium:mt-1 medium:grid-cols-1 medium:gap-1 wide:mx-auto wide:max-w-[38.0625rem] wide:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] wide:gap-x-2 wide:gap-y-0">
         <div
           role="group"
           aria-label={`${teamName} picks`}
-          className="min-w-0 medium:flex medium:justify-center"
+          className="min-w-0 medium:flex medium:justify-center wide:block"
         >
-          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem]">
+          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem] wide:max-w-[18.5rem]">
             <h3 className="text-center text-label-small text-on-surface-variant medium:text-left">
               Picks
             </h3>
@@ -177,11 +177,16 @@ export function TeamDraftCard({
         </div>
 
         <div
+          aria-hidden="true"
+          className="hidden w-px bg-outline-variant wide:block"
+        />
+
+        <div
           role="group"
           aria-label={`${teamName} bans`}
-          className="min-w-0 medium:flex medium:justify-center"
+          className="min-w-0 medium:flex medium:justify-center wide:block"
         >
-          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem]">
+          <div className="min-w-0 medium:w-full medium:max-w-[18.5rem] expanded:max-w-[21rem] wide:max-w-[18.5rem]">
             <h3 className="text-center text-label-small text-on-surface-variant medium:text-left">
               Bans
             </h3>

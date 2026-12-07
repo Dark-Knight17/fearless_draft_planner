@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMPACT_DRAFT_SLOT_SIZE_PX,
+  DRAFT_SLOT_GAP_PX,
   EXPANDED_DRAFT_SLOT_MAX_SIZE_PX,
+  ONE_ROW_DRAFT_SLOT_MAX_SIZE_PX,
+  ONE_ROW_DRAFT_SLOT_MIN_SIZE_PX,
+  ONE_ROW_GROUP_DIVIDER_TOTAL_PX,
   WIDE_DRAFT_SLOT_MAX_SIZE_PX,
+  WIDE_LAYOUT_MIN_BREAKPOINT_PX,
+  computeWideBreakpointPx,
   getDraftSlotClasses,
   getDraftSlotPresentation,
   getDraftSlotSizePx,
+  getOneRowDraftSlotSizePx,
 } from './draftSlotClasses'
 
 const FORBIDDEN_TOKEN_PATTERN =
@@ -33,6 +40,43 @@ describe('getDraftSlotSizePx', () => {
     expect(getDraftSlotSizePx(600, true, true)).toBe(
       EXPANDED_DRAFT_SLOT_MAX_SIZE_PX,
     )
+  })
+})
+
+describe('getOneRowDraftSlotSizePx', () => {
+  it('computes min(56, (available - gaps - divider) / 10) for one-row teams', () => {
+    expect(getOneRowDraftSlotSizePx(489)).toBe(ONE_ROW_DRAFT_SLOT_MIN_SIZE_PX)
+    expect(getOneRowDraftSlotSizePx(527)).toBeCloseTo(47.8, 5)
+    expect(getOneRowDraftSlotSizePx(609)).toBe(ONE_ROW_DRAFT_SLOT_MAX_SIZE_PX)
+    expect(getOneRowDraftSlotSizePx(800)).toBe(ONE_ROW_DRAFT_SLOT_MAX_SIZE_PX)
+  })
+})
+
+describe('computeWideBreakpointPx', () => {
+  it('derives 1100px for 44px slots at 48px pitch with divider, paddings, and desktop scrollbar allowance', () => {
+    expect(
+      computeWideBreakpointPx({
+        minSlotSizePx: ONE_ROW_DRAFT_SLOT_MIN_SIZE_PX,
+        slotGapPx: DRAFT_SLOT_GAP_PX,
+        groupDividerTotalPx: ONE_ROW_GROUP_DIVIDER_TOTAL_PX,
+        tighterHalfPaddingPx: 13,
+        outerPaddingPx: 72,
+        scrollbarAllowancePx: 16,
+      }),
+    ).toBe(1100)
+  })
+
+  it('clamps to at least 1024px when inputs fit in a narrower viewport', () => {
+    expect(
+      computeWideBreakpointPx({
+        minSlotSizePx: 36,
+        slotGapPx: 4,
+        groupDividerTotalPx: 9,
+        tighterHalfPaddingPx: 8,
+        outerPaddingPx: 32,
+        scrollbarAllowancePx: 0,
+      }),
+    ).toBe(WIDE_LAYOUT_MIN_BREAKPOINT_PX)
   })
 })
 
@@ -73,7 +117,7 @@ describe('getDraftSlotClasses', () => {
     expect(emptyBan).toContain('border-dashed')
   })
 
-  it('scales square slots up to 56px from medium and 64px from expanded', () => {
+  it('scales square slots up to 56px from medium, 64px from expanded, and caps at 56px on wide one-row boards', () => {
     const classes = getDraftSlotClasses({
       team: 'team1',
       kind: 'pick',
@@ -86,6 +130,7 @@ describe('getDraftSlotClasses', () => {
     expect(classes).toContain('medium:w-full')
     expect(classes).toContain('medium:max-w-[3.5rem]')
     expect(classes).toContain('expanded:max-w-16')
+    expect(classes).toContain('wide:max-w-[3.5rem]')
     expect(classes).not.toContain('medium:before:hidden')
     expect(classes).not.toContain('expanded:aspect-auto')
     expect(classes).not.toContain('expanded:justify-start')

@@ -4,15 +4,29 @@ import type { SlotKind } from './draftSlots'
 export const COMPACT_DRAFT_SLOT_SIZE_PX = 44
 export const WIDE_DRAFT_SLOT_MAX_SIZE_PX = 56
 export const EXPANDED_DRAFT_SLOT_MAX_SIZE_PX = 64
+export const ONE_ROW_DRAFT_SLOT_MIN_SIZE_PX = 44
+export const ONE_ROW_DRAFT_SLOT_MAX_SIZE_PX = 56
 export const DRAFT_SLOT_GAP_PX = 4
 export const DRAFT_SLOT_TARGET_MIN_PX = 48
 export const DRAFT_SLOTS_PER_ROW = 5
+export const ONE_ROW_SLOTS_PER_TEAM = 10
+export const ONE_ROW_GROUP_DIVIDER_TOTAL_PX = 17
+export const WIDE_LAYOUT_MIN_BREAKPOINT_PX = 1024
 
 export interface DraftSlotClassOptions {
   team: Team
   kind: SlotKind
   isFilled: boolean
   isSelected: boolean
+}
+
+export interface WideBreakpointInput {
+  minSlotSizePx: number
+  slotGapPx: number
+  groupDividerTotalPx: number
+  tighterHalfPaddingPx: number
+  outerPaddingPx: number
+  scrollbarAllowancePx: number
 }
 
 export function getDraftSlotSizePx(
@@ -32,6 +46,38 @@ export function getDraftSlotSizePx(
   return Math.min(maxSlotSize, slotWidth)
 }
 
+export function getOneRowDraftSlotSizePx(
+  availableTeamWidth: number,
+  groupDividerTotalPx = ONE_ROW_GROUP_DIVIDER_TOTAL_PX,
+): number {
+  const intraGroupGaps = DRAFT_SLOT_GAP_PX * (DRAFT_SLOTS_PER_ROW - 1) * 2
+  const slotWidth = Math.max(
+    0,
+    (availableTeamWidth - intraGroupGaps - groupDividerTotalPx) /
+      ONE_ROW_SLOTS_PER_TEAM,
+  )
+  return Math.min(ONE_ROW_DRAFT_SLOT_MAX_SIZE_PX, slotWidth)
+}
+
+export function computeWideBreakpointPx({
+  minSlotSizePx,
+  slotGapPx,
+  groupDividerTotalPx,
+  tighterHalfPaddingPx,
+  outerPaddingPx,
+  scrollbarAllowancePx,
+}: WideBreakpointInput): number {
+  const oneGroupWidth =
+    DRAFT_SLOTS_PER_ROW * minSlotSizePx + (DRAFT_SLOTS_PER_ROW - 1) * slotGapPx
+  const minTeamInnerWidth = oneGroupWidth * 2 + groupDividerTotalPx
+  const minViewportWidth =
+    (minTeamInnerWidth + tighterHalfPaddingPx) * 2 +
+    outerPaddingPx +
+    scrollbarAllowancePx
+  const roundedUp = Math.ceil(minViewportWidth / 20) * 20
+  return Math.max(WIDE_LAYOUT_MIN_BREAKPOINT_PX, roundedUp)
+}
+
 export interface DraftSlotPresentation {
   buttonClasses: string
   numberBadgeClasses: string
@@ -44,7 +90,7 @@ export interface DraftSlotPresentation {
 }
 
 const BASE_DRAFT_SLOT_CLASSES =
-  'relative col-start-1 row-start-1 flex h-11 w-11 aspect-square min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small text-center before:absolute before:top-1/2 before:left-1/2 before:h-12 before:w-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard medium:h-auto medium:w-full medium:max-w-[3.5rem] expanded:max-w-16'
+  'relative col-start-1 row-start-1 flex h-11 w-11 aspect-square min-w-0 cursor-pointer items-center justify-center gap-1 rounded-small text-center before:absolute before:top-1/2 before:left-1/2 before:h-12 before:w-12 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[""] state-layer focus-ring transition-[background-color,border-color,color] duration-[var(--duration-short4)] ease-standard medium:h-auto medium:w-full medium:max-w-[3.5rem] expanded:max-w-16 wide:max-w-[3.5rem]'
 
 const FILLED_NUMBER_BADGE_CLASSES =
   'absolute top-1 left-1 z-10 rounded-extra-small bg-scrim/75 px-1 text-label-small tabular-nums text-on-surface'

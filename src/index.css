@@ -7,6 +7,15 @@
 @import "tailwindcss";
 @import "./theme/dark.css";
 
+/*
+ * Wide one-row team board threshold:
+ * 10 slots x 44px + 8 intra-group 4px gaps = 472px (2 x 236px)
+ * + Picks/Bans 1px divider + 8px gap each side (gap-2) = 17px -> 489px team inner
+ * + tighter half (team2: 1px border-l + 12px medium:pl-3) = 502px -> 2 halves = 1004px
+ * + Card compact p-3 (24px) + main medium:px-6 (48px) = 72px -> 1076px content
+ * + 16px classic desktop scrollbar allowance = 1092px -> next 20px = 1100px.
+ */
+@custom-variant wide (@media (min-width: 1100px));
 @custom-variant short (@media (max-height: 599px));
 /*
  * Tall viewport threshold for pinning the champions toolbar under the board
