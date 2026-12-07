@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
@@ -6,6 +6,7 @@ import type { Series, Team } from '../engine/types'
 import { Button } from './Button'
 import { Card } from './Card'
 import { ChampionGrid } from './ChampionGrid'
+import { CompactDraftStrip } from './CompactDraftStrip'
 import { ConfirmDialog } from './ConfirmDialog'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterBar } from './FilterBar'
@@ -15,6 +16,7 @@ import { PinnedDraftStack } from './PinnedDraftStack'
 import { TeamDraftCard } from './TeamDraftCard'
 import { TextField } from './TextField'
 import { WinnerDialog } from './WinnerDialog'
+import { getCompactStripSummary } from './boardMode'
 import {
   CHAMPION_CLASSES,
   filterByClass,
@@ -37,6 +39,7 @@ import {
   PINNED_DRAFT_TOOLBAR_TRANSITION_CLASS,
   runWithTransition,
 } from './viewTransition'
+import { usePhoneBoardMode } from './usePhoneBoardMode'
 import { usePinnedStackHeight } from './usePinnedStackHeight'
 import {
   formatChampionClickMessage,
@@ -103,12 +106,19 @@ export function DraftBoard({
     initialStatusMessage ?? '',
   )
   const [confirmingClearDraft, setConfirmingClearDraft] = useState(false)
+  const boardId = useId()
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
   const firstPickGroupRef = useRef<HTMLDivElement>(null)
   const pinnedStackRef = useRef<HTMLDivElement>(null)
+  const championsCardRef = useRef<HTMLDivElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
 
   usePinnedStackHeight(pinnedStackRef, toolbarRef)
+  const {
+    collapsed: isBoardCollapsed,
+    handleSearchFocus,
+    handleToggle: togglePhoneBoardMode,
+  } = usePhoneBoardMode(pinnedStackRef, championsCardRef)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const allPicksFilled = areAllPicksFilled(draftState)
@@ -335,6 +345,25 @@ export function DraftBoard({
   const selectedTeam =
     (draftState.selectedSlot ?? findFirstEmptySlot(draftState))?.team ?? null
 
+  const compactStripSummary = getCompactStripSummary(draftState, teamNames)
+
+  function handleExpandBoardFromStrip() {
+    const activeEl = document.activeElement
+    const moveFocusToBoard =
+      activeEl instanceof HTMLElement && activeEl.matches(':focus-visible')
+    togglePhoneBoardMode()
+    if (moveFocusToBoard) {
+      window.requestAnimationFrame(() => {
+        const target =
+          selectedSlotButtonRef.current ??
+          pinnedStackRef.current?.querySelector<HTMLButtonElement>(
+            `#${CSS.escape(boardId)} button[aria-pressed]`,
+          )
+        target?.focus({ preventScroll: true })
+      })
+    }
+  }
+
   return (
     <div className="min-w-0">
       <div
@@ -392,6 +421,17 @@ export function DraftBoard({
 
       <PinnedDraftStack
         ref={pinnedStackRef}
+        boardId={boardId}
+        collapsed={isBoardCollapsed}
+        compactStrip={
+          <CompactDraftStrip
+            summary={compactStripSummary}
+            championsById={championsById}
+            controlsId={boardId}
+            expanded={!isBoardCollapsed}
+            onExpand={handleExpandBoardFromStrip}
+          />
+        }
         board={
           <Card variant="filled" padding="compact" className="min-w-0">
             <div className="grid grid-cols-2 gap-0">
@@ -426,6 +466,7 @@ export function DraftBoard({
       />
 
       <Card
+        ref={championsCardRef}
         variant="filled"
         surface="low"
         padding="compact"
@@ -445,6 +486,7 @@ export function DraftBoard({
                 clearable
                 value={query}
                 onChange={setQuery}
+                onFocus={handleSearchFocus}
                 className="min-w-0 w-full"
               />
             }
