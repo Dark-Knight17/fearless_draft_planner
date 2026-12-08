@@ -32,6 +32,8 @@ export function PoolsView({
 }: PoolsViewProps) {
   const [activeTeam, setActiveTeam] = useState<Team>('team1')
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
+  const [sheetTriggerElement, setSheetTriggerElement] =
+    useState<HTMLElement | null>(null)
   const poolsHeadingRef = useRef<HTMLHeadingElement | null>(null)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
@@ -81,15 +83,21 @@ export function PoolsView({
       poolState.selectedCell !== null &&
       poolState.selectedCell.team !== nextTeam
     ) {
+      setSheetTriggerElement(null)
       onPoolAction({ type: 'selectCell', cell: null })
     }
   }
 
-  function handleOpenCell(cell: PoolCell) {
+  function handleOpenCell(
+    cell: PoolCell,
+    triggerElement: HTMLElement | null,
+  ) {
+    setSheetTriggerElement(triggerElement)
     onPoolAction({ type: 'selectCell', cell })
   }
 
   function handleCloseSheet() {
+    setSheetTriggerElement(null)
     onPoolAction({ type: 'selectCell', cell: null })
   }
 
@@ -201,6 +209,7 @@ export function PoolsView({
 
       <PoolCellSheet
         cell={activeSheetCell}
+        triggerElement={sheetTriggerElement}
         teamNames={teamNames}
         championIds={activeSheetChampionIds}
         count={activeSheetCount}

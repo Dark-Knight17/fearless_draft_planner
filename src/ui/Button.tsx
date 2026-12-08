@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from 'react'
 import { getButtonClasses } from './buttonClasses'
 import type { ButtonAccent, ButtonVariant } from './buttonClasses'
 import { runButtonClick } from './buttonClick'
@@ -12,6 +12,7 @@ export interface ButtonProps extends Omit<
   leadingIcon?: ReactNode
   disabled?: boolean
   onClick?: () => void
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({
@@ -23,6 +24,7 @@ export function Button({
   onClick,
   className,
   children,
+  ref,
   ...rest
 }: ButtonProps) {
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
@@ -37,6 +39,7 @@ export function Button({
   return (
     <button
       {...rest}
+      ref={ref}
       type={type}
       aria-disabled={disabled ? 'true' : undefined}
       onClick={handleClick}

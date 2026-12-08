@@ -12,7 +12,7 @@ export interface PoolCellProps {
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
-  onOpenCell: (cell: PoolCellTarget) => void
+  onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
 }
 
@@ -45,7 +45,7 @@ export function PoolCell({
         type="button"
         aria-haspopup="dialog"
         aria-label={cellAriaLabel}
-        onClick={() => onOpenCell(cell)}
+        onClick={(event) => onOpenCell(cell, event.currentTarget)}
         className={presentation.buttonClasses}
       />
 

@@ -21,7 +21,7 @@ export interface PoolMatrixProps {
   championsById: ReadonlyMap<string, Champion>
   headingRef?: RefObject<HTMLHeadingElement | null>
   onSelectTeam: (team: Team) => void
-  onOpenCell: (cell: PoolCellTarget) => void
+  onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
 }
 

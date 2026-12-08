@@ -11,6 +11,7 @@ export interface DialogShellProps {
   ariaDescribedBy?: string
   className?: string
   closeOnBackdropClick?: boolean
+  triggerElement?: HTMLElement | null
   getInitialFocusTarget?: (dialog: HTMLDialogElement) => HTMLElement | null
   onClose: () => void
   onMissingTriggerFocus?: () => void
@@ -29,6 +30,7 @@ export function DialogShell({
   ariaDescribedBy,
   className,
   closeOnBackdropClick = false,
+  triggerElement,
   getInitialFocusTarget,
   onClose,
   onMissingTriggerFocus,
@@ -139,9 +141,10 @@ export function DialogShell({
     if (open) {
       if (!dialog.open) {
         triggerRef.current =
-          document.activeElement instanceof HTMLElement
+          triggerElement ??
+          (document.activeElement instanceof HTMLElement
             ? document.activeElement
-            : null
+            : null)
         dialog.showModal()
         const customTarget = initialFocusTargetRef.current?.(dialog)
         const target =
@@ -153,7 +156,7 @@ export function DialogShell({
       dialog.close()
       restoreFocus()
     }
-  }, [open, restoreFocus])
+  }, [open, restoreFocus, triggerElement])
 
   const resolvedLabelledBy =
     ariaLabelledBy ?? (title !== undefined ? titleId : undefined)

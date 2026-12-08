@@ -10,6 +10,7 @@ import type {
   PoolCell as PoolCellTarget,
   PoolSummary,
   PoolsByTeam,
+  PrioLevel,
   Role,
 } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
@@ -27,7 +28,7 @@ export interface PoolRoleTabsProps {
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
-  onOpenCell: (cell: PoolCellTarget) => void
+  onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
 }
 
@@ -45,6 +46,9 @@ export function PoolRoleTabs({
   const [activeRole, setActiveRole] = useState<Role>('Top')
   const baseId = useId()
   const tabRefs = useRef<Partial<Record<Role, HTMLButtonElement | null>>>({})
+  const addButtonRefs = useRef<
+    Partial<Record<PrioLevel, HTMLButtonElement | null>>
+  >({})
 
   function getTabId(role: Role): string {
     return `${baseId}-tab-${role.toLowerCase()}`
@@ -222,6 +226,9 @@ export function PoolRoleTabs({
 
               <div className="mt-4">
                 <Button
+                  ref={(element) => {
+                    addButtonRefs.current[prio] = element
+                  }}
                   variant="tonal"
                   aria-haspopup="dialog"
                   aria-label={formatAddChampionsButtonLabel(
@@ -229,7 +236,9 @@ export function PoolRoleTabs({
                     activeRole,
                     prio,
                   )}
-                  onClick={() => onOpenCell(cell)}
+                  onClick={() =>
+                    onOpenCell(cell, addButtonRefs.current[prio] ?? null)
+                  }
                 >
                   Add champions
                 </Button>

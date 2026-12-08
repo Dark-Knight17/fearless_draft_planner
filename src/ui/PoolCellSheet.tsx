@@ -35,6 +35,7 @@ const SHEET_DIALOG_CLASSES =
 
 export interface PoolCellSheetProps {
   cell: PoolCell | null
+  triggerElement?: HTMLElement | null
   teamNames: Record<Team, string>
   championIds: readonly string[]
   count: PoolCellCount
@@ -254,6 +255,7 @@ function PoolCellSheetContent({
 
 export function PoolCellSheet({
   cell,
+  triggerElement,
   teamNames,
   championIds,
   count,
@@ -291,6 +293,7 @@ export function PoolCellSheet({
       ariaLabelledBy={titleId}
       className={SHEET_DIALOG_CLASSES}
       closeOnBackdropClick
+      triggerElement={triggerElement}
       getInitialFocusTarget={getInitialFocusTarget}
       onClose={onClose}
       onMissingTriggerFocus={onMissingTriggerFocus}
