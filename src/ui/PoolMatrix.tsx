@@ -88,18 +88,15 @@ export function PoolMatrix({
           onRemoveChampion={onRemoveChampion}
         />
 
-        <div
-          data-pool-matrix-scroller
-          className="isolate -mx-3 mt-4 hidden snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:mx-0 medium:snap-none medium:scroll-pl-0 expanded:block"
-        >
+        <div className="mt-4 hidden overflow-x-auto pb-1 expanded:block">
           <table className="w-full min-w-[64rem] table-fixed border-collapse">
             <thead>
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 w-[var(--pool-matrix-pinned-width)] bg-surface-container-highest p-1.5 text-left align-bottom"
+                  className="w-44 p-1.5 text-left align-bottom"
                 >
-                  <span className="sr-only medium:not-sr-only medium:block medium:px-2 medium:py-1.5 text-label-medium text-on-surface-variant">
+                  <span className="block px-2 py-1.5 text-label-medium text-on-surface-variant">
                     Priority \ Role
                   </span>
                 </th>
@@ -110,7 +107,7 @@ export function PoolMatrix({
                     <th
                       key={role}
                       scope="col"
-                      className="min-w-[11rem] snap-start p-1.5 text-left align-top medium:min-w-0"
+                      className="p-1.5 text-left align-top"
                     >
                       <div className="flex flex-col gap-1.5 px-2 py-1.5">
                         <span className="text-title-small text-on-surface">
@@ -142,24 +139,18 @@ export function PoolMatrix({
                   <tr key={prio}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 w-[var(--pool-matrix-pinned-width)] bg-surface-container-highest p-1.5 text-left align-top"
+                      className="w-44 p-1.5 text-left align-top"
                     >
-                      <div className="flex flex-col items-center gap-1 px-0 py-2 medium:items-start medium:gap-1.5 medium:px-2">
-                        <div className="flex flex-col items-center gap-1 medium:flex-row medium:gap-2">
+                      <div className="flex flex-col items-start gap-1.5 px-2 py-2">
+                        <div className="flex items-center gap-2">
                           <span className={rowMeta.circleClasses}>
                             <Icon name={rowMeta.icon} size={18} />
                           </span>
-                          <span
-                            className="text-label-small text-on-surface-variant medium:hidden"
-                            aria-hidden="true"
-                          >
-                            {rowMeta.shortLabel}
-                          </span>
-                          <span className="sr-only text-label-large text-on-surface medium:not-sr-only">
+                          <span className="text-label-large text-on-surface">
                             {prio}
                           </span>
                         </div>
-                        <span className="sr-only text-label-small text-on-surface-variant medium:not-sr-only">
+                        <span className="text-label-small text-on-surface-variant">
                           {rowMeta.caption}
                         </span>
                       </div>
@@ -178,7 +169,7 @@ export function PoolMatrix({
                       return (
                         <td
                           key={role}
-                          className="h-px min-w-[11rem] snap-start p-1.5 align-top medium:min-w-0"
+                          className="h-px p-1.5 align-top"
                         >
                           <PoolCell
                             cell={cell}

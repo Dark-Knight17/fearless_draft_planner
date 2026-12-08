@@ -13,7 +13,6 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-high-prio')
     expect(meta.circleClasses).toContain('text-on-high-prio')
     expect(meta.caption).toBe('Primary picks')
-    expect(meta.shortLabel).toBe('High')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 
@@ -25,7 +24,6 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-semi-prio')
     expect(meta.circleClasses).toContain('text-on-semi-prio')
     expect(meta.caption).toBe('Situational options')
-    expect(meta.shortLabel).toBe('Semi')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 
@@ -37,91 +35,40 @@ describe('getPrioRowMeta', () => {
     expect(meta.circleClasses).toContain('bg-fearless-prio')
     expect(meta.circleClasses).toContain('text-on-fearless-prio')
     expect(meta.caption).toBe('Deep series reserves')
-    expect(meta.shortLabel).toBe('Fearless')
     expect(meta.circleClasses).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 })
 
 describe('getPoolCellPresentation', () => {
-  it('renders unselected cells with surface-container-low, rounded-medium, 1px outline-variant border, p-3, state-layer, focus-ring, and M3 motion tokens', () => {
-    const unselected = getPoolCellPresentation('High Prio', false)
+  it('renders cells with surface-container-low, rounded-medium, 1px outline-variant border, p-3, state-layer, focus-ring, and M3 motion tokens', () => {
+    const cell = getPoolCellPresentation()
 
-    expect(unselected.buttonClasses).toContain('rounded-medium')
-    expect(unselected.buttonClasses).toContain('bg-surface-container-low')
-    expect(unselected.buttonClasses).toContain('border')
-    expect(unselected.buttonClasses).toContain('border-outline-variant')
-    expect(unselected.buttonClasses).toContain('p-3')
-    expect(unselected.buttonClasses).toContain('state-layer')
-    expect(unselected.buttonClasses).toContain('focus-ring')
-    expect(unselected.buttonClasses).toContain(
-      'duration-[var(--duration-short4)]',
-    )
-    expect(unselected.buttonClasses).toContain('ease-standard')
-    expect(unselected.buttonClasses).not.toContain('border-3')
-    expect(unselected.contentClasses).toContain('pointer-events-none')
-    expect(unselected.contentClasses).toContain('p-3')
-    expect(unselected.countClasses).toContain('text-label-small')
-    expect(unselected.countClasses).toContain('text-on-surface-variant')
-    expect(unselected.emptyHintClasses).toContain('text-label-small')
-    expect(unselected.emptyHintClasses).toContain('text-on-surface-variant')
-  })
-
-  it('renders selected cells with 3px prio border, prio container fill, on-prio-container text, and zero-shift p-2.5 padding across all priority levels', () => {
-    const highSelected = getPoolCellPresentation('High Prio', true)
-    const semiSelected = getPoolCellPresentation('Semi Prio', true)
-    const fearlessSelected = getPoolCellPresentation('Fearless Prio', true)
-
-    expect(highSelected.buttonClasses).toContain('border-3')
-    expect(highSelected.buttonClasses).toContain('border-high-prio')
-    expect(highSelected.buttonClasses).toContain('bg-high-prio-container')
-    expect(highSelected.buttonClasses).toContain('text-on-high-prio-container')
-    expect(highSelected.buttonClasses).toContain('p-2.5')
-    expect(highSelected.buttonClasses).toContain('state-layer')
-    expect(highSelected.buttonClasses).toContain('focus-ring')
-    expect(highSelected.countClasses).toContain('text-on-high-prio-container')
-    expect(highSelected.emptyHintClasses).toContain(
-      'text-on-high-prio-container',
-    )
-
-    expect(semiSelected.buttonClasses).toContain('border-3')
-    expect(semiSelected.buttonClasses).toContain('border-semi-prio')
-    expect(semiSelected.buttonClasses).toContain('bg-semi-prio-container')
-    expect(semiSelected.buttonClasses).toContain('text-on-semi-prio-container')
-    expect(semiSelected.buttonClasses).toContain('p-2.5')
-    expect(semiSelected.countClasses).toContain('text-on-semi-prio-container')
-
-    expect(fearlessSelected.buttonClasses).toContain('border-3')
-    expect(fearlessSelected.buttonClasses).toContain('border-fearless-prio')
-    expect(fearlessSelected.buttonClasses).toContain(
-      'bg-fearless-prio-container',
-    )
-    expect(fearlessSelected.buttonClasses).toContain(
-      'text-on-fearless-prio-container',
-    )
-    expect(fearlessSelected.buttonClasses).toContain('p-2.5')
-    expect(fearlessSelected.countClasses).toContain(
-      'text-on-fearless-prio-container',
-    )
+    expect(cell.buttonClasses).toContain('rounded-medium')
+    expect(cell.buttonClasses).toContain('bg-surface-container-low')
+    expect(cell.buttonClasses).toContain('border')
+    expect(cell.buttonClasses).toContain('border-outline-variant')
+    expect(cell.buttonClasses).toContain('p-3')
+    expect(cell.buttonClasses).toContain('state-layer')
+    expect(cell.buttonClasses).toContain('focus-ring')
+    expect(cell.buttonClasses).toContain('duration-[var(--duration-short4)]')
+    expect(cell.buttonClasses).toContain('ease-standard')
+    expect(cell.buttonClasses).not.toContain('border-3')
+    expect(cell.contentClasses).toContain('pointer-events-none')
+    expect(cell.contentClasses).toContain('p-3')
+    expect(cell.countClasses).toContain('text-label-small')
+    expect(cell.countClasses).toContain('text-on-surface-variant')
+    expect(cell.emptyHintClasses).toContain('text-label-small')
+    expect(cell.emptyHintClasses).toContain('text-on-surface-variant')
   })
 
   it('uses only M3 token classes with zero raw palette, hex, or raw Tailwind scale classes', () => {
-    const cases = [
-      getPoolCellPresentation('High Prio', false),
-      getPoolCellPresentation('High Prio', true),
-      getPoolCellPresentation('Semi Prio', false),
-      getPoolCellPresentation('Semi Prio', true),
-      getPoolCellPresentation('Fearless Prio', false),
-      getPoolCellPresentation('Fearless Prio', true),
-    ]
-
-    for (const item of cases) {
-      const joined = [
-        item.buttonClasses,
-        item.contentClasses,
-        item.countClasses,
-        item.emptyHintClasses,
-      ].join(' ')
-      expect(joined).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
-    }
+    const item = getPoolCellPresentation()
+    const joined = [
+      item.buttonClasses,
+      item.contentClasses,
+      item.countClasses,
+      item.emptyHintClasses,
+    ].join(' ')
+    expect(joined).not.toMatch(FORBIDDEN_TOKEN_PATTERN)
   })
 })

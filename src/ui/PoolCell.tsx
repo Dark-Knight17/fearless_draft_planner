@@ -1,31 +1,8 @@
-import type { FocusEvent } from 'react'
 import type { Champion } from '../data/championParser'
 import { PoolEntry } from './PoolEntry'
 import type { PoolCell as PoolCellTarget, PoolCellCount } from './poolBoard'
 import { getPoolCellPresentation } from './poolMatrixClasses'
 import { formatPoolCellAriaLabel, formatPoolCountText } from './poolSheet'
-
-function scrollFocusedPoolControlIntoView(event: FocusEvent<HTMLDivElement>) {
-  const scrollContainer = event.currentTarget.closest(
-    '[data-pool-matrix-scroller]',
-  )
-  const target = event.target
-
-  if (!(target instanceof HTMLElement) || !scrollContainer) return
-
-  const scrollPaddingLeft = Number.parseFloat(
-    getComputedStyle(scrollContainer).scrollPaddingLeft,
-  )
-  if (scrollPaddingLeft === 0) return
-
-  const scrollRect = scrollContainer.getBoundingClientRect()
-  const targetRect = target.getBoundingClientRect()
-  const safeLeft = scrollRect.left + scrollPaddingLeft
-
-  if (targetRect.left < safeLeft || targetRect.right > scrollRect.right) {
-    target.scrollIntoView({ block: 'nearest', inline: 'start' })
-  }
-}
 
 export interface PoolCellProps {
   cell: PoolCellTarget
@@ -50,7 +27,7 @@ export function PoolCell({
   onOpenCell,
   onRemoveChampion,
 }: PoolCellProps) {
-  const presentation = getPoolCellPresentation(cell.prio, false)
+  const presentation = getPoolCellPresentation()
   const cellAriaLabel = formatPoolCellAriaLabel(
     teamName,
     cell.role,
@@ -63,10 +40,7 @@ export function PoolCell({
   })
 
   return (
-    <div
-      className="isolate grid h-full min-h-32"
-      onFocus={scrollFocusedPoolControlIntoView}
-    >
+    <div className="isolate grid h-full min-h-32">
       <button
         type="button"
         aria-haspopup="dialog"
