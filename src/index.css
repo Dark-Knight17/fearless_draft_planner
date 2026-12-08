@@ -380,6 +380,45 @@ dialog.dialog-shell[open]::backdrop {
     var(--ease-emphasized-decelerate) both;
 }
 
+@keyframes bottom-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes side-sheet-enter {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+dialog.sheet-shell[open] {
+  animation: bottom-sheet-enter var(--duration-medium1)
+    var(--ease-emphasized-decelerate) both;
+}
+
+@media (min-width: 52.5rem) {
+  dialog.sheet-shell[open] {
+    animation: side-sheet-enter var(--duration-medium1)
+      var(--ease-emphasized-decelerate) both;
+  }
+}
+
+dialog.sheet-shell[open]::backdrop {
+  animation: dialog-backdrop-enter var(--duration-medium1)
+    var(--ease-emphasized-decelerate) both;
+}
+
 @keyframes slot-icon-enter {
   from {
     opacity: 0;
@@ -403,7 +442,9 @@ dialog.dialog-shell[open]::backdrop {
   }
 
   dialog.dialog-shell[open],
-  dialog.dialog-shell[open]::backdrop {
+  dialog.dialog-shell[open]::backdrop,
+  dialog.sheet-shell[open],
+  dialog.sheet-shell[open]::backdrop {
     animation: none;
   }
 

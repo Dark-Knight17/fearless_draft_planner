@@ -5,18 +5,31 @@ export type DialogCloseRef = { current: (() => void) | null }
 
 export interface DialogShellProps {
   open: boolean
-  title: string
-  body: string
+  title?: string
+  body?: string
+  ariaLabelledBy?: string
+  ariaDescribedBy?: string
+  className?: string
+  closeOnBackdropClick?: boolean
+  getInitialFocusTarget?: (dialog: HTMLDialogElement) => HTMLElement | null
   onClose: () => void
   onMissingTriggerFocus?: () => void
   closeDialogRef?: DialogCloseRef
   children: ReactNode
 }
 
+const DEFAULT_DIALOG_CLASS =
+  'dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32'
+
 export function DialogShell({
   open,
   title,
   body,
+  ariaLabelledBy,
+  ariaDescribedBy,
+  className,
+  closeOnBackdropClick = false,
+  getInitialFocusTarget,
   onClose,
   onMissingTriggerFocus,
   closeDialogRef,
@@ -25,6 +38,7 @@ export function DialogShell({
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
   const missingTriggerFocusRef = useRef(onMissingTriggerFocus)
+  const initialFocusTargetRef = useRef(getInitialFocusTarget)
   const titleId = useId()
   const bodyId = useId()
 
@@ -32,10 +46,18 @@ export function DialogShell({
     missingTriggerFocusRef.current = onMissingTriggerFocus
   }, [onMissingTriggerFocus])
 
+  useEffect(() => {
+    initialFocusTargetRef.current = getInitialFocusTarget
+  }, [getInitialFocusTarget])
+
   const restoreFocus = useCallback(() => {
     requestAnimationFrame(() => {
       const trigger = triggerRef.current
-      if (trigger && trigger.isConnected) {
+      if (
+        trigger &&
+        trigger.isConnected &&
+        trigger.getClientRects().length > 0
+      ) {
         trigger.focus()
         return
       }
@@ -78,12 +100,17 @@ export function DialogShell({
     const lastFocusable = focusableElements[focusableElements.length - 1]
     const activeElement = document.activeElement
     const focusOutsideDialog = !dialog.contains(activeElement)
+    const focusOnNonTabbableElement =
+      activeElement instanceof HTMLElement &&
+      !focusableElements.includes(activeElement)
 
     if (
       firstFocusable !== undefined &&
       lastFocusable !== undefined &&
       ((event.shiftKey &&
-        (activeElement === firstFocusable || focusOutsideDialog)) ||
+        (activeElement === firstFocusable ||
+          focusOutsideDialog ||
+          focusOnNonTabbableElement)) ||
         (!event.shiftKey &&
           (activeElement === lastFocusable || focusOutsideDialog)))
     ) {
@@ -116,9 +143,11 @@ export function DialogShell({
             ? document.activeElement
             : null
         dialog.showModal()
-        dialog
-          .querySelector<HTMLElement>('[data-dialog-initial-focus]')
-          ?.focus()
+        const customTarget = initialFocusTargetRef.current?.(dialog)
+        const target =
+          customTarget ??
+          dialog.querySelector<HTMLElement>('[data-dialog-initial-focus]')
+        target?.focus()
       }
     } else if (dialog.open) {
       dialog.close()
@@ -126,24 +155,38 @@ export function DialogShell({
     }
   }, [open, restoreFocus])
 
+  const resolvedLabelledBy =
+    ariaLabelledBy ?? (title !== undefined ? titleId : undefined)
+  const resolvedDescribedBy =
+    ariaDescribedBy ?? (body !== undefined ? bodyId : undefined)
+
   return (
     <dialog
       ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={bodyId}
+      aria-labelledby={resolvedLabelledBy}
+      aria-describedby={resolvedDescribedBy}
       onKeyDown={handleTabKeyDown}
+      onClick={(event) => {
+        if (closeOnBackdropClick && event.target === dialogRef.current) {
+          closeDialog()
+        }
+      }}
       onCancel={(event) => {
         event.preventDefault()
         closeDialog()
       }}
-      className="dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32"
+      className={className ?? DEFAULT_DIALOG_CLASS}
     >
-      <h2 id={titleId} className="text-headline-small text-on-surface">
-        {title}
-      </h2>
-      <p id={bodyId} className="mt-4 text-body-medium text-on-surface-variant">
-        {body}
-      </p>
+      {title !== undefined && (
+        <h2 id={titleId} className="text-headline-small text-on-surface">
+          {title}
+        </h2>
+      )}
+      {body !== undefined && (
+        <p id={bodyId} className="mt-4 text-body-medium text-on-surface-variant">
+          {body}
+        </p>
+      )}
       {children}
     </dialog>
   )
