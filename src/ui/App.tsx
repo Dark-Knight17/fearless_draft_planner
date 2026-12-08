@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -242,6 +243,10 @@ export function App() {
       }
     }
   }
+
+  const handleDismissSnackbar = useCallback((id: number) => {
+    dispatchSnackbar({ type: 'dismiss', id })
+  }, [])
 
   function showSnackbar(
     message: string,
@@ -636,10 +641,7 @@ export function App() {
           of Riot Games, Inc.
         </p>
       </footer>
-      <SnackbarHost
-        snackbar={snackbar}
-        onDismiss={(id) => dispatchSnackbar({ type: 'dismiss', id })}
-      />
+      <SnackbarHost snackbar={snackbar} onDismiss={handleDismissSnackbar} />
     </div>
   )
 }

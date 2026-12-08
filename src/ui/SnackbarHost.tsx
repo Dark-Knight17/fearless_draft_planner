@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useReducer, useRef } from 'react'
 import { Button } from './Button'
 import { IconButton } from './IconButton'
-import { getSnackbarDurationMs } from './snackbarDuration'
+import {
+  getSnackbarDismissDelayMs,
+  getSnackbarDurationMs,
+  INITIAL_SNACKBAR_PAUSE_STATE,
+  isSnackbarPaused,
+  snackbarPauseReducer,
+} from './snackbarDuration'
 import type { SnackbarMessage } from './snackbarReducer'
 
 export interface SnackbarHostProps {
@@ -9,22 +15,119 @@ export interface SnackbarHostProps {
   onDismiss: (id: number) => void
 }
 
-export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
-  const [isPaused, setIsPaused] = useState(false)
+function isElementFocusVisible(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false
+  }
+  try {
+    return target.matches(':focus-visible')
+  } catch {
+    return false
+  }
+}
+
+interface SnackbarToastProps {
+  snackbar: SnackbarMessage
+  onDismiss: (id: number) => void
+}
+
+function SnackbarToast({ snackbar, onDismiss }: SnackbarToastProps) {
+  const [pauseState, dispatchPause] = useReducer(
+    snackbarPauseReducer,
+    INITIAL_SNACKBAR_PAUSE_STATE,
+  )
+  const paused = isSnackbarPaused(pauseState)
+  const hasAction = snackbar.action !== undefined
+
+  const onDismissRef = useRef(onDismiss)
+  const shownAtRef = useRef<number | null>(null)
+  const activeSinceRef = useRef<number | null>(null)
+  const remainingActiveMsRef = useRef(getSnackbarDurationMs(hasAction))
 
   useEffect(() => {
-    if (snackbar === null || isPaused) return
+    onDismissRef.current = onDismiss
+  }, [onDismiss])
 
-    const durationMs = getSnackbarDurationMs(snackbar.action !== undefined)
+  useEffect(() => {
+    const now = Date.now()
+    if (shownAtRef.current === null) {
+      shownAtRef.current = now
+    }
+
+    if (paused) {
+      if (activeSinceRef.current !== null) {
+        remainingActiveMsRef.current = Math.max(
+          0,
+          remainingActiveMsRef.current - (now - activeSinceRef.current),
+        )
+        activeSinceRef.current = null
+      }
+    } else {
+      activeSinceRef.current = now
+    }
+
+    const elapsedMs = now - shownAtRef.current
+    const delayMs = getSnackbarDismissDelayMs({
+      hasAction,
+      isPaused: paused,
+      elapsedMs,
+      remainingActiveMs: remainingActiveMsRef.current,
+    })
+
     const timer = window.setTimeout(() => {
-      onDismiss(snackbar.id)
-    }, durationMs)
+      onDismissRef.current(snackbar.id)
+    }, delayMs)
 
     return () => {
       window.clearTimeout(timer)
     }
-  }, [snackbar, isPaused, onDismiss])
+  }, [snackbar.id, hasAction, paused])
 
+  return (
+    <div
+      onPointerEnter={(event) =>
+        dispatchPause({ type: 'pointerEnter', pointerType: event.pointerType })
+      }
+      onPointerLeave={(event) =>
+        dispatchPause({ type: 'pointerLeave', pointerType: event.pointerType })
+      }
+      onFocus={(event) =>
+        dispatchPause({
+          type: 'focusIn',
+          isFocusVisible: isElementFocusVisible(event.target),
+        })
+      }
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          dispatchPause({ type: 'focusOut' })
+        }
+      }}
+      className="snackbar-content pointer-events-auto flex min-h-[48px] w-full items-center gap-2 rounded-extra-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface shadow-level-3 transition-opacity duration-short4 ease-emphasized-decelerate"
+    >
+      <p className="min-w-0 flex-1">{snackbar.message}</p>
+      {snackbar.action !== undefined && (
+        <Button
+          variant="text"
+          onClick={() => {
+            snackbar.action?.onAction()
+            onDismiss(snackbar.id)
+          }}
+          className="shrink-0 text-inverse-primary"
+        >
+          {snackbar.action.label}
+        </Button>
+      )}
+      <IconButton
+        label="Dismiss"
+        icon="close"
+        onClick={() => onDismiss(snackbar.id)}
+        className="shrink-0 text-inverse-on-surface"
+      />
+    </div>
+  )
+}
+
+export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
   return (
     <div
       role="status"
@@ -34,38 +137,11 @@ export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
       style={{ viewTransitionName: 'snackbar' }}
     >
       {snackbar !== null && (
-        <div
+        <SnackbarToast
           key={snackbar.id}
-          onPointerEnter={() => setIsPaused(true)}
-          onPointerLeave={() => setIsPaused(false)}
-          onFocus={() => setIsPaused(true)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setIsPaused(false)
-            }
-          }}
-          className="snackbar-content pointer-events-auto flex min-h-[48px] w-full items-center gap-2 rounded-extra-small bg-inverse-surface px-4 py-3 text-body-medium text-inverse-on-surface shadow-level-3 transition-opacity duration-short4 ease-emphasized-decelerate"
-        >
-          <p className="min-w-0 flex-1">{snackbar.message}</p>
-          {snackbar.action !== undefined && (
-            <Button
-              variant="text"
-              onClick={() => {
-                snackbar.action?.onAction()
-                onDismiss(snackbar.id)
-              }}
-              className="shrink-0 text-inverse-primary"
-            >
-              {snackbar.action.label}
-            </Button>
-          )}
-          <IconButton
-            label="Dismiss"
-            icon="close"
-            onClick={() => onDismiss(snackbar.id)}
-            className="shrink-0 text-inverse-on-surface"
-          />
-        </div>
+          snackbar={snackbar}
+          onDismiss={onDismiss}
+        />
       )}
     </div>
   )
