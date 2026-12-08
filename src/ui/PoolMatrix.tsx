@@ -6,6 +6,7 @@ import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { Icon } from './Icon'
 import { PoolCell } from './PoolCell'
+import { PoolRoleTabs } from './PoolRoleTabs'
 import { PRIO_LEVELS, ROLES, getPoolSummary } from './poolBoard'
 import type { PoolCell as PoolCellTarget, PoolState } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
@@ -75,9 +76,21 @@ export function PoolMatrix({
           />
         </div>
 
+        <PoolRoleTabs
+          activeTeam={activeTeam}
+          activeTeamName={activeTeamName}
+          pools={poolState.pools}
+          summary={summary}
+          lockedIds={lockedIds}
+          lockGameMap={lockGameMap}
+          championsById={championsById}
+          onOpenCell={onOpenCell}
+          onRemoveChampion={onRemoveChampion}
+        />
+
         <div
           data-pool-matrix-scroller
-          className="isolate -mx-3 mt-4 snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:mx-0 medium:snap-none medium:scroll-pl-0"
+          className="isolate -mx-3 mt-4 hidden snap-x snap-proximity overflow-x-auto scroll-pl-[var(--pool-matrix-pinned-width)] pb-1 medium:mx-0 medium:snap-none medium:scroll-pl-0 expanded:block"
         >
           <table className="w-full min-w-[64rem] table-fixed border-collapse">
             <thead>
