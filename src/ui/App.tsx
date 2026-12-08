@@ -197,13 +197,11 @@ export function App() {
   const [storageNotice, setStorageNotice] = useState<string | null>(
     initialSession.notice === RESTORED_NOTICE ? null : initialSession.notice,
   )
-  const [snackbar, dispatchSnackbar] = useReducer(
-    snackbarReducer,
-    initialSession.notice === RESTORED_NOTICE
-      ? { id: 1, message: RESTORED_NOTICE }
-      : null,
+  const [snackbar, dispatchSnackbar] = useReducer(snackbarReducer, null)
+  const nextSnackbarIdRef = useRef(1)
+  const pendingRestoredNoticeRef = useRef(
+    initialSession.notice === RESTORED_NOTICE,
   )
-  const nextSnackbarIdRef = useRef(2)
   const [showDemoHint, setShowDemoHint] = useState(false)
   const [confirmingStartOver, setConfirmingStartOver] = useState(false)
   const hasShownSaveFailureRef = useRef(false)
@@ -216,6 +214,58 @@ export function App() {
       clearPoolBoard(storage)
     }
   }, [discardCorruptedOnMount, discardPoolsOnMount, storage])
+
+  useEffect(() => {
+    if (
+      !pendingRestoredNoticeRef.current ||
+      catalogState.status === 'loading'
+    ) {
+      return
+    }
+
+    let rafId: number | null = null
+
+    function scheduleShow() {
+      if (
+        !pendingRestoredNoticeRef.current ||
+        document.visibilityState === 'hidden'
+      ) {
+        return
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null
+        if (!pendingRestoredNoticeRef.current) {
+          return
+        }
+        pendingRestoredNoticeRef.current = false
+        const id = nextSnackbarIdRef.current
+        nextSnackbarIdRef.current += 1
+        dispatchSnackbar({
+          type: 'show',
+          payload: { id, message: RESTORED_NOTICE },
+        })
+      })
+    }
+
+    function handleVisibilityChange() {
+      if (document.visibilityState !== 'hidden' && rafId === null) {
+        scheduleShow()
+      }
+    }
+
+    if (document.visibilityState === 'hidden') {
+      document.addEventListener('visibilitychange', handleVisibilityChange)
+    } else {
+      scheduleShow()
+    }
+
+    return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [catalogState.status])
 
   function saveSeriesToBrowser(nextSeries: Series, nextDraft: SavedDraft) {
     const result = saveSeriesProgress(storage, nextSeries, nextDraft)
@@ -248,10 +298,16 @@ export function App() {
     dispatchSnackbar({ type: 'dismiss', id })
   }, [])
 
+  function clearSnackbar() {
+    pendingRestoredNoticeRef.current = false
+    dispatchSnackbar({ type: 'clear' })
+  }
+
   function showSnackbar(
     message: string,
     action?: { label: string; onAction: () => void },
   ) {
+    pendingRestoredNoticeRef.current = false
     const id = nextSnackbarIdRef.current
     nextSnackbarIdRef.current += 1
     dispatchSnackbar({ type: 'show', payload: { id, message, action } })
@@ -272,7 +328,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(false)
-    dispatchSnackbar({ type: 'clear' })
+    clearSnackbar()
     saveSeriesToBrowser(nextSeries, createEmptySavedDraft())
   }
 
@@ -287,7 +343,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(true)
-    dispatchSnackbar({ type: 'clear' })
+    clearSnackbar()
     saveSeriesToBrowser(demo.series, createEmptySavedDraft())
     const poolsResult = savePoolBoard(storage, demo.pools)
     if (!poolsResult.ok && !hasShownSaveFailureRef.current) {
@@ -349,7 +405,7 @@ export function App() {
     setStatusAnnouncement(null)
     setStorageNotice(null)
     setShowDemoHint(false)
-    dispatchSnackbar({ type: 'clear' })
+    clearSnackbar()
     clearSeriesProgress(storage)
     clearPoolBoard(storage)
   }
