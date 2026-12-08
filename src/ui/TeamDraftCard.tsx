@@ -100,12 +100,13 @@ export function TeamDraftCard({
             <span className="absolute inset-0 inline-flex h-full w-full items-center justify-center rounded-small bg-surface-container">
               {champion !== undefined && (
                 <img
+                  key={champion.id}
                   src={champion.iconUrl}
                   alt=""
                   loading="lazy"
                   width={64}
                   height={64}
-                  className={presentation.imageClasses}
+                  className={`slot-icon-enter ${presentation.imageClasses}`}
                 />
               )}
               {presentation.showBanOverlay &&

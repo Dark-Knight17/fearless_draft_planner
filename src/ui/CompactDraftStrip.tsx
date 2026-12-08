@@ -56,12 +56,13 @@ export function CompactDraftStrip({
                 >
                   {champion !== undefined && (
                     <img
+                      key={champion.id}
                       src={champion.iconUrl}
                       alt=""
                       loading="lazy"
                       width={28}
                       height={28}
-                      className={`h-full w-full object-cover ${
+                      className={`slot-icon-enter h-full w-full object-cover ${
                         summary.kind === 'ban' ? 'grayscale opacity-75' : ''
                       }`}
                     />
