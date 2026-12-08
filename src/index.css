@@ -348,6 +348,16 @@ option {
     both;
 }
 
+.pinned-stack-viewport {
+  transition: height var(--duration-medium2) var(--ease-standard);
+}
+
+@media (min-width: 37.5rem) {
+  .pinned-stack-viewport {
+    height: auto !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-short2: 1ms;
@@ -369,6 +379,13 @@ option {
 
   .fab-enter {
     animation: none;
+  }
+
+  .pinned-draft-stack,
+  .pinned-stack-viewport,
+  .pinned-stack-strip,
+  .pinned-stack-board {
+    transition: none;
   }
 }
 
