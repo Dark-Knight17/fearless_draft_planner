@@ -102,6 +102,8 @@
   }
 
   @media (max-width: 599px) {
+    .pinned-draft-stack,
+    .pinned-draft-stack *,
     .pinned-draft-stack ~ * {
       overflow-anchor: none;
     }
