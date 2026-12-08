@@ -1,27 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import type { Champion } from '../data/championParser'
 import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
-import { ChampionTile } from './ChampionTile'
 import type { ChampionTileStatus } from './ChampionTile'
-import { CHAMPION_GRID_LIST_CLASSES } from './championTileClasses'
-import { FilterBar } from './FilterBar'
-import { FilterDropdownChip } from './FilterDropdownChip'
-import type { FilterDropdownChipOption } from './FilterDropdownChip'
 import { Icon } from './Icon'
+import { PoolCellSheet } from './PoolCellSheet'
 import { PoolMatrix } from './PoolMatrix'
-import { TextField } from './TextField'
-import { CHAMPION_CLASSES, filterByClass } from './championFilters'
-import type { ChampionClass } from './championFilters'
-import { filterChampions } from './championSearch'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
-import { poolBoardReducer } from './poolBoard'
+import { getPoolSummary, poolBoardReducer } from './poolBoard'
 import {
-  getChampionViewTransitionName,
-  MAX_NAMED_CHAMPION_TILES,
-  runWithTransition,
-} from './viewTransition'
+  formatPoolAddedAnnouncement,
+  formatPoolAlreadyAddedAnnouncement,
+  formatPoolRemovedAnnouncement,
+} from './poolSheet'
 
 export interface PoolsViewProps {
   series: Series
@@ -31,14 +23,6 @@ export interface PoolsViewProps {
   onPoolAction: Dispatch<PoolAction>
 }
 
-const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
-  { value: 'all', label: 'All' },
-  ...CHAMPION_CLASSES.map((championClass) => ({
-    value: championClass,
-    label: championClass,
-  })),
-]
-
 export function PoolsView({
   series,
   champions,
@@ -47,9 +31,8 @@ export function PoolsView({
   onPoolAction,
 }: PoolsViewProps) {
   const [activeTeam, setActiveTeam] = useState<Team>('team1')
-  const [query, setQuery] = useState('')
-  const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null)
+  const [liveAnnouncement, setLiveAnnouncement] = useState('')
+  const poolsHeadingRef = useRef<HTMLHeadingElement | null>(null)
 
   const lockedIds = useMemo(() => getLockedChampions(series), [series])
   const championsById = useMemo(
@@ -66,32 +49,33 @@ export function PoolsView({
     team2: series.team2Name,
   }
 
-  const selectedCell = poolState.selectedCell
-  const selectedCellChampionIds = useMemo(() => {
-    if (selectedCell === null) {
-      return new Set<string>()
-    }
-
-    return new Set(
-      poolState.pools[selectedCell.team][selectedCell.role][selectedCell.prio],
-    )
-  }, [poolState.pools, selectedCell])
-
-  const filteredChampions = useMemo(
-    () => filterByClass(filterChampions(champions, query), selectedClass),
-    [champions, query, selectedClass],
+  const activeSheetCell = poolState.selectedCell
+  const activeSheetSummary = useMemo(
+    () =>
+      activeSheetCell === null
+        ? null
+        : getPoolSummary(
+            poolState.pools,
+            activeSheetCell.team,
+            lockedIds,
+            knownChampionIds,
+          ),
+    [poolState.pools, activeSheetCell, lockedIds, knownChampionIds],
   )
 
-  const trimmedQuery = query.trim()
-  const emptyStateMessage =
-    trimmedQuery.length === 0
-      ? 'No champions match the selected filters.'
-      : selectedClass === null
-        ? `No champions match “${trimmedQuery}”. Try a different name.`
-        : `No champions match “${trimmedQuery}” with the selected filters.`
+  const activeSheetChampionIds =
+    activeSheetCell === null
+      ? []
+      : poolState.pools[activeSheetCell.team][activeSheetCell.role][
+          activeSheetCell.prio
+        ]
+
+  const activeSheetCount =
+    activeSheetCell === null || activeSheetSummary === null
+      ? { left: 0, total: 0 }
+      : activeSheetSummary.cells[activeSheetCell.role][activeSheetCell.prio]
 
   function handleSelectTeam(nextTeam: Team) {
-    setFeedbackMessage(null)
     setActiveTeam(nextTeam)
     if (
       poolState.selectedCell !== null &&
@@ -101,27 +85,47 @@ export function PoolsView({
     }
   }
 
-  function handleSelectCell(cell: PoolCell | null) {
-    setFeedbackMessage(null)
+  function handleOpenCell(cell: PoolCell) {
     onPoolAction({ type: 'selectCell', cell })
   }
 
-  function handleRemoveChampion(cell: PoolCell, championId: string) {
-    setFeedbackMessage(null)
-    onPoolAction({ type: 'removeChampion', cell, championId })
+  function handleCloseSheet() {
+    onPoolAction({ type: 'selectCell', cell: null })
   }
 
-  function handleChampionClick(champion: Champion, status: ChampionTileStatus) {
-    if (selectedCell === null) {
-      setFeedbackMessage(`Select a cell before adding ${champion.name}`)
+  function handleRemoveChampion(cell: PoolCell, championId: string) {
+    const currentEntries = poolState.pools[cell.team][cell.role][cell.prio]
+    if (!currentEntries.includes(championId)) {
       return
     }
 
+    onPoolAction({ type: 'removeChampion', cell, championId })
+    const championName = championsById.get(championId)?.name ?? championId
+    setLiveAnnouncement(
+      formatPoolRemovedAnnouncement(
+        championName,
+        teamNames[cell.team],
+        cell.role,
+        cell.prio,
+      ),
+    )
+  }
+
+  function handleAddChampion(
+    cell: PoolCell,
+    champion: Champion,
+    status: ChampionTileStatus,
+  ): boolean {
     if (status.kind === 'added') {
-      setFeedbackMessage(
-        `${champion.name} is already added to ${teamNames[selectedCell.team]}, ${selectedCell.role}, ${selectedCell.prio}`,
+      setLiveAnnouncement(
+        formatPoolAlreadyAddedAnnouncement(
+          champion.name,
+          teamNames[cell.team],
+          cell.role,
+          cell.prio,
+        ),
       )
-      return
+      return false
     }
 
     const action: PoolAction = {
@@ -129,36 +133,33 @@ export function PoolsView({
       championId: champion.id,
     }
     const nextPoolState = poolBoardReducer(poolState, action)
-    setFeedbackMessage(null)
-    if (nextPoolState !== poolState) {
-      setQuery('')
+    if (nextPoolState === poolState) {
+      return false
     }
+
     onPoolAction(action)
-  }
-
-  const defaultStatusPrompt =
-    selectedCell === null
-      ? 'Select a cell to start'
-      : `Adding to ${teamNames[selectedCell.team]}, ${selectedCell.role}, ${selectedCell.prio}`
-
-  const statusLineText = feedbackMessage ?? defaultStatusPrompt
-  const selectedTeam = selectedCell?.team ?? null
-
-  let statusBarAccentClasses =
-    'border-outline-variant bg-surface-container text-on-surface-variant'
-  if (feedbackMessage !== null) {
-    statusBarAccentClasses =
-      'border-outline bg-surface-container-high text-on-surface'
-  } else if (selectedTeam === 'team1') {
-    statusBarAccentClasses =
-      'border-team1 bg-team1-container text-on-team1-container'
-  } else if (selectedTeam === 'team2') {
-    statusBarAccentClasses =
-      'border-team2 bg-team2-container text-on-team2-container'
+    setLiveAnnouncement(
+      formatPoolAddedAnnouncement(
+        champion.name,
+        teamNames[cell.team],
+        cell.role,
+        cell.prio,
+      ),
+    )
+    return true
   }
 
   return (
     <div className="space-y-6">
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {liveAnnouncement}
+      </div>
+
       <details className="group rounded-medium bg-surface-container-low px-4 py-3">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-small py-0.5 text-label-large text-on-surface select-none focus-ring [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2.5">
@@ -192,84 +193,26 @@ export function PoolsView({
         lockGameMap={lockGameMap}
         knownChampionIds={knownChampionIds}
         championsById={championsById}
+        headingRef={poolsHeadingRef}
         onSelectTeam={handleSelectTeam}
-        onSelectCell={handleSelectCell}
+        onOpenCell={handleOpenCell}
         onRemoveChampion={handleRemoveChampion}
       />
 
-      <div className="space-y-4">
-        <p
-          aria-live="polite"
-          className={`rounded-small border px-3.5 py-2 text-label-large transition-colors duration-[var(--duration-short4)] ease-standard ${statusBarAccentClasses}`}
-        >
-          {statusLineText}
-        </p>
-
-        <FilterBar
-          search={
-            <TextField
-              type="search"
-              label="Search champions"
-              leadingIcon="search"
-              clearable
-              value={query}
-              onChange={setQuery}
-              className="min-w-0 w-full"
-            />
-          }
-          filters={
-            <FilterDropdownChip
-              label="Class"
-              value={selectedClass ?? 'all'}
-              options={CLASS_FILTER_OPTIONS}
-              onChange={(value) =>
-                runWithTransition('filter', () =>
-                  setSelectedClass(
-                    value === 'all' ? null : (value as ChampionClass),
-                  ),
-                )
-              }
-            />
-          }
-        />
-      </div>
-
-      {filteredChampions.length === 0 ? (
-        <p className="rounded-medium bg-surface-container-low px-4 py-12 text-center text-body-medium text-on-surface-variant">
-          {emptyStateMessage}
-        </p>
-      ) : (
-        <section aria-label="Pool champion picker">
-          <ul className={CHAMPION_GRID_LIST_CLASSES}>
-            {filteredChampions.map((champion, index) => {
-              const tileStatus: ChampionTileStatus =
-                selectedCell !== null && selectedCellChampionIds.has(champion.id)
-                  ? { kind: 'added', team: selectedCell.team }
-                  : { kind: 'available' }
-              const viewTransitionName =
-                index < MAX_NAMED_CHAMPION_TILES
-                  ? getChampionViewTransitionName('pools', champion.id)
-                  : undefined
-
-              return (
-                <ChampionTile
-                  key={champion.id}
-                  champion={champion}
-                  status={tileStatus}
-                  selectedTeam={selectedTeam}
-                  teamNames={teamNames}
-                  lockedGameNumber={lockGameMap.get(champion.id)}
-                  viewTransitionName={viewTransitionName}
-                  unselectedTargetLabel="cell"
-                  onClick={(champion, status) =>
-                    handleChampionClick(champion, status)
-                  }
-                />
-              )
-            })}
-          </ul>
-        </section>
-      )}
+      <PoolCellSheet
+        cell={activeSheetCell}
+        teamNames={teamNames}
+        championIds={activeSheetChampionIds}
+        count={activeSheetCount}
+        champions={champions}
+        championsById={championsById}
+        lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
+        onClose={handleCloseSheet}
+        onMissingTriggerFocus={() => poolsHeadingRef.current?.focus()}
+        onAddChampion={handleAddChampion}
+        onRemoveChampion={handleRemoveChampion}
+      />
     </div>
   )
 }
