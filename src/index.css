@@ -350,6 +350,36 @@ option {
     both;
 }
 
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dialog-backdrop-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+dialog.dialog-shell[open] {
+  animation: dialog-enter var(--duration-medium1)
+    var(--ease-emphasized-decelerate) both;
+}
+
+dialog.dialog-shell[open]::backdrop {
+  animation: dialog-backdrop-enter var(--duration-medium1)
+    var(--ease-emphasized-decelerate) both;
+}
+
 .pinned-stack-viewport {
   transition: height var(--duration-medium2) var(--ease-standard);
 }
@@ -371,7 +401,8 @@ option {
     --duration-long2: 1ms;
   }
 
-  dialog.dialog-shell[open] {
+  dialog.dialog-shell[open],
+  dialog.dialog-shell[open]::backdrop {
     animation: none;
   }
 

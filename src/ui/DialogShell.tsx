@@ -136,7 +136,7 @@ export function DialogShell({
         event.preventDefault()
         closeDialog()
       }}
-      className="dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32 open:animate-in open:fade-in open:duration-medium1 open:ease-emphasized-decelerate"
+      className="dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32"
     >
       <h2 id={titleId} className="text-headline-small text-on-surface">
         {title}
