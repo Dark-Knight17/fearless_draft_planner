@@ -120,6 +120,7 @@ export function DraftBoard({
   const {
     collapsed: isBoardCollapsed,
     handleSearchFocus,
+    handleSearchBlur,
     handleToggle: togglePhoneBoardMode,
   } = usePhoneBoardMode(
     pinnedStackRef,
@@ -499,6 +500,7 @@ export function DraftBoard({
                 value={query}
                 onChange={setQuery}
                 onFocus={handleSearchFocus}
+                onBlur={handleSearchBlur}
                 className="min-w-0 w-full"
               />
             }

@@ -34,6 +34,7 @@ export interface UsePhoneBoardModeResult {
   mode: BoardModeState['mode']
   collapsed: boolean
   handleSearchFocus: () => void
+  handleSearchBlur: () => void
   handleToggle: () => void
 }
 
@@ -206,8 +207,16 @@ export function usePhoneBoardMode(
   const handleSearchFocus = useCallback(() => {
     const nextSticky = readIsPhoneSticky(stackRef.current)
     isPhoneStickyRef.current = nextSticky
-    dispatch({ type: 'searchFocused', isTouch: isCoarsePointer() })
+    dispatch({
+      type: 'searchFocusChanged',
+      focused: true,
+      isTouch: isCoarsePointer(),
+    })
   }, [stackRef, dispatch])
+
+  const handleSearchBlur = useCallback(() => {
+    dispatch({ type: 'searchFocusChanged', focused: false })
+  }, [dispatch])
 
   const handleToggle = useCallback(() => {
     const nextSticky = readIsPhoneSticky(stackRef.current)
@@ -219,6 +228,7 @@ export function usePhoneBoardMode(
     mode: state.mode,
     collapsed: state.mode === 'collapsed',
     handleSearchFocus,
+    handleSearchBlur,
     handleToggle,
   }
 }

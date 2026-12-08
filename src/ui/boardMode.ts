@@ -9,11 +9,12 @@ export type ScrollDirection = 'up' | 'down'
 export interface BoardModeState {
   mode: BoardMode
   userExpanded: boolean
+  searchFocused: boolean
 }
 
 export type BoardModeEvent =
   | { type: 'scrolled'; distanceBelowTop: number; direction: ScrollDirection }
-  | { type: 'searchFocused'; isTouch: boolean }
+  | { type: 'searchFocusChanged'; focused: boolean; isTouch?: boolean }
   | { type: 'toggled' }
   | { type: 'reachedTop' }
   | { type: 'stickyChanged'; isSticky: boolean }
@@ -24,18 +25,19 @@ export const BOARD_EXPAND_THRESHOLD_PX = 40
 export const INITIAL_BOARD_MODE_STATE: BoardModeState = {
   mode: 'expanded',
   userExpanded: false,
+  searchFocused: false,
 }
 
 function expandedCleared(state: BoardModeState): BoardModeState {
   return state.mode === 'expanded' && !state.userExpanded
     ? state
-    : INITIAL_BOARD_MODE_STATE
+    : { ...state, mode: 'expanded', userExpanded: false }
 }
 
 function collapsedCleared(state: BoardModeState): BoardModeState {
   return state.mode === 'collapsed' && !state.userExpanded
     ? state
-    : { mode: 'collapsed', userExpanded: false }
+    : { ...state, mode: 'collapsed', userExpanded: false }
 }
 
 export function boardModeReducer(
@@ -48,14 +50,38 @@ export function boardModeReducer(
   }
 
   if (!isSticky) {
+    if (event.type === 'searchFocusChanged') {
+      const next = expandedCleared(state)
+      return next.searchFocused === event.focused
+        ? next
+        : { ...next, searchFocused: event.focused }
+    }
     return expandedCleared(state)
   }
 
   switch (event.type) {
+    case 'searchFocusChanged': {
+      if (event.focused) {
+        if (event.isTouch) {
+          return state.mode === 'collapsed' &&
+            !state.userExpanded &&
+            state.searchFocused
+            ? state
+            : { mode: 'collapsed', userExpanded: false, searchFocused: true }
+        }
+        return state.searchFocused ? state : { ...state, searchFocused: true }
+      }
+      return !state.searchFocused ? state : { ...state, searchFocused: false }
+    }
+
     case 'reachedTop':
-      return expandedCleared(state)
+      return state.searchFocused ? state : expandedCleared(state)
 
     case 'scrolled': {
+      if (state.searchFocused) {
+        return state
+      }
+
       if (
         event.direction === 'down' &&
         event.distanceBelowTop > BOARD_COLLAPSE_THRESHOLD_PX &&
@@ -74,13 +100,10 @@ export function boardModeReducer(
       return state
     }
 
-    case 'searchFocused':
-      return event.isTouch ? collapsedCleared(state) : state
-
     case 'toggled':
       return state.mode === 'collapsed'
-        ? { mode: 'expanded', userExpanded: true }
-        : { mode: 'collapsed', userExpanded: false }
+        ? { ...state, mode: 'expanded', userExpanded: true }
+        : { ...state, mode: 'collapsed', userExpanded: false }
   }
 }
 
