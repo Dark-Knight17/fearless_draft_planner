@@ -5,9 +5,7 @@ import type { BoardModeEvent, BoardModeState } from './boardMode'
 
 const PHONE_MAX_WIDTH_QUERY = '(max-width: 599px)'
 const COARSE_POINTER_QUERY = '(pointer: coarse)'
-const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 const PINNED_STACK_HEIGHT_PROPERTY = '--pinned-stack-height'
-const TRANSITION_SETTLE_MS = 400
 
 function isPhoneViewport(): boolean {
   return (
@@ -22,14 +20,6 @@ function isCoarsePointer(): boolean {
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
     window.matchMedia(COARSE_POINTER_QUERY).matches
-  )
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
   )
 }
 
@@ -63,9 +53,6 @@ export function usePhoneBoardMode(
   const isPhoneStickyRef = useRef(false)
   const lastScrollYRef = useRef(0)
   const prevStackHeightRef = useRef<number | null>(null)
-  const compensatingRef = useRef(false)
-  const residualDeltaRef = useRef(0)
-  const compensationRafRef = useRef<number | null>(null)
   const prevModeRef = useRef<BoardModeState['mode']>(INITIAL_BOARD_MODE_STATE.mode)
 
   const dispatch = useCallback((event: BoardModeEvent) => {
@@ -81,11 +68,17 @@ export function usePhoneBoardMode(
     }
   }, [])
 
-  const applyHeightCompensation = useCallback(() => {
+  useLayoutEffect(() => {
+    if (prevModeRef.current === state.mode) {
+      return
+    }
+    prevModeRef.current = state.mode
+
     const stack = stackRef.current
     if (stack === null) {
       return
     }
+
     const currentHeight = stack.getBoundingClientRect().height
     if (isPhoneStickyRef.current) {
       document.documentElement.style.setProperty(
@@ -97,100 +90,25 @@ export function usePhoneBoardMode(
     const prevHeight = prevStackHeightRef.current
     prevStackHeightRef.current = currentHeight
 
-    if (!compensatingRef.current || prevHeight === null) {
-      return
-    }
-
-    const rawDelta = currentHeight - prevHeight
-    const desiredDelta = rawDelta + residualDeltaRef.current
-    if (Math.abs(desiredDelta) < 0.01) {
-      return
-    }
-
-    const scrollBefore = window.scrollY
-    window.scrollBy(0, desiredDelta)
-    const actualApplied = window.scrollY - scrollBefore
-    const clampedAtTop = desiredDelta < 0 && window.scrollY <= 0
-    residualDeltaRef.current = clampedAtTop ? 0 : desiredDelta - actualApplied
-    lastScrollYRef.current += actualApplied
-  }, [stackRef])
-
-  useLayoutEffect(() => {
-    if (prevModeRef.current === state.mode) {
-      return
-    }
-    prevModeRef.current = state.mode
-
-    if (compensationRafRef.current !== null) {
-      window.cancelAnimationFrame(compensationRafRef.current)
-      compensationRafRef.current = null
-    }
-
-    const stack = stackRef.current
-    if (stack === null) {
+    if (!isPhoneStickyRef.current || prevHeight === null) {
       return
     }
 
     const isExpanding = state.mode === 'expanded'
-    const shouldCompensate = !isExpanding || window.scrollY > 1
-
-    compensatingRef.current = shouldCompensate
-    residualDeltaRef.current = 0
-
-    if (!shouldCompensate) {
-      prevStackHeightRef.current = stack.getBoundingClientRect().height
+    if (isExpanding && window.scrollY <= 1) {
       return
     }
 
-    // Apply immediately for reduced-motion or any synchronous height change
-    applyHeightCompensation()
-
-    if (prefersReducedMotion()) {
-      compensatingRef.current = false
-      residualDeltaRef.current = 0
+    const delta = currentHeight - prevHeight
+    if (Math.abs(delta) < 0.01) {
       return
     }
 
-    const startTime = performance.now()
-    let transitionEnded = false
-
-    function stopLoop() {
-      if (compensationRafRef.current !== null) {
-        window.cancelAnimationFrame(compensationRafRef.current)
-        compensationRafRef.current = null
-      }
-      compensatingRef.current = false
-      residualDeltaRef.current = 0
-      stack?.removeEventListener('transitionend', handleTransitionEnd)
-    }
-
-    function handleTransitionEnd(event: TransitionEvent) {
-      if (
-        event.propertyName === 'height' ||
-        event.propertyName === 'padding-top' ||
-        event.propertyName === 'padding-bottom'
-      ) {
-        transitionEnded = true
-      }
-    }
-
-    function tick(now: number) {
-      compensationRafRef.current = null
-      applyHeightCompensation()
-      if (transitionEnded || now - startTime >= TRANSITION_SETTLE_MS) {
-        stopLoop()
-        return
-      }
-      compensationRafRef.current = window.requestAnimationFrame(tick)
-    }
-
-    stack.addEventListener('transitionend', handleTransitionEnd)
-    compensationRafRef.current = window.requestAnimationFrame(tick)
-
-    return () => {
-      stopLoop()
-    }
-  }, [state.mode, stackRef, applyHeightCompensation])
+    const scrollBefore = window.scrollY
+    window.scrollBy(0, delta)
+    const actualApplied = window.scrollY - scrollBefore
+    lastScrollYRef.current += actualApplied
+  }, [state.mode, stackRef])
 
   useEffect(() => {
     const stack = stackRef.current
@@ -251,7 +169,7 @@ export function usePhoneBoardMode(
     const observer =
       typeof ResizeObserver === 'function'
         ? new ResizeObserver(() => {
-            if (!compensatingRef.current && stackRef.current !== null) {
+            if (stackRef.current !== null) {
               prevStackHeightRef.current =
                 stackRef.current.getBoundingClientRect().height
             }
@@ -265,10 +183,6 @@ export function usePhoneBoardMode(
     return () => {
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId)
-      }
-      if (compensationRafRef.current !== null) {
-        window.cancelAnimationFrame(compensationRafRef.current)
-        compensationRafRef.current = null
       }
       observer?.disconnect()
       window.removeEventListener('scroll', handleScroll)
