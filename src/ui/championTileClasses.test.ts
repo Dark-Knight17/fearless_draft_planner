@@ -120,17 +120,27 @@ describe('getChampionTilePresentation', () => {
     expect(team2Picked.tileClasses).toContain('ring-team2')
   })
 
-  it('supports PoolsView added status with team ring, corner TeamMarker, check icon, and Added label', () => {
-    const added = getChampionTilePresentation({
+  it('supports PoolsView added status with team ring, check icon, Added label, and no TeamMarker', () => {
+    const team1Added = getChampionTilePresentation({
+      status: { kind: 'added', team: 'team1' },
+      selectedTeam: 'team1',
+    })
+    const team2Added = getChampionTilePresentation({
       status: { kind: 'added', team: 'team2' },
       selectedTeam: 'team2',
     })
 
-    expect(added.markerTeam).toBe('team2')
-    expect(added.statusIcon).toBe('check')
-    expect(added.statusLabel).toBe('Added')
-    expect(added.tileClasses).toContain('ring-3')
-    expect(added.tileClasses).toContain('ring-team2')
+    expect(team1Added.markerTeam).toBeNull()
+    expect(team1Added.statusIcon).toBe('check')
+    expect(team1Added.statusLabel).toBe('Added')
+    expect(team1Added.tileClasses).toContain('ring-3')
+    expect(team1Added.tileClasses).toContain('ring-team1')
+
+    expect(team2Added.markerTeam).toBeNull()
+    expect(team2Added.statusIcon).toBe('check')
+    expect(team2Added.statusLabel).toBe('Added')
+    expect(team2Added.tileClasses).toContain('ring-3')
+    expect(team2Added.tileClasses).toContain('ring-team2')
   })
 
   it('maps banned tiles to grayscale icon, block circle overlay, struck-through name, Banned label, and banning TeamMarker', () => {

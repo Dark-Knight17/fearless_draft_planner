@@ -121,7 +121,7 @@ export function getChampionTilePresentation({
       const statusLabel = status.kind === 'picked' ? 'Picked' : 'Added'
 
       return {
-        markerTeam: status.team,
+        markerTeam: status.kind === 'picked' ? status.team : null,
         overlayIcon: null,
         statusIcon: 'check',
         statusLabel,
