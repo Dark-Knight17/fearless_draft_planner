@@ -9,8 +9,7 @@ import { CHAMPION_CLASSES, filterByClass } from './championFilters'
 import type { ChampionClass } from './championFilters'
 import { filterChampions } from './championSearch'
 import { DialogShell } from './DialogShell'
-import { FilterDropdownChip } from './FilterDropdownChip'
-import type { FilterDropdownChipOption } from './FilterDropdownChip'
+import { FilterChip } from './FilterChip'
 import { Icon } from './Icon'
 import { PoolEntry } from './PoolEntry'
 import { TextField } from './TextField'
@@ -22,8 +21,13 @@ import {
   getPoolSheetInitialFocus,
 } from './poolSheet'
 
-const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
-  { value: 'all', label: 'All' },
+interface ClassFilterOption {
+  value: ChampionClass | null
+  label: string
+}
+
+const CLASS_FILTER_OPTIONS: readonly ClassFilterOption[] = [
+  { value: null, label: 'All' },
   ...CHAMPION_CLASSES.map((championClass) => ({
     value: championClass,
     label: championClass,
@@ -88,6 +92,7 @@ function PoolCellSheetContent({
 }: PoolCellSheetContentProps) {
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
+  const classFilterLabelId = useId()
 
   const teamName = teamNames[cell.team]
   const prioMeta = getPrioRowMeta(cell.prio)
@@ -187,7 +192,7 @@ function PoolCellSheetContent({
           )}
         </div>
 
-        <div className="flex flex-col gap-3 px-4 py-3 medium:px-6">
+        <div className="flex flex-col gap-2 px-4 pt-3 pb-1 medium:px-6">
           <TextField
             type="search"
             label="Search champions"
@@ -197,17 +202,38 @@ function PoolCellSheetContent({
             onChange={setQuery}
             className="min-w-0 w-full"
           />
-          <div className="flex items-center">
-            <FilterDropdownChip
-              label="Class"
-              value={selectedClass ?? 'all'}
-              options={CLASS_FILTER_OPTIONS}
-              onChange={(value) =>
-                setSelectedClass(
-                  value === 'all' ? null : (value as ChampionClass),
-                )
-              }
-            />
+          <div className="flex flex-col">
+            <span
+              id={classFilterLabelId}
+              className="text-label-medium text-on-surface-variant"
+            >
+              Class
+            </span>
+            <div
+              role="group"
+              aria-labelledby={classFilterLabelId}
+              data-class-filter-row=""
+              onFocus={(event) => {
+                if (event.target instanceof HTMLElement) {
+                  event.target.scrollIntoView({
+                    block: 'nearest',
+                    inline: 'nearest',
+                  })
+                }
+              }}
+              className="scrollbar-none -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2 scroll-px-4 snap-x snap-proximity medium:-mx-6 medium:px-6 medium:scroll-px-6"
+            >
+              {CLASS_FILTER_OPTIONS.map((option) => (
+                <FilterChip
+                  key={option.label}
+                  selected={selectedClass === option.value}
+                  onClick={() => setSelectedClass(option.value)}
+                  className="snap-start"
+                >
+                  {option.label}
+                </FilterChip>
+              ))}
+            </div>
           </div>
         </div>
       </div>

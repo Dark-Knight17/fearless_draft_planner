@@ -623,3 +623,11 @@ dialog.sheet-shell[open]::backdrop {
 /* FilterDropdownChip keeps the native select's keyboard and touch interaction,
    without a custom popup. */
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
