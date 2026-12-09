@@ -2,13 +2,14 @@ import { useId, useRef, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
-import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
+import type { ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
 import { SelectField } from './SelectField'
+import { getGameRowHeaderMeta } from './realSeries'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 export interface ForkSeriesRequest {
@@ -62,101 +63,78 @@ function TeamGamePicks({
 
   return (
     <div
-      className={`inline-flex items-center gap-2.5 rounded-small border px-2.5 py-1.5 ${groupClasses}`}
+      data-team-game-row=""
+      className={`flex min-w-0 items-center justify-between gap-2 rounded-small border px-2 py-1.5 medium:px-2.5 ${groupClasses}`}
     >
-      <span
-        className={`inline-flex items-center gap-1.5 text-label-small font-semibold ${nameClasses}`}
-      >
+      <div className="flex min-w-0 flex-1 items-center gap-1.5">
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${dotClasses}`}
         />
-        <span>{teamName}</span>
-      </span>
-
-      {rawPicks.length === 0 ? (
-        <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-2 py-0.5 text-[11px] font-medium text-on-error-container">
-          <WarningIcon className="h-3 w-3 shrink-0 text-error" />
-          <span>No picks recorded</span>
-        </span>
-      ) : (
-        <ul
-          aria-label={`${teamName} Game ${gameNumber} picks`}
-          className="flex items-center gap-1.5"
+        <span
+          title={teamName}
+          className={`min-w-0 truncate text-label-medium ${nameClasses}`}
         >
-          {rawPicks.map((rawName, pickIndex) => {
-            const matchedId = resolver === null ? null : resolver(rawName)
-            const champion =
-              matchedId === null ? undefined : championsById.get(matchedId)
-
-            return (
-              <li key={`${rawName}-${pickIndex}`} className="shrink-0">
-                {champion !== undefined ? (
-                  <img
-                    src={champion.iconUrl}
-                    alt={champion.name}
-                    title={champion.name}
-                    loading="lazy"
-                    width={32}
-                    height={32}
-                    className="h-8 w-8 rounded-small border border-outline-variant bg-surface-container-high object-cover"
-                  />
-                ) : (
-                  <span
-                    title={
-                      catalogReady
-                        ? `Unmatched champion: ${rawName}`
-                        : `Waiting for catalog: ${rawName}`
-                    }
-                    className="inline-flex h-8 max-w-28 items-center gap-1 rounded-small border border-error bg-error-container px-1.5 text-[11px] font-medium text-on-error-container"
-                  >
-                    <WarningIcon className="h-3 w-3 shrink-0 text-error" />
-                    <span className="truncate">{rawName}</span>
-                  </span>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      {rawPicks.length > 0 && rawPicks.length !== 5 && (
-        <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-1.5 py-0.5 text-[11px] font-medium text-on-error-container tabular-nums">
-          <WarningIcon className="h-3 w-3 shrink-0 text-error" />
-          <span>{rawPicks.length}/5</span>
+          {teamName}
         </span>
-      )}
+      </div>
+
+      <div className="flex shrink-0 items-center gap-1 medium:gap-1.5">
+        {rawPicks.length === 0 ? (
+          <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-2 py-0.5 text-label-small font-medium text-on-error-container">
+            <WarningIcon className="h-3 w-3 shrink-0 text-error" />
+            <span>No picks</span>
+          </span>
+        ) : (
+          <ul
+            aria-label={`${teamName} Game ${gameNumber} picks`}
+            className="flex items-center gap-1 medium:gap-1.5"
+          >
+            {rawPicks.map((rawName, pickIndex) => {
+              const matchedId = resolver === null ? null : resolver(rawName)
+              const champion =
+                matchedId === null ? undefined : championsById.get(matchedId)
+
+              return (
+                <li key={`${rawName}-${pickIndex}`} className="shrink-0">
+                  {champion !== undefined ? (
+                    <img
+                      src={champion.iconUrl}
+                      alt={champion.name}
+                      title={champion.name}
+                      loading="lazy"
+                      width={32}
+                      height={32}
+                      className="h-8 w-8 rounded-small border border-outline-variant bg-surface-container-high object-cover"
+                    />
+                  ) : (
+                    <span
+                      title={
+                        catalogReady
+                          ? `Unmatched champion: ${rawName}`
+                          : `Waiting for catalog: ${rawName}`
+                      }
+                      className="inline-flex h-8 max-w-20 items-center gap-1 rounded-small border border-error bg-error-container px-1.5 text-label-small font-medium text-on-error-container"
+                    >
+                      <WarningIcon className="h-3 w-3 shrink-0 text-error" />
+                      <span className="truncate">{rawName}</span>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {rawPicks.length > 0 && rawPicks.length !== 5 && (
+          <span className="inline-flex items-center gap-1 rounded-small border border-error bg-error-container px-1.5 py-0.5 text-label-small font-medium text-on-error-container tabular-nums">
+            <WarningIcon className="h-3 w-3 shrink-0 text-error" />
+            <span>{rawPicks.length}/5</span>
+          </span>
+        )}
+      </div>
     </div>
   )
-}
-
-function getGameWinnerMeta(series: ImportedSeries, game: ImportedGame) {
-  if (!game.finished) {
-    return {
-      kind: 'warning' as const,
-      label: `Game ${game.gameNumber} · Unfinished`,
-    }
-  }
-
-  if (series.teams !== null) {
-    if (game.winnerTeamId === series.teams[0].id) {
-      return {
-        kind: 'team1' as const,
-        label: `Game ${game.gameNumber} · ${series.teams[0].name} won`,
-      }
-    }
-    if (game.winnerTeamId === series.teams[1].id) {
-      return {
-        kind: 'team2' as const,
-        label: `Game ${game.gameNumber} · ${series.teams[1].name} won`,
-      }
-    }
-  }
-
-  return {
-    kind: 'warning' as const,
-    label: `Game ${game.gameNumber} · Winner missing`,
-  }
 }
 
 function getForkDisabledReason(
@@ -308,79 +286,94 @@ export function RealSeriesDetail({
             </span>
           </p>
         ) : (
-          <div className="mt-2.5 overflow-x-auto pb-1">
-            <ol
-              aria-label="Imported series games"
-              className="min-w-max space-y-2"
-            >
-              {series.games.map((game, gameIndex) => {
-                const winnerMeta = getGameWinnerMeta(series, game)
-                const [team1, team2] = series.teams!
-                const team1Picks = game.picksByTeamId[team1.id] ?? []
-                const team2Picks = game.picksByTeamId[team2.id] ?? []
+          <ol
+            aria-label="Imported series games"
+            className="mt-2.5 min-w-0 space-y-2.5"
+          >
+            {series.games.map((game, gameIndex) => {
+              const headerMeta = getGameRowHeaderMeta(series, game)
+              const [team1, team2] = series.teams!
+              const team1Picks = game.picksByTeamId[team1.id] ?? []
+              const team2Picks = game.picksByTeamId[team2.id] ?? []
 
-                let winnerBadgeClasses =
-                  'border-error bg-error-container text-on-error-container'
-                if (winnerMeta.kind === 'team1') {
-                  winnerBadgeClasses =
-                    'border-team1-container bg-team1-container text-on-team1-container'
-                } else if (winnerMeta.kind === 'team2') {
-                  winnerBadgeClasses =
-                    'border-team2-container bg-team2-container text-on-team2-container'
-                }
-
-                return (
-                  <li
-                    key={`${game.gameNumber}-${gameIndex}`}
-                    className="flex items-center gap-3 rounded-medium border border-outline-variant bg-surface-container-low px-3 py-2"
+              return (
+                <li
+                  key={`${game.gameNumber}-${gameIndex}`}
+                  data-game-row=""
+                  className="min-w-0 space-y-2 rounded-medium border border-outline-variant bg-surface-container-low p-3 expanded:bg-surface-container"
+                >
+                  <div
+                    data-game-row-header=""
+                    className="flex min-w-0 items-center gap-1.5 text-label-medium"
                   >
-                    <span
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-small border px-2.5 py-1 text-label-small font-medium ${winnerBadgeClasses}`}
-                    >
-                      {winnerMeta.kind === 'warning' ? (
+                    {headerMeta.kind === 'warning' ? (
+                      <>
                         <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
-                      ) : (
+                        <span className="shrink-0 text-on-surface-variant">
+                          {headerMeta.gamePrefix}
+                        </span>
+                        <span className="min-w-0 truncate text-error">
+                          {headerMeta.statusText}
+                        </span>
+                      </>
+                    ) : (
+                      <>
                         <span
                           aria-hidden="true"
                           className={`h-2 w-2 shrink-0 rounded-full ${
-                            winnerMeta.kind === 'team1'
+                            headerMeta.kind === 'team1'
                               ? 'bg-team1'
                               : 'bg-team2'
                           }`}
                         />
-                      )}
-                      <span>{winnerMeta.label}</span>
-                    </span>
+                        <span className="shrink-0 text-on-surface-variant">
+                          {headerMeta.gamePrefix}
+                        </span>
+                        <span
+                          title={headerMeta.winnerName}
+                          className={`min-w-0 truncate ${
+                            headerMeta.kind === 'team1'
+                              ? 'text-team1'
+                              : 'text-team2'
+                          }`}
+                        >
+                          {headerMeta.winnerName}
+                        </span>
+                        <span className="shrink-0 text-on-surface-variant">
+                          {headerMeta.suffix}
+                        </span>
+                      </>
+                    )}
+                  </div>
 
-                    <div className="flex items-center gap-2.5">
-                      <TeamGamePicks
-                        accent="emerald"
-                        teamName={team1.name}
-                        gameNumber={game.gameNumber}
-                        rawPicks={team1Picks}
-                        resolver={resolver}
-                        championsById={championsById}
-                        catalogReady={catalogState.status === 'ready'}
-                      />
-                      <TeamGamePicks
-                        accent="amber"
-                        teamName={team2.name}
-                        gameNumber={game.gameNumber}
-                        rawPicks={team2Picks}
-                        resolver={resolver}
-                        championsById={championsById}
-                        catalogReady={catalogState.status === 'ready'}
-                      />
-                    </div>
-                  </li>
-                )
-              })}
-            </ol>
-          </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <TeamGamePicks
+                      accent="emerald"
+                      teamName={team1.name}
+                      gameNumber={game.gameNumber}
+                      rawPicks={team1Picks}
+                      resolver={resolver}
+                      championsById={championsById}
+                      catalogReady={catalogState.status === 'ready'}
+                    />
+                    <TeamGamePicks
+                      accent="amber"
+                      teamName={team2.name}
+                      gameNumber={game.gameNumber}
+                      rawPicks={team2Picks}
+                      resolver={resolver}
+                      championsById={championsById}
+                      catalogReady={catalogState.status === 'ready'}
+                    />
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
         )}
       </div>
 
-      <div className="mt-5 space-y-3.5 rounded-medium border border-outline-variant bg-surface-container-low p-4">
+      <div className="space-y-3.5 rounded-medium border border-outline-variant bg-surface-container-low p-4 expanded:bg-surface-container">
         <h3 className="text-title-small font-semibold text-on-surface">
           Fork into planner
         </h3>

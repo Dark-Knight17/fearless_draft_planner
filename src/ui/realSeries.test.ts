@@ -7,6 +7,7 @@ import {
   formatLoadedFilesSummary,
   formatSeriesSheetSubtitle,
   formatSeriesSheetTitle,
+  getGameRowHeaderMeta,
   isCompleteImportedSeries,
   listEvents,
 } from './realSeries'
@@ -290,5 +291,73 @@ describe('formatLoadedFilesSummary and formatLoadedFilesAnnouncement', () => {
     expect(formatLoadedFilesAnnouncement(0)).toBe(
       '3 CSV files loaded. 0 series.',
     )
+  })
+})
+
+describe('getGameRowHeaderMeta', () => {
+  it('returns team1 and team2 winner metadata with long invented team names', () => {
+    const series = makeSeries({
+      teams: [
+        { id: 't-north', name: 'Northbridge Collegiate Academy' },
+        { id: 't-west', name: 'Westbrook Institute Esports' },
+      ],
+      games: [
+        {
+          gameNumber: 1,
+          finished: true,
+          winnerTeamId: 't-north',
+          picksByTeamId: {},
+        },
+        {
+          gameNumber: 2,
+          finished: true,
+          winnerTeamId: 't-west',
+          picksByTeamId: {},
+        },
+      ],
+    })
+
+    expect(getGameRowHeaderMeta(series, series.games[0]!)).toEqual({
+      kind: 'team1',
+      gamePrefix: 'Game 1 ·',
+      winnerName: 'Northbridge Collegiate Academy',
+      suffix: 'won',
+    })
+    expect(getGameRowHeaderMeta(series, series.games[1]!)).toEqual({
+      kind: 'team2',
+      gamePrefix: 'Game 2 ·',
+      winnerName: 'Westbrook Institute Esports',
+      suffix: 'won',
+    })
+  })
+
+  it('returns warning metadata for unfinished games and missing winners', () => {
+    const series = makeSeries()
+
+    expect(
+      getGameRowHeaderMeta(series, {
+        gameNumber: 3,
+        finished: false,
+        winnerTeamId: null,
+        picksByTeamId: {},
+      }),
+    ).toEqual({
+      kind: 'warning',
+      gamePrefix: 'Game 3 ·',
+      statusText: 'Unfinished',
+    })
+
+    expect(
+      getGameRowHeaderMeta(series, {
+        gameNumber: 4,
+        finished: true,
+        winnerTeamId: null,
+        picksByTeamId: {},
+      }),
+    ).toEqual({
+      kind: 'warning',
+      gamePrefix: 'Game 4 ·',
+      statusText: 'Winner missing',
+    })
   })
 })

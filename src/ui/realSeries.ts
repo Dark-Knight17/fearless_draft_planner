@@ -1,6 +1,6 @@
 import { normalizeChampionName } from '../data/championName'
 import type { ForkSeriesError } from '../data/seriesFork'
-import type { ImportedSeries } from '../data/seriesImport'
+import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 
 export interface RealSeriesFilters {
   event: string | null
@@ -150,4 +150,57 @@ export function formatLoadedFilesSummary(seriesCount: number): string {
 
 export function formatLoadedFilesAnnouncement(seriesCount: number): string {
   return `3 CSV files loaded. ${seriesCount} series.`
+}
+
+export type GameRowHeaderMeta =
+  | {
+      kind: 'team1' | 'team2'
+      gamePrefix: string
+      winnerName: string
+      suffix: 'won'
+    }
+  | {
+      kind: 'warning'
+      gamePrefix: string
+      statusText: 'Unfinished' | 'Winner missing'
+    }
+
+export function getGameRowHeaderMeta(
+  series: ImportedSeries,
+  game: ImportedGame,
+): GameRowHeaderMeta {
+  const gamePrefix = `Game ${game.gameNumber} ·`
+
+  if (!game.finished) {
+    return {
+      kind: 'warning',
+      gamePrefix,
+      statusText: 'Unfinished',
+    }
+  }
+
+  if (series.teams !== null) {
+    if (game.winnerTeamId === series.teams[0].id) {
+      return {
+        kind: 'team1',
+        gamePrefix,
+        winnerName: series.teams[0].name,
+        suffix: 'won',
+      }
+    }
+    if (game.winnerTeamId === series.teams[1].id) {
+      return {
+        kind: 'team2',
+        gamePrefix,
+        winnerName: series.teams[1].name,
+        suffix: 'won',
+      }
+    }
+  }
+
+  return {
+    kind: 'warning',
+    gamePrefix,
+    statusText: 'Winner missing',
+  }
 }
