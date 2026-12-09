@@ -6,6 +6,7 @@ export interface ConfirmDialogProps {
   title: string
   body: string
   confirmLabel: string
+  triggerElement?: HTMLElement | null
   onConfirm: () => void
   onCancel: () => void
   onMissingTriggerFocus?: () => void
@@ -16,6 +17,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
+  triggerElement,
   onConfirm,
   onCancel,
   onMissingTriggerFocus,
@@ -25,6 +27,7 @@ export function ConfirmDialog({
       open={open}
       title={title}
       body={body}
+      triggerElement={triggerElement}
       onClose={onCancel}
       onMissingTriggerFocus={onMissingTriggerFocus}
     >

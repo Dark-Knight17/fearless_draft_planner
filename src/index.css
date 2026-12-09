@@ -498,8 +498,7 @@ dialog.sheet-shell[open]::backdrop {
 }
 
 ::view-transition-group(pinned-draft-stack),
-::view-transition-group(record-game-fab),
-::view-transition-group(fork-fab) {
+::view-transition-group(record-game-fab) {
   z-index: 20;
 }
 

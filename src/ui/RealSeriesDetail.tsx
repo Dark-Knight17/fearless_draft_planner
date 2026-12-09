@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
+import { Button } from './Button'
 import { Card } from './Card'
 import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
-import { ExtendedFab } from './ExtendedFab'
 import { Icon } from './Icon'
 import { SelectField } from './SelectField'
 import type { CatalogLoadState } from './useChampionCatalog'
@@ -197,7 +197,10 @@ export function RealSeriesDetail({
   const [bestOf, setBestOf] = useState<BestOf>(() => inferBestOf(series))
   const [chosenForkGame, setChosenForkGame] = useState<number | null>(null)
   const [confirmingReplace, setConfirmingReplace] = useState(false)
+  const [confirmTrigger, setConfirmTrigger] = useState<HTMLElement | null>(null)
   const [forkErrorMessage, setForkErrorMessage] = useState<string | null>(null)
+  const forkDisabledReasonId = useId()
+  const forkButtonRef = useRef<HTMLButtonElement>(null)
 
   const forkableGames = getForkableGameNumbers(series, bestOf)
   const effectiveForkGame =
@@ -250,6 +253,7 @@ export function RealSeriesDetail({
 
     setForkErrorMessage(null)
     if (hasActiveSeries) {
+      setConfirmTrigger(forkButtonRef.current)
       setConfirmingReplace(true)
       return
     }
@@ -426,22 +430,36 @@ export function RealSeriesDetail({
           </div>
         </div>
 
-        <ExtendedFab
-          leadingIcon={<Icon name="fork_right" size={24} />}
-          disabled={!canFork}
-          disabledReason={disabledReason}
-          onDisabledClick={(reason) => setForkErrorMessage(reason)}
-          onClick={handleForkButtonClick}
-          viewTransitionName="fork-fab"
-        >
-          Fork into planner
-        </ExtendedFab>
+        <div className="flex flex-col gap-1.5 medium:items-end">
+          <Button
+            ref={forkButtonRef}
+            variant="filled"
+            leadingIcon={<Icon name="fork_right" size={18} />}
+            disabled={!canFork}
+            aria-describedby={
+              disabledReason !== null ? forkDisabledReasonId : undefined
+            }
+            onClick={() => handleForkButtonClick()}
+            className="w-full medium:w-auto"
+          >
+            Fork into planner
+          </Button>
+          {disabledReason !== null && (
+            <p
+              id={forkDisabledReasonId}
+              className="text-body-small text-on-surface-variant medium:text-right"
+            >
+              {disabledReason}
+            </p>
+          )}
+        </div>
 
         <ConfirmDialog
           open={confirmingReplace && canFork}
           title="Replace current series?"
           body="Your current series, draft and pools will be replaced by the imported series. This can't be undone."
           confirmLabel="Replace"
+          triggerElement={confirmTrigger}
           onConfirm={() => {
             setConfirmingReplace(false)
             executeFork()
