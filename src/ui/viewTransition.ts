@@ -8,28 +8,68 @@ interface ViewTransitionResult {
   ready: Promise<void>
   finished: Promise<void>
   updateCallbackDone: Promise<void>
+  skipTransition?: () => void
 }
 
+export type AllowedViewTransitionTrigger =
+  | 'draft-class-filter'
+  | 'draft-status-filter'
+  | 'draft-pick'
+  | 'draft-ban'
+  | 'draft-clear'
+
 export type ViewTransitionTrigger =
-  | 'filter'
-  | 'champion'
+  | AllowedViewTransitionTrigger
   | 'search'
   | 'record'
   | 'undo'
+  | 'tab-switch'
+  | 'scroll'
+  | 'batch-load'
+  | 'sheet'
 
-type AnimatedViewTransitionTrigger = 'filter' | 'champion'
+const ALLOWED_VIEW_TRANSITION_TRIGGERS: ReadonlySet<string> =
+  new Set<AllowedViewTransitionTrigger>([
+    'draft-class-filter',
+    'draft-status-filter',
+    'draft-pick',
+    'draft-ban',
+    'draft-clear',
+  ])
 
 type DocumentWithViewTransition = Document & {
   startViewTransition?: (updateCallback: () => void) => ViewTransitionResult
+}
+
+let activeTransition: ViewTransitionResult | null = null
+let activeScrollSkipListener: (() => void) | null = null
+
+function detachScrollSkipListener(): void {
+  if (activeScrollSkipListener !== null && typeof window !== 'undefined') {
+    window.removeEventListener('scroll', activeScrollSkipListener)
+  }
+  activeScrollSkipListener = null
+}
+
+export function skipActiveViewTransition(): void {
+  const current = activeTransition
+  activeTransition = null
+  detachScrollSkipListener()
+  current?.skipTransition?.()
 }
 
 export function shouldAnimate(
   trigger: ViewTransitionTrigger,
   apiAvailable: boolean,
   prefersReducedMotion: boolean,
+  isDraftTabActive: boolean,
 ): boolean {
-  const isEligibleTrigger = trigger === 'filter' || trigger === 'champion'
-  return isEligibleTrigger && apiAvailable && !prefersReducedMotion
+  return (
+    isDraftTabActive &&
+    apiAvailable &&
+    !prefersReducedMotion &&
+    ALLOWED_VIEW_TRANSITION_TRIGGERS.has(trigger)
+  )
 }
 
 export function isViewTransitionCancellation(error: unknown): boolean {
@@ -62,7 +102,8 @@ export function getChampionViewTransitionName(
 }
 
 export function runWithTransition(
-  trigger: AnimatedViewTransitionTrigger,
+  trigger: AllowedViewTransitionTrigger,
+  isDraftTabActive: boolean,
   update: () => void,
 ): void {
   if (typeof document === 'undefined' || typeof window === 'undefined') {
@@ -77,18 +118,41 @@ export function runWithTransition(
     '(prefers-reduced-motion: reduce)',
   ).matches
 
-  if (!shouldAnimate(trigger, apiAvailable, prefersReducedMotion)) {
+  if (
+    !shouldAnimate(trigger, apiAvailable, prefersReducedMotion, isDraftTabActive)
+  ) {
     update()
     return
   }
 
+  detachScrollSkipListener()
   const transition = transitionDocument.startViewTransition?.(() =>
     flushSync(update),
   )
+  if (!transition) {
+    return
+  }
+
+  activeTransition = transition
+  const onScroll = () => {
+    if (activeTransition === transition) {
+      skipActiveViewTransition()
+    }
+  }
+  activeScrollSkipListener = onScroll
+  window.addEventListener('scroll', onScroll, { passive: true, once: true })
+
+  const clearIfCurrent = () => {
+    if (activeTransition === transition) {
+      activeTransition = null
+      detachScrollSkipListener()
+    }
+  }
+
   const rethrowUnexpectedError = (error: unknown) => {
     if (!isViewTransitionCancellation(error)) throw error
   }
-  void transition?.ready.catch(rethrowUnexpectedError)
-  void transition?.updateCallbackDone.catch(rethrowUnexpectedError)
-  void transition?.finished.catch(rethrowUnexpectedError)
+  void transition.ready.catch(rethrowUnexpectedError)
+  void transition.updateCallbackDone.catch(rethrowUnexpectedError)
+  void transition.finished.catch(rethrowUnexpectedError).finally(clearIfCurrent)
 }

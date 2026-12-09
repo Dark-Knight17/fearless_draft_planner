@@ -52,6 +52,7 @@ import { formatForkError } from './realSeries'
 import { useChampionCatalog } from './useChampionCatalog'
 import { getLockGameMap, getVaultGames } from './vault'
 import { createUndoResultResolver } from './undoResult'
+import { skipActiveViewTransition } from './viewTransition'
 
 interface ImportSourceMeta {
   event: string
@@ -468,6 +469,12 @@ export function App() {
       : [importSource.event, importSource.stage]
           .filter((value) => value.length > 0)
           .join(' · ')
+  const isDraftTabActive = activeTab === 'draft'
+
+  function handleSelectTab(nextTab: WorkspaceTab) {
+    skipActiveViewTransition()
+    setActiveTab(nextTab)
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -477,17 +484,20 @@ export function App() {
         seriesOver={seriesOver}
         importSourceLabel={importSourceLabel}
         isImported={importSource !== null}
+        enableViewTransition={isDraftTabActive}
         onUndoLastGame={() => handleUndoLastGame()}
         onStartOver={() => setConfirmingStartOver(true)}
       />
       <div
         className="sticky top-0 z-30 bg-surface"
-        style={{ viewTransitionName: 'primary-tabs' }}
+        style={
+          isDraftTabActive ? { viewTransitionName: 'primary-tabs' } : undefined
+        }
       >
         <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
           <PrimaryTabs
             activeTab={activeTab}
-            onSelectTab={setActiveTab}
+            onSelectTab={handleSelectTab}
             tabIds={{
               draft: draftTabId,
               pools: poolsTabId,
@@ -600,6 +610,7 @@ export function App() {
                   series={series}
                   champions={catalogState.champions}
                   lockGameMap={lockGameMap}
+                  isActive={isDraftTabActive}
                   initialDraft={restoredDraft ?? undefined}
                   initialStatusMessage={statusAnnouncement}
                   onDraftChange={handleDraftChange}
@@ -697,7 +708,11 @@ export function App() {
           of Riot Games, Inc.
         </p>
       </footer>
-      <SnackbarHost snackbar={snackbar} onDismiss={handleDismissSnackbar} />
+      <SnackbarHost
+        snackbar={snackbar}
+        enableViewTransition={isDraftTabActive}
+        onDismiss={handleDismissSnackbar}
+      />
     </div>
   )
 }

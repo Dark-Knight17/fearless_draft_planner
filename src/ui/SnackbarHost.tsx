@@ -12,6 +12,7 @@ import type { SnackbarMessage } from './snackbarReducer'
 
 export interface SnackbarHostProps {
   snackbar: SnackbarMessage | null
+  enableViewTransition?: boolean
   onDismiss: (id: number) => void
 }
 
@@ -127,14 +128,20 @@ function SnackbarToast({ snackbar, onDismiss }: SnackbarToastProps) {
   )
 }
 
-export function SnackbarHost({ snackbar, onDismiss }: SnackbarHostProps) {
+export function SnackbarHost({
+  snackbar,
+  enableViewTransition = false,
+  onDismiss,
+}: SnackbarHostProps) {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-atomic="true"
       className="pointer-events-none fixed right-4 bottom-[var(--snackbar-bottom-offset)] left-4 z-40 flex justify-center medium:right-auto medium:left-1/2 medium:w-full medium:max-w-[600px] medium:-translate-x-1/2"
-      style={{ viewTransitionName: 'snackbar' }}
+      style={
+        enableViewTransition ? { viewTransitionName: 'snackbar' } : undefined
+      }
     >
       {snackbar !== null && (
         <SnackbarToast

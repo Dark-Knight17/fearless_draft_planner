@@ -10,6 +10,7 @@ interface TopAppBarProps {
   seriesOver: boolean
   importSourceLabel: string | null
   isImported: boolean
+  enableViewTransition?: boolean
   onUndoLastGame: () => void
   onStartOver: () => void
 }
@@ -20,13 +21,17 @@ export function TopAppBar({
   seriesOver,
   importSourceLabel,
   isImported,
+  enableViewTransition = false,
   onUndoLastGame,
   onStartOver,
 }: TopAppBarProps) {
   const hasSeries = series !== null && wins !== null
 
   return (
-    <div className="bg-surface" style={{ viewTransitionName: 'app-bar' }}>
+    <div
+      className="bg-surface"
+      style={enableViewTransition ? { viewTransitionName: 'app-bar' } : undefined}
+    >
       <div className="mx-auto w-full max-w-6xl px-4 medium:px-6">
         <header className="flex min-h-16 items-center justify-between gap-2 py-2">
           <h1

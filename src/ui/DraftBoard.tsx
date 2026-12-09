@@ -55,6 +55,7 @@ export interface DraftBoardProps {
   series: Series
   champions: readonly Champion[]
   lockGameMap: ReadonlyMap<string, number>
+  isActive?: boolean
   initialDraft?: DraftState
   initialStatusMessage?: string | null
   onDraftChange?: (draft: SavedDraft) => void
@@ -91,6 +92,7 @@ export function DraftBoard({
   series,
   champions,
   lockGameMap,
+  isActive = true,
   initialDraft,
   initialStatusMessage = null,
   onDraftChange,
@@ -243,7 +245,7 @@ export function DraftBoard({
       slot,
       teamNames,
     })
-    runWithTransition('champion', () => {
+    runWithTransition('draft-clear', isActive, () => {
       setDraftState(nextState)
       setLiveAnnouncement(announcement)
     })
@@ -315,12 +317,18 @@ export function DraftBoard({
             allPicksFilled: areAllPicksFilled(nextState),
           })
         : null
-    runWithTransition('champion', () => {
+    const applyDraftUpdate = () => {
       setDraftState(nextState)
       if (announcement !== null) {
         setLiveAnnouncement(announcement)
       }
-    })
+    }
+    if (changed && placedSlot !== null) {
+      const trigger = placedSlot.kind === 'ban' ? 'draft-ban' : 'draft-pick'
+      runWithTransition(trigger, isActive, applyDraftUpdate)
+    } else {
+      applyDraftUpdate()
+    }
     if (changed) {
       setQuery('')
       onDraftChange?.({
@@ -512,7 +520,7 @@ export function DraftBoard({
                   value={selectedClass ?? 'all'}
                   options={CLASS_FILTER_OPTIONS}
                   onChange={(value) =>
-                    runWithTransition('filter', () =>
+                    runWithTransition('draft-class-filter', isActive, () =>
                       setSelectedClass(
                         value === 'all' ? null : (value as ChampionClass),
                       ),
@@ -525,7 +533,7 @@ export function DraftBoard({
                   value={selectedStatus}
                   options={STATUS_FILTER_OPTIONS}
                   onChange={(value) =>
-                    runWithTransition('filter', () =>
+                    runWithTransition('draft-status-filter', isActive, () =>
                       setSelectedStatus(value as StatusFilter),
                     )
                   }

@@ -147,10 +147,7 @@ export function PrimaryTabs({
   }
 
   return (
-    <div
-      className="bg-surface shadow-level-0"
-      style={{ viewTransitionName: 'primary-tabs' }}
-    >
+    <div className="bg-surface shadow-level-0">
       <div
         ref={tablistRef}
         role="tablist"
