@@ -13,7 +13,7 @@ import {
 import type { CatalogLoadState } from './useChampionCatalog'
 
 const SERIES_SHEET_DIALOG_CLASSES =
-  'sheet-shell fixed inset-0 m-0 h-dvh max-h-dvh w-dvw max-w-dvw overflow-hidden rounded-none border-0 bg-surface p-0 text-on-surface shadow-level-0 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:h-dvh expanded:max-h-dvh expanded:w-[480px] expanded:max-w-[480px] expanded:rounded-l-large expanded:border-l expanded:border-outline/50 expanded:bg-surface-container-low expanded:shadow-level-1'
+  'sheet-shell fixed inset-0 m-0 h-dvh max-h-dvh w-dvw max-w-dvw overflow-hidden overscroll-contain rounded-none border-0 bg-surface p-0 text-on-surface shadow-level-0 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:h-dvh expanded:max-h-dvh expanded:w-[480px] expanded:max-w-[480px] expanded:rounded-l-large expanded:border-l expanded:border-outline/50 expanded:bg-surface-container-low expanded:shadow-level-1'
 
 export interface SeriesDetailSheetProps {
   series: ImportedSeries | null
@@ -83,7 +83,7 @@ export function SeriesDetailSheet({
 
           <div
             data-series-sheet-scroller=""
-            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 medium:px-6"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 medium:px-6"
           >
             <RealSeriesDetail
               key={seriesKey}

@@ -35,7 +35,7 @@ const CLASS_FILTER_OPTIONS: readonly ClassFilterOption[] = [
 ]
 
 const SHEET_DIALOG_CLASSES =
-  'sheet-shell fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] max-h-[90dvh] overflow-hidden rounded-t-extra-large border-0 border-t border-outline-variant bg-surface-container-low p-0 text-on-surface shadow-level-1 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:mx-0 expanded:mt-0 expanded:h-dvh expanded:max-h-dvh expanded:w-[400px] expanded:max-w-[400px] expanded:rounded-none expanded:rounded-l-large expanded:border-t-0 expanded:border-l expanded:border-outline/50'
+  'sheet-shell fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] max-h-[90dvh] overflow-hidden overscroll-contain rounded-t-extra-large border-0 border-t border-outline-variant bg-surface-container-low p-0 text-on-surface shadow-level-1 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:mx-0 expanded:mt-0 expanded:h-dvh expanded:max-h-dvh expanded:w-[400px] expanded:max-w-[400px] expanded:rounded-none expanded:rounded-l-large expanded:border-t-0 expanded:border-l expanded:border-outline/50'
 
 export interface PoolCellSheetProps {
   cell: PoolCell | null
@@ -175,7 +175,7 @@ function PoolCellSheetContent({
               No champions yet. Add some below.
             </p>
           ) : (
-            <ul className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+            <ul className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto overscroll-contain">
               {visibleEntries.map(({ championId, champion }) => (
                 <PoolEntry
                   key={championId}
@@ -221,7 +221,7 @@ function PoolCellSheetContent({
                   })
                 }
               }}
-              className="scrollbar-none -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 py-2 scroll-px-4 snap-x snap-proximity medium:-mx-6 medium:px-6 medium:scroll-px-6"
+              className="scrollbar-none -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain px-4 py-2 scroll-px-4 snap-x snap-proximity medium:-mx-6 medium:px-6 medium:scroll-px-6"
             >
               {CLASS_FILTER_OPTIONS.map((option) => (
                 <FilterChip
@@ -240,7 +240,7 @@ function PoolCellSheetContent({
 
       <div
         data-sheet-grid-scroller=""
-        className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 medium:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-6 medium:px-6"
       >
         {filteredChampions.length === 0 ? (
           <p className="rounded-medium bg-surface-container px-4 py-8 text-center text-body-medium text-on-surface-variant">

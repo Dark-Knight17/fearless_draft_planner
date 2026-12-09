@@ -31,7 +31,7 @@ export interface DialogShellProps {
 }
 
 const DEFAULT_DIALOG_CLASS =
-  'dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32'
+  'dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] overscroll-contain rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32'
 
 let cancelHandledInCurrentTurn = false
 let scrollLockState: ScrollLockState = INITIAL_SCROLL_LOCK_STATE
