@@ -243,22 +243,55 @@ export function RealSeriesList({
   ])
 
   useEffect(() => {
-    if (!hasMore || typeof window === 'undefined') {
+    if ((!hasMore && twentiethSeries === null) || typeof window === 'undefined') {
       return
     }
 
-    window.addEventListener('scroll', requestNextBatchIfNeeded, {
+    let rafId: number | null = null
+
+    function runScrollChecks() {
+      rafId = null
+      if (hasMore) {
+        requestNextBatchIfNeeded()
+      }
+      if (twentiethSeries !== null) {
+        const twentiethRow = listRef.current?.children.item(
+          TOP_BUTTON_TRIGGER_ROW_INDEX,
+        )
+        if (twentiethRow && twentiethRow.getClientRects().length > 0) {
+          setScrolledPastTwentieth(
+            twentiethRow.getBoundingClientRect().bottom <= 0,
+          )
+        }
+      }
+    }
+
+    function scheduleScrollChecks() {
+      if (rafId !== null) {
+        return
+      }
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(runScrollChecks)
+      } else {
+        runScrollChecks()
+      }
+    }
+
+    window.addEventListener('scroll', scheduleScrollChecks, {
       passive: true,
     })
-    window.addEventListener('resize', requestNextBatchIfNeeded, {
+    window.addEventListener('resize', scheduleScrollChecks, {
       passive: true,
     })
 
     return () => {
-      window.removeEventListener('scroll', requestNextBatchIfNeeded)
-      window.removeEventListener('resize', requestNextBatchIfNeeded)
+      window.removeEventListener('scroll', scheduleScrollChecks)
+      window.removeEventListener('resize', scheduleScrollChecks)
+      if (rafId !== null && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId)
+      }
     }
-  }, [hasMore, requestNextBatchIfNeeded])
+  }, [hasMore, twentiethSeries, requestNextBatchIfNeeded])
 
   useEffect(() => {
     if (twentiethSeries === null) {
@@ -272,39 +305,27 @@ export function RealSeriesList({
       return
     }
 
-    function syncScrolledPastTwentieth() {
-      if (!twentiethRow || twentiethRow.getClientRects().length === 0) {
-        return
-      }
+    if (twentiethRow.getClientRects().length > 0) {
       setScrolledPastTwentieth(twentiethRow.getBoundingClientRect().bottom <= 0)
     }
 
-    const observer =
-      typeof IntersectionObserver === 'function'
-        ? new IntersectionObserver((entries) => {
-            const latest = entries[entries.length - 1]
-            if (!latest) {
-              return
-            }
-            setScrolledPastTwentieth(
-              !latest.isIntersecting && latest.boundingClientRect.top < 0,
-            )
-          })
-        : null
-    observer?.observe(twentiethRow)
-    syncScrolledPastTwentieth()
+    if (typeof IntersectionObserver !== 'function') {
+      return
+    }
 
-    window.addEventListener('scroll', syncScrolledPastTwentieth, {
-      passive: true,
+    const observer = new IntersectionObserver((entries) => {
+      const latest = entries[entries.length - 1]
+      if (!latest) {
+        return
+      }
+      setScrolledPastTwentieth(
+        !latest.isIntersecting && latest.boundingClientRect.top < 0,
+      )
     })
-    window.addEventListener('resize', syncScrolledPastTwentieth, {
-      passive: true,
-    })
+    observer.observe(twentiethRow)
 
     return () => {
-      observer?.disconnect()
-      window.removeEventListener('scroll', syncScrolledPastTwentieth)
-      window.removeEventListener('resize', syncScrolledPastTwentieth)
+      observer.disconnect()
     }
   }, [twentiethSeries])
 
@@ -349,47 +370,49 @@ export function RealSeriesList({
     <section
       ref={sectionRef}
       aria-label="Imported series list"
-      className="flex min-w-0 flex-col rounded-large border border-outline-variant bg-surface-container-high p-4 shadow-level-3 medium:p-5"
+      className="flex min-w-0 flex-col"
     >
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <h2
-          ref={headingRef}
-          tabIndex={-1}
-          className="focus-ring min-w-0 truncate rounded-extra-small text-title-medium font-semibold text-on-surface"
-        >
-          Imported series
-        </h2>
-        <span className="shrink-0 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-label-small font-semibold text-on-surface tabular-nums">
-          {filteredSeries.length} series
-        </span>
-      </div>
-
-      <div className="mt-3.5 min-w-0 space-y-4 rounded-medium border border-outline-variant bg-surface-container-low p-3.5">
-        <SelectField
-          label="Event"
-          value={selectedEvent}
-          onChange={handleEventChange}
-          options={eventOptions}
-          className="min-w-0 w-full"
-        />
-
-        <TextField
-          type="search"
-          label="Team search"
-          leadingIcon="search"
-          value={searchQuery}
-          onChange={handleSearchQueryChange}
-          placeholder="Search teams…"
-          className="min-w-0 w-full"
-        />
-
-        <div className="py-1">
-          <FilterChip
-            selected={completeOnly}
-            onClick={() => handleCompleteOnlyChange(!completeOnly)}
+      <div className="min-w-0 rounded-large border border-outline-variant bg-surface-container-high p-4 shadow-level-3 medium:p-5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="focus-ring min-w-0 truncate rounded-extra-small text-title-medium font-semibold text-on-surface"
           >
-            Complete series only
-          </FilterChip>
+            Imported series
+          </h2>
+          <span className="shrink-0 rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 text-label-small font-semibold text-on-surface tabular-nums">
+            {filteredSeries.length} series
+          </span>
+        </div>
+
+        <div className="mt-3.5 min-w-0 space-y-4 rounded-medium border border-outline-variant bg-surface-container-low p-3.5">
+          <SelectField
+            label="Event"
+            value={selectedEvent}
+            onChange={handleEventChange}
+            options={eventOptions}
+            className="min-w-0 w-full"
+          />
+
+          <TextField
+            type="search"
+            label="Team search"
+            leadingIcon="search"
+            value={searchQuery}
+            onChange={handleSearchQueryChange}
+            placeholder="Search teams…"
+            className="min-w-0 w-full"
+          />
+
+          <div className="py-1">
+            <FilterChip
+              selected={completeOnly}
+              onClick={() => handleCompleteOnlyChange(!completeOnly)}
+            >
+              Complete series only
+            </FilterChip>
+          </div>
         </div>
       </div>
 
