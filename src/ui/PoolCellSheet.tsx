@@ -31,7 +31,7 @@ const CLASS_FILTER_OPTIONS: readonly FilterDropdownChipOption[] = [
 ]
 
 const SHEET_DIALOG_CLASSES =
-  'sheet-shell fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] max-h-[90dvh] overflow-hidden rounded-t-extra-large border-0 bg-surface-container-low p-0 text-on-surface shadow-level-1 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:mx-0 expanded:mt-0 expanded:h-dvh expanded:max-h-dvh expanded:w-[400px] expanded:max-w-[400px] expanded:rounded-none expanded:rounded-l-large'
+  'sheet-shell fixed inset-x-0 bottom-0 top-auto m-0 mx-auto w-full max-w-[640px] max-h-[90dvh] overflow-hidden rounded-t-extra-large border-0 border-t border-outline-variant bg-surface-container-low p-0 text-on-surface shadow-level-1 backdrop:bg-scrim/32 expanded:inset-y-0 expanded:right-0 expanded:left-auto expanded:mx-0 expanded:mt-0 expanded:h-dvh expanded:max-h-dvh expanded:w-[400px] expanded:max-w-[400px] expanded:rounded-none expanded:rounded-l-large expanded:border-t-0 expanded:border-l expanded:border-outline/50'
 
 export interface PoolCellSheetProps {
   cell: PoolCell | null
