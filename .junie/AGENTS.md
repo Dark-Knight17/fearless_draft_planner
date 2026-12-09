@@ -38,6 +38,7 @@ Frontend-only React + TypeScript + Vite app. A League of Legends coach plans a b
 - src/ui/tokenVocabulary.test.ts enforces the colour and token vocabulary on every source file. Never loosen its patterns or add exceptions without asking me first.
 - Layout works from 360px wide with no horizontal page scroll. Never hide overflow on html or body to mask a problem. Wide content wraps, or scrolls inside its own container only where it is genuinely tabular. Whenever an element shows visible text, its accessible name must contain that exact text.
 - Click handlers: Button, IconButton and ExtendedFab call onClick() with no arguments, never the DOM event. A handler that needs a parameter is wrapped in an arrow function at the call site, for example onClick={() => undoLastGame()}. Never pass a function with optional parameters directly as onClick.
+- Exception: while a modal dialog or sheet is open, the page behind may be scroll-locked (overflow hidden on html, scroll position restored on close). Hiding overflow to mask a layout problem is still never allowed.
 
 ## Git
 - Atomic commits: one logical change each, passing build, lint and tests on its own, with its tests included. Commit after each planned step, not once at the end.
