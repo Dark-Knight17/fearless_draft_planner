@@ -9,8 +9,7 @@ export interface SeriesListItemProps {
   usableGamesCount: number
   totalGamesCount: number
   hasMissingData: boolean
-  isSelected: boolean
-  onSelect: () => void
+  onOpen: (triggerElement: HTMLElement | null) => void
 }
 
 export function SeriesListItem({
@@ -21,29 +20,18 @@ export function SeriesListItem({
   usableGamesCount,
   totalGamesCount,
   hasMissingData,
-  isSelected,
-  onSelect,
+  onOpen,
 }: SeriesListItemProps) {
-  const overlineColor = isSelected
-    ? 'text-on-secondary-container'
-    : 'text-on-surface-variant'
-  const supportingColor = isSelected
-    ? 'text-on-secondary-container'
-    : 'text-on-surface-variant'
-
   return (
     <li>
       <button
         type="button"
-        aria-pressed={isSelected}
-        onClick={onSelect}
-        className={getSeriesListItemClasses(isSelected)}
+        aria-haspopup="dialog"
+        onClick={(event) => onOpen(event.currentTarget)}
+        className={getSeriesListItemClasses()}
       >
-        {isSelected && (
-          <Icon name="check" size={18} className="mt-1 shrink-0" />
-        )}
         <span className="min-w-0 flex-1 space-y-0.5">
-          <span className={`block truncate text-label-small ${overlineColor}`}>
+          <span className="block truncate text-label-small text-on-surface-variant">
             {dateLabel} · {eventLabel} · {stageLabel}
           </span>
           <span
@@ -52,9 +40,7 @@ export function SeriesListItem({
           >
             {teamsLabel}
           </span>
-          <span
-            className={`flex items-center gap-1.5 text-body-medium ${supportingColor}`}
-          >
+          <span className="flex items-center gap-1.5 text-body-medium text-on-surface-variant">
             {hasMissingData && (
               <Icon
                 name="warning"

@@ -15,11 +15,13 @@ export interface RealSeriesListProps {
   completeOnly: boolean
   filteredSeries: readonly ImportedSeries[]
   visibleCount: number
-  selectedSeries: ImportedSeries | null
   onEventChange: (event: string) => void
   onSearchQueryChange: (query: string) => void
   onCompleteOnlyChange: (completeOnly: boolean) => void
-  onSelectSeries: (series: ImportedSeries) => void
+  onOpenSeries: (
+    series: ImportedSeries,
+    triggerElement: HTMLElement | null,
+  ) => void
   onShowMore: () => void
 }
 
@@ -78,11 +80,10 @@ export function RealSeriesList({
   completeOnly,
   filteredSeries,
   visibleCount,
-  selectedSeries,
   onEventChange,
   onSearchQueryChange,
   onCompleteOnlyChange,
-  onSelectSeries,
+  onOpenSeries,
   onShowMore,
 }: RealSeriesListProps) {
   const eventOptions = useMemo(
@@ -150,10 +151,9 @@ export function RealSeriesList({
         <>
           <ul
             aria-label="Series results"
-            className="mt-4 min-w-0 max-h-[36rem] space-y-2 overflow-y-auto pr-1"
+            className="mt-4 min-w-0 space-y-2"
           >
             {visibleSeries.map((series, index) => {
-              const isSelected = selectedSeries === series
               const warningLabel = getSeriesWarningLabel(series)
               const teamsLabel = getDisplayTeamsLabel(series)
               const rowKey =
@@ -171,8 +171,9 @@ export function RealSeriesList({
                   usableGamesCount={series.validGameCount}
                   totalGamesCount={series.games.length}
                   hasMissingData={warningLabel !== null}
-                  isSelected={isSelected}
-                  onSelect={() => onSelectSeries(series)}
+                  onOpen={(triggerElement) =>
+                    onOpenSeries(series, triggerElement)
+                  }
                 />
               )
             })}
@@ -182,7 +183,7 @@ export function RealSeriesList({
             <Button
               variant="outlined"
               leadingIcon={<Icon name="expand_more" size={18} />}
-              onClick={onShowMore}
+              onClick={() => onShowMore()}
               className="mt-3 w-full"
             >
               Show more

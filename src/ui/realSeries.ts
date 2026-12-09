@@ -128,3 +128,18 @@ export function formatForkError(error: ForkSeriesError): string {
     }
   }
 }
+
+export function formatSeriesSheetTitle(series: ImportedSeries): string {
+  if (series.teams !== null) {
+    return `${series.teams[0].name} vs ${series.teams[1].name}`
+  }
+
+  const trimmedLabel = series.teamsLabel.trim()
+  return trimmedLabel.length > 0 ? trimmedLabel : 'Teams unavailable'
+}
+
+export function formatSeriesSheetSubtitle(series: ImportedSeries): string {
+  const eventLabel = series.event.trim() || 'Unknown event'
+  const stageLabel = series.stage.trim() || 'Stage unavailable'
+  return `${eventLabel} · ${stageLabel}`
+}

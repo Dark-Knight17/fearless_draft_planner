@@ -91,12 +91,22 @@ export function DialogShell({
     const dialog = dialogRef.current
     if (!dialog) return
 
+    if (
+      event.target instanceof HTMLElement &&
+      event.target.closest('dialog') !== dialog
+    ) {
+      return
+    }
+
     const focusableElements = Array.from(
       dialog.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ),
     ).filter(
-      (element) => element.tabIndex >= 0 && element.getClientRects().length > 0,
+      (element) =>
+        element.tabIndex >= 0 &&
+        element.getClientRects().length > 0 &&
+        element.closest('dialog') === dialog,
     )
     const firstFocusable = focusableElements[0]
     const lastFocusable = focusableElements[focusableElements.length - 1]
@@ -117,6 +127,7 @@ export function DialogShell({
           (activeElement === lastFocusable || focusOutsideDialog)))
     ) {
       event.preventDefault()
+      event.stopPropagation()
       if (event.shiftKey) {
         lastFocusable.focus()
       } else {
@@ -171,11 +182,16 @@ export function DialogShell({
       onKeyDown={handleTabKeyDown}
       onClick={(event) => {
         if (closeOnBackdropClick && event.target === dialogRef.current) {
+          event.stopPropagation()
           closeDialog()
         }
       }}
       onCancel={(event) => {
+        if (event.target !== dialogRef.current) {
+          return
+        }
         event.preventDefault()
+        event.stopPropagation()
         closeDialog()
       }}
       className={className ?? DEFAULT_DIALOG_CLASS}

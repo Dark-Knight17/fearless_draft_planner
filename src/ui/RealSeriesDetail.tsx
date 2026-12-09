@@ -5,7 +5,6 @@ import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedGame, ImportedSeries } from '../data/seriesImport'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
-import { Card } from './Card'
 import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
@@ -28,6 +27,7 @@ export interface RealSeriesDetailProps {
   resolver: ChampionNameResolver | null
   hasActiveSeries: boolean
   onForkSeries: (request: ForkSeriesRequest) => ForkAttemptResult
+  onForkSuccess?: () => void
 }
 
 const BEST_OF_VALUES: readonly BestOf[] = [1, 3, 5]
@@ -193,6 +193,7 @@ export function RealSeriesDetail({
   resolver,
   hasActiveSeries,
   onForkSeries,
+  onForkSuccess,
 }: RealSeriesDetailProps) {
   const [bestOf, setBestOf] = useState<BestOf>(() => inferBestOf(series))
   const [chosenForkGame, setChosenForkGame] = useState<number | null>(null)
@@ -243,7 +244,10 @@ export function RealSeriesDetail({
 
     if (!result.ok) {
       setForkErrorMessage(result.message)
+      return
     }
+
+    onForkSuccess?.()
   }
 
   function handleForkButtonClick() {
@@ -262,49 +266,35 @@ export function RealSeriesDetail({
   }
 
   return (
-    <Card variant="filled" className="min-w-0">
-      <section className="min-w-0" aria-label="Selected imported series details">
-      <header className="min-w-0 border-b border-outline-variant pb-4">
-        <p className="text-label-small font-medium text-on-surface-variant">
-          {series.event.trim() || 'Unknown event'}
-          {' · '}
-          {series.stage.trim() || 'Stage unavailable'}
+    <div className="min-w-0 space-y-5">
+      {series.teams !== null ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-label-large">
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-team1">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-team1"
+            />
+            <span className="min-w-0 break-words">{series.teams[0].name}</span>
+          </span>
+          <span className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
+            vs
+          </span>
+          <span className="inline-flex min-w-0 items-center gap-1.5 text-team2">
+            <span
+              aria-hidden="true"
+              className="h-2.5 w-2.5 shrink-0 rounded-full bg-team2"
+            />
+            <span className="min-w-0 break-words">{series.teams[1].name}</span>
+          </span>
+        </div>
+      ) : (
+        <p className="inline-flex items-center gap-1.5 rounded-small border border-error bg-error-container px-2.5 py-1 text-label-small font-medium text-on-error-container">
+          <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
+          <span>Team IDs unavailable because no games are recorded.</span>
         </p>
+      )}
 
-        {series.teams !== null ? (
-          <h2 className="mt-1.5 flex min-w-0 flex-wrap items-center gap-2.5 text-title-large font-semibold text-on-surface">
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-team1">
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 shrink-0 rounded-full bg-team1"
-              />
-              <span className="min-w-0 break-words">{series.teams[0].name}</span>
-            </span>
-            <span className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
-              vs
-            </span>
-            <span className="inline-flex min-w-0 items-center gap-1.5 text-team2">
-              <span
-                aria-hidden="true"
-                className="h-2.5 w-2.5 shrink-0 rounded-full bg-team2"
-              />
-              <span className="min-w-0 break-words">{series.teams[1].name}</span>
-            </span>
-          </h2>
-        ) : (
-          <div className="mt-1.5 space-y-1.5">
-            <h2 className="text-title-large font-semibold text-on-surface">
-              {series.teamsLabel.trim() || 'Teams unavailable'}
-            </h2>
-            <p className="inline-flex items-center gap-1.5 rounded-small border border-error bg-error-container px-2.5 py-1 text-label-small font-medium text-on-error-container">
-              <WarningIcon className="h-3.5 w-3.5 shrink-0 text-error" />
-              <span>Team IDs unavailable because no games are recorded.</span>
-            </p>
-          </div>
-        )}
-      </header>
-
-      <div className="mt-4">
+      <div>
         <h3 className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase">
           Recorded games ({series.validGameCount} of {series.games.length}{' '}
           usable)
@@ -484,7 +474,6 @@ export function RealSeriesDetail({
           )}
         </p>
       </div>
-      </section>
-    </Card>
+    </div>
   )
 }

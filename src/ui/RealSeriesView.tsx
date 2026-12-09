@@ -3,10 +3,10 @@ import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
 import type { ImportedSeries } from '../data/seriesImport'
 import { WarningIcon } from './DraftIcons'
-import { RealSeriesDetail } from './RealSeriesDetail'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesFileLoader } from './RealSeriesFileLoader'
 import { RealSeriesList } from './RealSeriesList'
+import { SeriesDetailSheet } from './SeriesDetailSheet'
 import { filterImportedSeries, listEvents } from './realSeries'
 import type { CatalogLoadState } from './useChampionCatalog'
 import {
@@ -43,9 +43,9 @@ export function RealSeriesView({
   const [searchQuery, setSearchQuery] = useState('')
   const [completeOnly, setCompleteOnly] = useState(false)
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const [selectedSeries, setSelectedSeries] = useState<ImportedSeries | null>(
-    null,
-  )
+  const [openSeries, setOpenSeries] = useState<ImportedSeries | null>(null)
+  const [sheetTriggerElement, setSheetTriggerElement] =
+    useState<HTMLElement | null>(null)
 
   const resolver = useMemo(
     () =>
@@ -70,15 +70,10 @@ export function RealSeriesView({
     [importedSeries, effectiveSelectedEvent, searchQuery, completeOnly],
   )
 
-  const activeSelectedSeries =
-    selectedSeries !== null && filteredSeries.includes(selectedSeries)
-      ? selectedSeries
-      : (filteredSeries[0] ?? null)
-
-  const selectedSeriesKey =
-    activeSelectedSeries === null
+  const openSeriesKey =
+    openSeries === null
       ? 'none'
-      : `${activeSelectedSeries.id}-${importedSeries.indexOf(activeSelectedSeries)}`
+      : `${openSeries.id}-${importedSeries.indexOf(openSeries)}`
 
   async function handleAddFiles(files: readonly File[]) {
     setVisibleCount(PAGE_SIZE)
@@ -91,7 +86,8 @@ export function RealSeriesView({
     setSearchQuery('')
     setCompleteOnly(false)
     setVisibleCount(PAGE_SIZE)
-    setSelectedSeries(null)
+    setOpenSeries(null)
+    setSheetTriggerElement(null)
   }
 
   function handleEventChange(nextEvent: string) {
@@ -107,6 +103,19 @@ export function RealSeriesView({
   function handleCompleteOnlyChange(nextCompleteOnly: boolean) {
     setCompleteOnly(nextCompleteOnly)
     setVisibleCount(PAGE_SIZE)
+  }
+
+  function handleOpenSeries(
+    series: ImportedSeries,
+    triggerElement: HTMLElement | null,
+  ) {
+    setSheetTriggerElement(triggerElement)
+    setOpenSeries(series)
+  }
+
+  function handleCloseSheet() {
+    setOpenSeries(null)
+    setSheetTriggerElement(null)
   }
 
   return (
@@ -145,46 +154,34 @@ export function RealSeriesView({
       )}
 
       {foundTables.size === REQUIRED_CSV_TABLES.length && (
-        <div className="grid grid-cols-1 items-start gap-5 expanded:grid-cols-12">
-          <div className="min-w-0 expanded:col-span-5">
-            <RealSeriesList
-              events={events}
-              selectedEvent={effectiveSelectedEvent}
-              searchQuery={searchQuery}
-              completeOnly={completeOnly}
-              filteredSeries={filteredSeries}
-              visibleCount={visibleCount}
-              selectedSeries={activeSelectedSeries}
-              onEventChange={handleEventChange}
-              onSearchQueryChange={handleSearchQueryChange}
-              onCompleteOnlyChange={handleCompleteOnlyChange}
-              onSelectSeries={setSelectedSeries}
-              onShowMore={() =>
-                setVisibleCount((current) => current + PAGE_SIZE)
-              }
-            />
-          </div>
-
-          <div className="min-w-0 expanded:col-span-7">
-            {activeSelectedSeries === null ? (
-              <section className="rounded-large border border-outline-variant bg-surface-container-high px-4 py-12 text-center text-body-medium text-on-surface-variant">
-                Select a series from the list to inspect its games and fork into
-                the planner.
-              </section>
-            ) : (
-              <RealSeriesDetail
-                key={selectedSeriesKey}
-                series={activeSelectedSeries}
-                catalogState={catalogState}
-                championsById={championsById}
-                resolver={resolver}
-                hasActiveSeries={hasActiveSeries}
-                onForkSeries={onForkSeries}
-              />
-            )}
-          </div>
-        </div>
+        <RealSeriesList
+          events={events}
+          selectedEvent={effectiveSelectedEvent}
+          searchQuery={searchQuery}
+          completeOnly={completeOnly}
+          filteredSeries={filteredSeries}
+          visibleCount={visibleCount}
+          onEventChange={handleEventChange}
+          onSearchQueryChange={handleSearchQueryChange}
+          onCompleteOnlyChange={handleCompleteOnlyChange}
+          onOpenSeries={handleOpenSeries}
+          onShowMore={() =>
+            setVisibleCount((current) => current + PAGE_SIZE)
+          }
+        />
       )}
+
+      <SeriesDetailSheet
+        series={openSeries}
+        seriesKey={openSeriesKey}
+        triggerElement={sheetTriggerElement}
+        catalogState={catalogState}
+        championsById={championsById}
+        resolver={resolver}
+        hasActiveSeries={hasActiveSeries}
+        onClose={handleCloseSheet}
+        onForkSeries={onForkSeries}
+      />
     </div>
   )
 }

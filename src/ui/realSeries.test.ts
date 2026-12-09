@@ -3,6 +3,8 @@ import type { ImportedSeries } from '../data/seriesImport'
 import {
   filterImportedSeries,
   formatForkError,
+  formatSeriesSheetSubtitle,
+  formatSeriesSheetTitle,
   isCompleteImportedSeries,
   listEvents,
 } from './realSeries'
@@ -239,5 +241,39 @@ describe('formatForkError', () => {
     ).toBe(
       'Cannot fork series because champ-04 appears more than once in the same game.',
     )
+  })
+})
+
+describe('formatSeriesSheetTitle', () => {
+  it('joins the two team names when teams are available', () => {
+    expect(formatSeriesSheetTitle(makeSeries())).toBe(
+      'Emerald Wolves vs Amber Hawks',
+    )
+  })
+
+  it('falls back to teamsLabel when teams are missing, and Teams unavailable when empty', () => {
+    expect(
+      formatSeriesSheetTitle(
+        makeSeries({ teams: null, teamsLabel: '  Quartz Stags vs Cobalt Foxes  ' }),
+      ),
+    ).toBe('Quartz Stags vs Cobalt Foxes')
+
+    expect(
+      formatSeriesSheetTitle(makeSeries({ teams: null, teamsLabel: '   ' })),
+    ).toBe('Teams unavailable')
+  })
+})
+
+describe('formatSeriesSheetSubtitle', () => {
+  it('joins event and stage with a middle dot', () => {
+    expect(formatSeriesSheetSubtitle(makeSeries())).toBe(
+      'Aurora Cup · Semifinals',
+    )
+  })
+
+  it('uses fallback labels when event or stage is blank', () => {
+    expect(
+      formatSeriesSheetSubtitle(makeSeries({ event: '  ', stage: '' })),
+    ).toBe('Unknown event · Stage unavailable')
   })
 })
