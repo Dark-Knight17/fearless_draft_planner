@@ -1,4 +1,5 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { PointerEvent } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
 import { Button } from './Button'
@@ -20,6 +21,13 @@ import {
   formatPoolSheetTitle,
   getPoolSheetInitialFocus,
 } from './poolSheet'
+import {
+  clampSheetDragOffset,
+  computeSwipeVelocityPxPerMs,
+  decideSheetRelease,
+  shouldStartSheetDrag,
+} from './sheetSwipe'
+import type { SheetPointerSample } from './sheetSwipe'
 
 interface ClassFilterOption {
   value: ChampionClass | null
@@ -76,6 +84,35 @@ interface PoolCellSheetContentProps {
   onRemoveChampion: (cell: PoolCell, championId: string) => void
 }
 
+interface ActiveSheetDrag {
+  pointerId: number
+  startY: number
+  isDragging: boolean
+  lastOffset: number
+  samples: SheetPointerSample[]
+}
+
+const EXPANDED_MEDIA_QUERY = '(min-width: 52.5rem)'
+const REDUCED_MOTION_MEDIA_QUERY = '(prefers-reduced-motion: reduce)'
+const VELOCITY_WINDOW_MS = 100
+const TRANSITION_FALLBACK_MS = 260
+
+function isSideSheetViewport(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(EXPANDED_MEDIA_QUERY).matches
+  )
+}
+
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia(REDUCED_MOTION_MEDIA_QUERY).matches
+  )
+}
+
 function PoolCellSheetContent({
   cell,
   titleId,
@@ -93,6 +130,27 @@ function PoolCellSheetContent({
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
   const classFilterLabelId = useId()
+  const activeDragRef = useRef<ActiveSheetDrag | null>(null)
+  const dialogElRef = useRef<HTMLDialogElement | null>(null)
+  const isDismissingRef = useRef(false)
+  const cleanupTransitionRef = useRef<(() => void) | null>(null)
+
+  const clearPendingTransition = useCallback(() => {
+    cleanupTransitionRef.current?.()
+    cleanupTransitionRef.current = null
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      clearPendingTransition()
+      const dialog = dialogElRef.current
+      if (dialog) {
+        dialog.style.animation = ''
+        dialog.style.transition = ''
+        dialog.style.transform = ''
+      }
+    }
+  }, [clearPendingTransition])
 
   const teamName = teamNames[cell.team]
   const prioMeta = getPrioRowMeta(cell.prio)
@@ -130,43 +188,244 @@ function PoolCellSheetContent({
     }
   }
 
+  function animateDialogTransform(
+    dialog: HTMLDialogElement,
+    targetTransform: string,
+    transitionValue: string,
+    onDone: () => void,
+  ) {
+    clearPendingTransition()
+    let finished = false
+
+    const finish = () => {
+      if (finished) return
+      finished = true
+      dialog.removeEventListener('transitionend', handleTransitionEnd)
+      window.clearTimeout(fallbackTimer)
+      cleanupTransitionRef.current = null
+      onDone()
+    }
+
+    const handleTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === dialog && event.propertyName === 'transform') {
+        finish()
+      }
+    }
+
+    dialog.style.transition = transitionValue
+    void dialog.offsetHeight
+    dialog.addEventListener('transitionend', handleTransitionEnd)
+    const fallbackTimer = window.setTimeout(finish, TRANSITION_FALLBACK_MS)
+    cleanupTransitionRef.current = () => {
+      finished = true
+      dialog.removeEventListener('transitionend', handleTransitionEnd)
+      window.clearTimeout(fallbackTimer)
+    }
+    dialog.style.transform = targetTransform
+  }
+
+  function handleHeaderPointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (
+      !event.isPrimary ||
+      (event.pointerType === 'mouse' && event.button !== 0) ||
+      isDismissingRef.current ||
+      isSideSheetViewport()
+    ) {
+      return
+    }
+
+    if (
+      event.target instanceof Element &&
+      event.target.closest('button, a, input, select, textarea') !== null
+    ) {
+      return
+    }
+
+    activeDragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      isDragging: false,
+      lastOffset: 0,
+      samples: [{ y: event.clientY, timeMs: event.timeStamp }],
+    }
+  }
+
+  function handleHeaderPointerMove(event: PointerEvent<HTMLDivElement>) {
+    const drag = activeDragRef.current
+    if (drag === null || drag.pointerId !== event.pointerId) {
+      return
+    }
+
+    const rawDeltaY = event.clientY - drag.startY
+    if (!drag.isDragging) {
+      if (!shouldStartSheetDrag(rawDeltaY)) {
+        return
+      }
+      const dialog = event.currentTarget.closest('dialog')
+      if (!dialog) {
+        activeDragRef.current = null
+        return
+      }
+      clearPendingTransition()
+      drag.isDragging = true
+      dialogElRef.current = dialog
+      dialog.style.animation = 'none'
+      dialog.style.transition = 'none'
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {
+        // Ignore if pointer capture is unavailable on synthetic events.
+      }
+    }
+
+    const dialog = dialogElRef.current
+    if (!dialog) {
+      return
+    }
+
+    const nextSamples = [
+      ...drag.samples,
+      { y: event.clientY, timeMs: event.timeStamp },
+    ]
+    const cutoff = event.timeStamp - VELOCITY_WINDOW_MS
+    let startIndex = 0
+    while (
+      startIndex < nextSamples.length - 2 &&
+      (nextSamples[startIndex]?.timeMs ?? 0) < cutoff
+    ) {
+      startIndex += 1
+    }
+    drag.samples = nextSamples.slice(startIndex)
+
+    const offset = clampSheetDragOffset(rawDeltaY)
+    drag.lastOffset = offset
+    dialog.style.transform = `translateY(${offset}px)`
+  }
+
+  function finishHeaderDrag(
+    event: PointerEvent<HTMLDivElement>,
+    canceled: boolean,
+  ) {
+    const drag = activeDragRef.current
+    if (drag === null || drag.pointerId !== event.pointerId) {
+      return
+    }
+
+    activeDragRef.current = null
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+    } catch {
+      // Ignore if pointer capture was not active.
+    }
+
+    if (!drag.isDragging) {
+      return
+    }
+
+    const dialog = dialogElRef.current
+    if (!dialog) {
+      return
+    }
+
+    const velocity = canceled ? 0 : computeSwipeVelocityPxPerMs(drag.samples)
+    const sheetHeight = dialog.getBoundingClientRect().height
+    const decision = canceled
+      ? 'snap-back'
+      : decideSheetRelease({
+          distancePx: drag.lastOffset,
+          velocityPxPerMs: velocity,
+          sheetHeightPx: sheetHeight,
+        })
+    const instant = prefersReducedMotion()
+
+    if (decision === 'dismiss') {
+      isDismissingRef.current = true
+      const completeDismiss = () => {
+        dialog.style.animation = ''
+        dialog.style.transition = ''
+        dialog.style.transform = ''
+        onRequestClose()
+      }
+
+      if (instant) {
+        completeDismiss()
+        return
+      }
+
+      animateDialogTransform(
+        dialog,
+        'translateY(100%)',
+        'transform var(--duration-short4) var(--ease-emphasized-accelerate)',
+        completeDismiss,
+      )
+      return
+    }
+
+    if (instant || drag.lastOffset === 0) {
+      dialog.style.transition = ''
+      dialog.style.transform = ''
+      return
+    }
+
+    animateDialogTransform(
+      dialog,
+      'translateY(0px)',
+      'transform var(--duration-short4) var(--ease-emphasized-decelerate)',
+      () => {
+        dialog.style.transition = ''
+        dialog.style.transform = ''
+      },
+    )
+  }
+
   return (
     <div className="flex max-h-[90dvh] flex-col expanded:h-dvh expanded:max-h-dvh">
       <div className="shrink-0">
         <div
-          aria-hidden="true"
-          className="flex justify-center pt-[22px] pb-3 expanded:hidden"
+          data-sheet-drag-zone=""
+          onPointerDown={handleHeaderPointerDown}
+          onPointerMove={handleHeaderPointerMove}
+          onPointerUp={(event) => finishHeaderDrag(event, false)}
+          onPointerCancel={(event) => finishHeaderDrag(event, true)}
+          className="touch-none select-none expanded:touch-auto expanded:select-auto"
         >
-          <span className="h-1 w-8 rounded-full bg-on-surface-variant/40" />
-        </div>
-
-        <div className="flex items-start justify-between gap-3 px-4 pb-3 medium:px-6 expanded:pt-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <span className={prioMeta.circleClasses} aria-hidden="true">
-              <Icon name={prioMeta.icon} size={18} />
-            </span>
-            <div className="min-w-0">
-              <h2
-                id={titleId}
-                tabIndex={-1}
-                data-sheet-title=""
-                className="focus-ring rounded-extra-small text-title-medium text-on-surface"
-              >
-                {titleText}
-              </h2>
-              <p className="mt-0.5 text-label-medium tabular-nums text-on-surface-variant">
-                {countText}
-              </p>
-            </div>
+          <div
+            aria-hidden="true"
+            className="flex justify-center pt-[22px] pb-3 expanded:hidden"
+          >
+            <span className="h-1 w-8 rounded-full bg-on-surface-variant/40" />
           </div>
 
-          <Button
-            variant="text"
-            className="shrink-0"
-            onClick={() => onRequestClose()}
-          >
-            Done
-          </Button>
+          <div className="flex items-start justify-between gap-3 px-4 pb-3 medium:px-6 expanded:pt-6">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className={prioMeta.circleClasses} aria-hidden="true">
+                <Icon name={prioMeta.icon} size={18} />
+              </span>
+              <div className="min-w-0">
+                <h2
+                  id={titleId}
+                  tabIndex={-1}
+                  data-sheet-title=""
+                  className="focus-ring rounded-extra-small text-title-medium text-on-surface"
+                >
+                  {titleText}
+                </h2>
+                <p className="mt-0.5 text-label-medium tabular-nums text-on-surface-variant">
+                  {countText}
+                </p>
+              </div>
+            </div>
+
+            <Button
+              variant="text"
+              className="shrink-0"
+              onClick={() => onRequestClose()}
+            >
+              Done
+            </Button>
+          </div>
         </div>
 
         <div className="border-b border-outline-variant px-4 pb-3 medium:px-6">
