@@ -143,3 +143,11 @@ export function formatSeriesSheetSubtitle(series: ImportedSeries): string {
   const stageLabel = series.stage.trim() || 'Stage unavailable'
   return `${eventLabel} · ${stageLabel}`
 }
+
+export function formatLoadedFilesSummary(seriesCount: number): string {
+  return `3 CSV files loaded · ${seriesCount} series`
+}
+
+export function formatLoadedFilesAnnouncement(seriesCount: number): string {
+  return `3 CSV files loaded. ${seriesCount} series.`
+}

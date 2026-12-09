@@ -3,6 +3,8 @@ import type { ImportedSeries } from '../data/seriesImport'
 import {
   filterImportedSeries,
   formatForkError,
+  formatLoadedFilesAnnouncement,
+  formatLoadedFilesSummary,
   formatSeriesSheetSubtitle,
   formatSeriesSheetTitle,
   isCompleteImportedSeries,
@@ -275,5 +277,18 @@ describe('formatSeriesSheetSubtitle', () => {
     expect(
       formatSeriesSheetSubtitle(makeSeries({ event: '  ', stage: '' })),
     ).toBe('Unknown event · Stage unavailable')
+  })
+})
+
+describe('formatLoadedFilesSummary and formatLoadedFilesAnnouncement', () => {
+  it('formats visible summary strip and live-region announcement with parsed series count', () => {
+    expect(formatLoadedFilesSummary(4)).toBe('3 CSV files loaded · 4 series')
+    expect(formatLoadedFilesAnnouncement(4)).toBe(
+      '3 CSV files loaded. 4 series.',
+    )
+    expect(formatLoadedFilesSummary(0)).toBe('3 CSV files loaded · 0 series')
+    expect(formatLoadedFilesAnnouncement(0)).toBe(
+      '3 CSV files loaded. 0 series.',
+    )
   })
 })

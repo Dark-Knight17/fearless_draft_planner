@@ -123,6 +123,7 @@ export function RealSeriesView({
       <RealSeriesFileLoader
         foundTables={foundTables}
         fileCount={fileCount}
+        seriesCount={importedSeries.length}
         isLoading={isLoading}
         errorMessage={errorMessage}
         onAddFiles={handleAddFiles}
