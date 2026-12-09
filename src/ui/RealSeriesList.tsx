@@ -261,10 +261,7 @@ export function RealSeriesList({
   }, [hasMore, requestNextBatchIfNeeded])
 
   useEffect(() => {
-    if (
-      typeof IntersectionObserver !== 'function' ||
-      twentiethSeries === null
-    ) {
+    if (twentiethSeries === null) {
       return
     }
 
@@ -275,19 +272,39 @@ export function RealSeriesList({
       return
     }
 
-    const observer = new IntersectionObserver((entries) => {
-      const latest = entries[entries.length - 1]
-      if (!latest) {
+    function syncScrolledPastTwentieth() {
+      if (!twentiethRow || twentiethRow.getClientRects().length === 0) {
         return
       }
-      setScrolledPastTwentieth(
-        !latest.isIntersecting && latest.boundingClientRect.top < 0,
-      )
+      setScrolledPastTwentieth(twentiethRow.getBoundingClientRect().bottom <= 0)
+    }
+
+    const observer =
+      typeof IntersectionObserver === 'function'
+        ? new IntersectionObserver((entries) => {
+            const latest = entries[entries.length - 1]
+            if (!latest) {
+              return
+            }
+            setScrolledPastTwentieth(
+              !latest.isIntersecting && latest.boundingClientRect.top < 0,
+            )
+          })
+        : null
+    observer?.observe(twentiethRow)
+    syncScrolledPastTwentieth()
+
+    window.addEventListener('scroll', syncScrolledPastTwentieth, {
+      passive: true,
     })
-    observer.observe(twentiethRow)
+    window.addEventListener('resize', syncScrolledPastTwentieth, {
+      passive: true,
+    })
 
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
+      window.removeEventListener('scroll', syncScrolledPastTwentieth)
+      window.removeEventListener('resize', syncScrolledPastTwentieth)
     }
   }, [twentiethSeries])
 
