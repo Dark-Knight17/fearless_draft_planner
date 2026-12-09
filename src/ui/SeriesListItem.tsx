@@ -1,7 +1,12 @@
+import { memo } from 'react'
+import type { ImportedSeries } from '../data/seriesImport'
 import { Icon } from './Icon'
 import { getSeriesListItemClasses } from './seriesListItemClasses'
 
+const SERIES_LIST_ITEM_CLASSES = getSeriesListItemClasses()
+
 export interface SeriesListItemProps {
+  series: ImportedSeries
   dateLabel: string
   eventLabel: string
   stageLabel: string
@@ -9,10 +14,11 @@ export interface SeriesListItemProps {
   usableGamesCount: number
   totalGamesCount: number
   hasMissingData: boolean
-  onOpen: (triggerElement: HTMLElement | null) => void
+  onOpen: (series: ImportedSeries, triggerElement: HTMLElement | null) => void
 }
 
-export function SeriesListItem({
+export const SeriesListItem = memo(function SeriesListItem({
+  series,
   dateLabel,
   eventLabel,
   stageLabel,
@@ -27,8 +33,8 @@ export function SeriesListItem({
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={(event) => onOpen(event.currentTarget)}
-        className={getSeriesListItemClasses()}
+        onClick={(event) => onOpen(series, event.currentTarget)}
+        className={SERIES_LIST_ITEM_CLASSES}
       >
         <span className="min-w-0 flex-1 space-y-0.5">
           <span className="block truncate text-label-small text-on-surface-variant">
@@ -56,4 +62,5 @@ export function SeriesListItem({
       </button>
     </li>
   )
-}
+})
+

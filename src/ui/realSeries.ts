@@ -234,3 +234,22 @@ export function formatSeriesCountLine(
   return `Showing ${safeVisible} of ${safeTotal} series`
 }
 
+export function getSeriesRowKeys(
+  seriesList: readonly ImportedSeries[],
+): string[] {
+  const seenCounts = new Map<string, number>()
+
+  return seriesList.map((series, index) => {
+    const rawId = series.id.trim()
+    if (rawId.length === 0) {
+      return `missing-id-${index}`
+    }
+
+    const previousCount = seenCounts.get(rawId) ?? 0
+    seenCounts.set(rawId, previousCount + 1)
+
+    return previousCount === 0 ? rawId : `${rawId}-dup-${previousCount}`
+  })
+}
+
+

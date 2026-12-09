@@ -9,6 +9,7 @@ import {
   formatSeriesSheetSubtitle,
   formatSeriesSheetTitle,
   getGameRowHeaderMeta,
+  getSeriesRowKeys,
   getVisibleSeriesCount,
   isCompleteImportedSeries,
   listEvents,
@@ -391,4 +392,39 @@ describe('formatSeriesCountLine', () => {
     expect(formatSeriesCountLine(12, 12)).toBe('All 12 series shown')
   })
 })
+
+describe('getSeriesRowKeys', () => {
+  it('uses bare series.id for unique non-empty IDs', () => {
+    const rows = [
+      makeSeries({ id: 'series-101' }),
+      makeSeries({ id: 'series-102' }),
+      makeSeries({ id: 'series-103' }),
+    ]
+
+    expect(getSeriesRowKeys(rows)).toEqual([
+      'series-101',
+      'series-102',
+      'series-103',
+    ])
+  })
+
+  it('falls back safely when IDs are blank or duplicated without changing the first occurrence', () => {
+    const rows = [
+      makeSeries({ id: 'series-101' }),
+      makeSeries({ id: '  ' }),
+      makeSeries({ id: 'series-101' }),
+      makeSeries({ id: 'series-101' }),
+      makeSeries({ id: '' }),
+    ]
+
+    expect(getSeriesRowKeys(rows)).toEqual([
+      'series-101',
+      'missing-id-1',
+      'series-101-dup-1',
+      'series-101-dup-2',
+      'missing-id-4',
+    ])
+  })
+})
+
 

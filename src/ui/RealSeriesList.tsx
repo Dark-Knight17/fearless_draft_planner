@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
 import { Button } from './Button'
 import { FilterChip } from './FilterChip'
@@ -8,6 +8,7 @@ import { SeriesListItem } from './SeriesListItem'
 import { TextField } from './TextField'
 import {
   formatSeriesCountLine,
+  getSeriesRowKeys,
   isCompleteImportedSeries,
 } from './realSeries'
 import { useHasOpenDialog } from './useHasOpenDialog'
@@ -15,6 +16,13 @@ import { useHasOpenDialog } from './useHasOpenDialog'
 const INFINITE_SCROLL_ROOT_MARGIN = '0px 0px 400px 0px'
 const STICKY_TAB_TOP_CLEARANCE_PX = 56
 const TOP_BUTTON_TRIGGER_ROW_INDEX = 19
+
+const SERIES_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
 
 function prefersReducedMotion(): boolean {
   return (
@@ -52,12 +60,7 @@ function formatSeriesDate(scheduledStart: string): string {
     return trimmed
   }
 
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(new Date(parsedMs))
+  return SERIES_DATE_FORMATTER.format(new Date(parsedMs))
 }
 
 function getSeriesWarningLabel(series: ImportedSeries): string | null {
@@ -108,6 +111,7 @@ export function RealSeriesList({
   const sentinelRef = useRef<HTMLDivElement>(null)
   const observerRef = useRef<IntersectionObserver | null>(null)
   const onLoadMoreRef = useRef(onLoadMore)
+  const onOpenSeriesRef = useRef(onOpenSeries)
   const hasMoreRef = useRef(false)
   const [scrolledPastTwentieth, setScrolledPastTwentieth] = useState(false)
   const hasOpenDialog = useHasOpenDialog()
@@ -123,21 +127,46 @@ export function RealSeriesList({
     [events],
   )
 
-  const visibleSeries = filteredSeries.slice(0, visibleCount)
+  const rowItems = useMemo(() => {
+    const rowKeys = getSeriesRowKeys(filteredSeries)
+    return filteredSeries.map((series, index) => ({
+      rowKey: rowKeys[index] ?? `missing-id-${index}`,
+      series,
+      dateLabel: formatSeriesDate(series.scheduledStart),
+      eventLabel: series.event.trim() || 'Unknown event',
+      stageLabel: series.stage.trim() || 'Stage unavailable',
+      teamsLabel: getDisplayTeamsLabel(series),
+      usableGamesCount: series.validGameCount,
+      totalGamesCount: series.games.length,
+      hasMissingData: getSeriesWarningLabel(series) !== null,
+    }))
+  }, [filteredSeries])
+
+  const visibleRowItems = rowItems.slice(0, visibleCount)
   const hasMore = visibleCount < filteredSeries.length
   const countLineText = formatSeriesCountLine(
-    visibleSeries.length,
+    visibleRowItems.length,
     filteredSeries.length,
   )
+  const twentiethSeries =
+    visibleRowItems.length > TOP_BUTTON_TRIGGER_ROW_INDEX
+      ? (filteredSeries[TOP_BUTTON_TRIGGER_ROW_INDEX] ?? null)
+      : null
   const showTopButton =
-    visibleSeries.length > TOP_BUTTON_TRIGGER_ROW_INDEX &&
-    scrolledPastTwentieth &&
-    !hasOpenDialog
+    twentiethSeries !== null && scrolledPastTwentieth && !hasOpenDialog
 
   useEffect(() => {
     onLoadMoreRef.current = onLoadMore
+    onOpenSeriesRef.current = onOpenSeries
     hasMoreRef.current = hasMore
-  }, [onLoadMore, hasMore])
+  }, [onLoadMore, onOpenSeries, hasMore])
+
+  const handleOpenSeries = useCallback(
+    (series: ImportedSeries, triggerElement: HTMLElement | null) => {
+      onOpenSeriesRef.current(series, triggerElement)
+    },
+    [],
+  )
 
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') {
@@ -177,7 +206,10 @@ export function RealSeriesList({
   }, [hasMore, visibleCount, filteredSeries.length])
 
   useEffect(() => {
-    if (typeof IntersectionObserver !== 'function') {
+    if (
+      typeof IntersectionObserver !== 'function' ||
+      twentiethSeries === null
+    ) {
       return
     }
 
@@ -202,7 +234,7 @@ export function RealSeriesList({
     return () => {
       observer.disconnect()
     }
-  }, [visibleSeries.length, filteredSeries])
+  }, [twentiethSeries])
 
   function scrollListToTopIfScrolledPast() {
     const section = sectionRef.current
@@ -300,30 +332,20 @@ export function RealSeriesList({
             aria-label="Series results"
             className="mt-4 min-w-0 space-y-2"
           >
-            {visibleSeries.map((series, index) => {
-              const warningLabel = getSeriesWarningLabel(series)
-              const teamsLabel = getDisplayTeamsLabel(series)
-              const rowKey =
-                series.id.length > 0
-                  ? `${series.id}-${index}`
-                  : `missing-id-${index}`
-
-              return (
-                <SeriesListItem
-                  key={rowKey}
-                  dateLabel={formatSeriesDate(series.scheduledStart)}
-                  eventLabel={series.event.trim() || 'Unknown event'}
-                  stageLabel={series.stage.trim() || 'Stage unavailable'}
-                  teamsLabel={teamsLabel}
-                  usableGamesCount={series.validGameCount}
-                  totalGamesCount={series.games.length}
-                  hasMissingData={warningLabel !== null}
-                  onOpen={(triggerElement) =>
-                    onOpenSeries(series, triggerElement)
-                  }
-                />
-              )
-            })}
+            {visibleRowItems.map((item) => (
+              <SeriesListItem
+                key={item.rowKey}
+                series={item.series}
+                dateLabel={item.dateLabel}
+                eventLabel={item.eventLabel}
+                stageLabel={item.stageLabel}
+                teamsLabel={item.teamsLabel}
+                usableGamesCount={item.usableGamesCount}
+                totalGamesCount={item.totalGamesCount}
+                hasMissingData={item.hasMissingData}
+                onOpen={handleOpenSeries}
+              />
+            ))}
           </ul>
 
           {hasMore && (

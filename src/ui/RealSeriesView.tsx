@@ -116,13 +116,13 @@ export function RealSeriesView({
     setLoadedBatches((current) => current + 1)
   }, [])
 
-  function handleOpenSeries(
-    series: ImportedSeries,
-    triggerElement: HTMLElement | null,
-  ) {
-    setSheetTriggerElement(triggerElement)
-    setOpenSeries(series)
-  }
+  const handleOpenSeries = useCallback(
+    (series: ImportedSeries, triggerElement: HTMLElement | null) => {
+      setSheetTriggerElement(triggerElement)
+      setOpenSeries(series)
+    },
+    [],
+  )
 
   function handleCloseSheet() {
     setOpenSeries(null)
