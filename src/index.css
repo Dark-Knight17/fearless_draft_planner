@@ -456,7 +456,8 @@ dialog.sheet-shell[open]::backdrop {
   }
 
   .pinned-stack-strip,
-  .pinned-stack-board {
+  .pinned-stack-board,
+  .series-top-button {
     transition: none;
   }
 }
