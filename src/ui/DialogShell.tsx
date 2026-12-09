@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useId, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
+import {
+  acquireScrollLock,
+  INITIAL_SCROLL_LOCK_STATE,
+  releaseScrollLock,
+} from './scrollLock'
+import type { ScrollLockState } from './scrollLock'
+import {
+  isTopmostOpenDialog,
+  registerOpenDialog,
+  unregisterOpenDialog,
+} from './useHasOpenDialog'
 
 export type DialogCloseRef = { current: (() => void) | null }
 
@@ -22,27 +33,49 @@ export interface DialogShellProps {
 const DEFAULT_DIALOG_CLASS =
   'dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32'
 
-const openDialogStack: HTMLDialogElement[] = []
 let cancelHandledInCurrentTurn = false
+let scrollLockState: ScrollLockState = INITIAL_SCROLL_LOCK_STATE
+let savedHtmlOverflow = ''
+let savedHtmlPaddingRight = ''
 
-function registerOpenDialog(dialog: HTMLDialogElement) {
-  const existingIndex = openDialogStack.indexOf(dialog)
-  if (existingIndex !== -1) {
-    openDialogStack.splice(existingIndex, 1)
+function acquireDocumentScrollLock() {
+  const result = acquireScrollLock(scrollLockState, window.scrollY)
+  scrollLockState = result.state
+
+  if (result.shouldLock) {
+    const root = document.documentElement
+    const scrollbarWidth = Math.max(0, window.innerWidth - root.clientWidth)
+    savedHtmlOverflow = root.style.overflow
+    savedHtmlPaddingRight = root.style.paddingRight
+    root.style.overflow = 'hidden'
+    if (scrollbarWidth > 0) {
+      root.style.paddingRight = `${scrollbarWidth}px`
+    }
   }
-  openDialogStack.push(dialog)
 }
 
-function unregisterOpenDialog(dialog: HTMLDialogElement) {
-  const existingIndex = openDialogStack.indexOf(dialog)
-  if (existingIndex !== -1) {
-    openDialogStack.splice(existingIndex, 1)
+function releaseDocumentScrollLock() {
+  const result = releaseScrollLock(scrollLockState)
+  scrollLockState = result.state
+
+  if (result.shouldUnlock) {
+    const root = document.documentElement
+    root.style.overflow = savedHtmlOverflow
+    root.style.paddingRight = savedHtmlPaddingRight
+    if (result.restoreScrollY !== null && window.scrollY !== result.restoreScrollY) {
+      window.scrollTo(0, result.restoreScrollY)
+    }
   }
 }
 
-function isTopmostOpenDialog(dialog: HTMLDialogElement): boolean {
-  const topmost = openDialogStack[openDialogStack.length - 1]
-  return topmost === undefined || topmost === dialog
+function focusTriggerWithoutDrift(trigger: HTMLElement) {
+  const rect = trigger.getBoundingClientRect()
+  const isInViewport = rect.bottom > 0 && rect.top < window.innerHeight
+  if (isInViewport) {
+    trigger.focus({ preventScroll: true })
+  } else {
+    trigger.focus()
+  }
 }
 
 export function DialogShell({
@@ -62,6 +95,7 @@ export function DialogShell({
 }: DialogShellProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const triggerRef = useRef<HTMLElement | null>(null)
+  const hasScrollLockRef = useRef(false)
   const missingTriggerFocusRef = useRef(onMissingTriggerFocus)
   const initialFocusTargetRef = useRef(getInitialFocusTarget)
   const titleId = useId()
@@ -75,14 +109,27 @@ export function DialogShell({
     initialFocusTargetRef.current = getInitialFocusTarget
   }, [getInitialFocusTarget])
 
+  const lockPageScroll = useCallback(() => {
+    if (hasScrollLockRef.current) return
+    hasScrollLockRef.current = true
+    acquireDocumentScrollLock()
+  }, [])
+
+  const unlockPageScroll = useCallback(() => {
+    if (!hasScrollLockRef.current) return
+    hasScrollLockRef.current = false
+    releaseDocumentScrollLock()
+  }, [])
+
   useEffect(() => {
     const dialog = dialogRef.current
     return () => {
       if (dialog) {
         unregisterOpenDialog(dialog)
       }
+      unlockPageScroll()
     }
-  }, [])
+  }, [unlockPageScroll])
 
   const restoreFocus = useCallback(() => {
     requestAnimationFrame(() => {
@@ -92,7 +139,7 @@ export function DialogShell({
         trigger.isConnected &&
         trigger.getClientRects().length > 0
       ) {
-        trigger.focus()
+        focusTriggerWithoutDrift(trigger)
         return
       }
 
@@ -116,9 +163,10 @@ export function DialogShell({
         dialog.close()
       }
     }
+    unlockPageScroll()
     onClose()
     restoreFocus()
-  }, [onClose, restoreFocus])
+  }, [onClose, restoreFocus, unlockPageScroll])
 
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     const dialog = dialogRef.current
@@ -201,6 +249,7 @@ export function DialogShell({
           (document.activeElement instanceof HTMLElement
             ? document.activeElement
             : null)
+        lockPageScroll()
         dialog.showModal()
         registerOpenDialog(dialog)
         const customTarget = initialFocusTargetRef.current?.(dialog)
@@ -212,9 +261,10 @@ export function DialogShell({
     } else if (dialog.open) {
       unregisterOpenDialog(dialog)
       dialog.close()
+      unlockPageScroll()
       restoreFocus()
     }
-  }, [open, restoreFocus, triggerElement])
+  }, [lockPageScroll, open, restoreFocus, triggerElement, unlockPageScroll])
 
   const resolvedLabelledBy =
     ariaLabelledBy ?? (title !== undefined ? titleId : undefined)
