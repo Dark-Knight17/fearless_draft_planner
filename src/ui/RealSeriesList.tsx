@@ -1,12 +1,16 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ImportedSeries } from '../data/seriesImport'
-import { Button } from './Button'
 import { FilterChip } from './FilterChip'
-import { Icon } from './Icon'
 import { SelectField } from './SelectField'
 import { SeriesListItem } from './SeriesListItem'
 import { TextField } from './TextField'
-import { isCompleteImportedSeries } from './realSeries'
+import {
+  formatSeriesCountLine,
+  isCompleteImportedSeries,
+} from './realSeries'
+
+const INFINITE_SCROLL_ROOT_MARGIN = '0px 0px 400px 0px'
+const STICKY_TAB_TOP_CLEARANCE_PX = 56
 
 export interface RealSeriesListProps {
   events: readonly string[]
@@ -22,7 +26,7 @@ export interface RealSeriesListProps {
     series: ImportedSeries,
     triggerElement: HTMLElement | null,
   ) => void
-  onShowMore: () => void
+  onLoadMore: () => void
 }
 
 function formatSeriesDate(scheduledStart: string): string {
@@ -84,8 +88,14 @@ export function RealSeriesList({
   onSearchQueryChange,
   onCompleteOnlyChange,
   onOpenSeries,
-  onShowMore,
+  onLoadMore,
 }: RealSeriesListProps) {
+  const sectionRef = useRef<HTMLElement>(null)
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const observerRef = useRef<IntersectionObserver | null>(null)
+  const onLoadMoreRef = useRef(onLoadMore)
+  const hasMoreRef = useRef(false)
+
   const eventOptions = useMemo(
     () => [
       { value: '', label: 'All events' },
@@ -99,9 +109,82 @@ export function RealSeriesList({
 
   const visibleSeries = filteredSeries.slice(0, visibleCount)
   const hasMore = visibleCount < filteredSeries.length
+  const countLineText = formatSeriesCountLine(
+    visibleSeries.length,
+    filteredSeries.length,
+  )
+
+  useEffect(() => {
+    onLoadMoreRef.current = onLoadMore
+    hasMoreRef.current = hasMore
+  }, [onLoadMore, hasMore])
+
+  useEffect(() => {
+    if (typeof IntersectionObserver !== 'function') {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (
+          hasMoreRef.current &&
+          entries.some((entry) => entry.isIntersecting)
+        ) {
+          onLoadMoreRef.current()
+        }
+      },
+      { rootMargin: INFINITE_SCROLL_ROOT_MARGIN },
+    )
+    observerRef.current = observer
+
+    return () => {
+      observer.disconnect()
+      observerRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const observer = observerRef.current
+    const sentinel = sentinelRef.current
+    if (!observer) {
+      return
+    }
+
+    observer.disconnect()
+    if (hasMore && sentinel !== null) {
+      observer.observe(sentinel)
+    }
+  }, [hasMore, visibleCount, filteredSeries.length])
+
+  function scrollListToTopIfScrolledPast() {
+    const section = sectionRef.current
+    if (!section) {
+      return
+    }
+    const top = section.getBoundingClientRect().top
+    if (top < STICKY_TAB_TOP_CLEARANCE_PX) {
+      section.scrollIntoView({ block: 'start', behavior: 'auto' })
+    }
+  }
+
+  function handleEventChange(nextEvent: string) {
+    onEventChange(nextEvent)
+    scrollListToTopIfScrolledPast()
+  }
+
+  function handleSearchQueryChange(nextQuery: string) {
+    onSearchQueryChange(nextQuery)
+    scrollListToTopIfScrolledPast()
+  }
+
+  function handleCompleteOnlyChange(nextCompleteOnly: boolean) {
+    onCompleteOnlyChange(nextCompleteOnly)
+    scrollListToTopIfScrolledPast()
+  }
 
   return (
     <section
+      ref={sectionRef}
       aria-label="Imported series list"
       className="flex min-w-0 flex-col rounded-large border border-outline-variant bg-surface-container-high p-4 shadow-level-3 medium:p-5"
     >
@@ -118,7 +201,7 @@ export function RealSeriesList({
         <SelectField
           label="Event"
           value={selectedEvent}
-          onChange={onEventChange}
+          onChange={handleEventChange}
           options={eventOptions}
           className="min-w-0 w-full"
         />
@@ -128,7 +211,7 @@ export function RealSeriesList({
           label="Team search"
           leadingIcon="search"
           value={searchQuery}
-          onChange={onSearchQueryChange}
+          onChange={handleSearchQueryChange}
           placeholder="Search teams…"
           className="min-w-0 w-full"
         />
@@ -136,7 +219,7 @@ export function RealSeriesList({
         <div className="py-1">
           <FilterChip
             selected={completeOnly}
-            onClick={() => onCompleteOnlyChange(!completeOnly)}
+            onClick={() => handleCompleteOnlyChange(!completeOnly)}
           >
             Complete series only
           </FilterChip>
@@ -180,17 +263,23 @@ export function RealSeriesList({
           </ul>
 
           {hasMore && (
-            <Button
-              variant="outlined"
-              leadingIcon={<Icon name="expand_more" size={18} />}
-              onClick={() => onShowMore()}
-              className="mt-3 w-full"
-            >
-              Show more
-            </Button>
+            <div
+              ref={sentinelRef}
+              aria-hidden="true"
+              data-series-scroll-sentinel=""
+              className="h-px w-full"
+            />
           )}
+
+          <p
+            data-series-count-line=""
+            className="mt-3 text-center text-label-medium tabular-nums text-on-surface-variant"
+          >
+            {countLineText}
+          </p>
         </>
       )}
     </section>
   )
 }
+

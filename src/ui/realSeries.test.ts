@@ -5,11 +5,14 @@ import {
   formatForkError,
   formatLoadedFilesAnnouncement,
   formatLoadedFilesSummary,
+  formatSeriesCountLine,
   formatSeriesSheetSubtitle,
   formatSeriesSheetTitle,
   getGameRowHeaderMeta,
+  getVisibleSeriesCount,
   isCompleteImportedSeries,
   listEvents,
+  SERIES_PAGE_SIZE,
 } from './realSeries'
 
 function makeSeries(overrides: Partial<ImportedSeries> = {}): ImportedSeries {
@@ -361,3 +364,31 @@ describe('getGameRowHeaderMeta', () => {
     })
   })
 })
+
+describe('getVisibleSeriesCount', () => {
+  it('pages in batches of 50 and caps at the filtered total', () => {
+    expect(SERIES_PAGE_SIZE).toBe(50)
+    expect(getVisibleSeriesCount(745, 1)).toBe(50)
+    expect(getVisibleSeriesCount(745, 3)).toBe(150)
+    expect(getVisibleSeriesCount(120, 3)).toBe(120)
+    expect(getVisibleSeriesCount(35, 1)).toBe(35)
+  })
+
+  it('handles zero total and clamps non-positive batch counts to at least one batch', () => {
+    expect(getVisibleSeriesCount(0, 1)).toBe(0)
+    expect(getVisibleSeriesCount(0, 4)).toBe(0)
+    expect(getVisibleSeriesCount(120, 0)).toBe(50)
+    expect(getVisibleSeriesCount(120, -2)).toBe(50)
+    expect(getVisibleSeriesCount(120, 2.9)).toBe(100)
+  })
+})
+
+describe('formatSeriesCountLine', () => {
+  it('formats partial and complete series counts', () => {
+    expect(formatSeriesCountLine(50, 745)).toBe('Showing 50 of 745 series')
+    expect(formatSeriesCountLine(150, 745)).toBe('Showing 150 of 745 series')
+    expect(formatSeriesCountLine(745, 745)).toBe('All 745 series shown')
+    expect(formatSeriesCountLine(12, 12)).toBe('All 12 series shown')
+  })
+})
+

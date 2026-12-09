@@ -204,3 +204,33 @@ export function getGameRowHeaderMeta(
     statusText: 'Winner missing',
   }
 }
+
+export const SERIES_PAGE_SIZE = 50
+
+export function getVisibleSeriesCount(
+  totalFilteredCount: number,
+  loadedBatches: number,
+  pageSize = SERIES_PAGE_SIZE,
+): number {
+  if (totalFilteredCount <= 0 || pageSize <= 0) {
+    return 0
+  }
+
+  const normalizedBatches = Math.max(1, Math.floor(loadedBatches))
+  return Math.min(totalFilteredCount, normalizedBatches * pageSize)
+}
+
+export function formatSeriesCountLine(
+  visibleCount: number,
+  totalCount: number,
+): string {
+  const safeTotal = Math.max(0, totalCount)
+  const safeVisible = Math.min(safeTotal, Math.max(0, visibleCount))
+
+  if (safeVisible >= safeTotal) {
+    return `All ${safeTotal} series shown`
+  }
+
+  return `Showing ${safeVisible} of ${safeTotal} series`
+}
+

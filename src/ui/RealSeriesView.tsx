@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
 import type { ImportedSeries } from '../data/seriesImport'
@@ -7,14 +7,16 @@ import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesFileLoader } from './RealSeriesFileLoader'
 import { RealSeriesList } from './RealSeriesList'
 import { SeriesDetailSheet } from './SeriesDetailSheet'
-import { filterImportedSeries, listEvents } from './realSeries'
+import {
+  filterImportedSeries,
+  getVisibleSeriesCount,
+  listEvents,
+} from './realSeries'
 import type { CatalogLoadState } from './useChampionCatalog'
 import {
   REQUIRED_CSV_TABLES,
   useImportedSeries,
 } from './useImportedSeries'
-
-const PAGE_SIZE = 50
 
 export interface RealSeriesViewProps {
   catalogState: CatalogLoadState
@@ -42,7 +44,7 @@ export function RealSeriesView({
   const [selectedEvent, setSelectedEvent] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [completeOnly, setCompleteOnly] = useState(false)
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
+  const [loadedBatches, setLoadedBatches] = useState(1)
   const [openSeries, setOpenSeries] = useState<ImportedSeries | null>(null)
   const [sheetTriggerElement, setSheetTriggerElement] =
     useState<HTMLElement | null>(null)
@@ -70,13 +72,18 @@ export function RealSeriesView({
     [importedSeries, effectiveSelectedEvent, searchQuery, completeOnly],
   )
 
+  const visibleCount = getVisibleSeriesCount(
+    filteredSeries.length,
+    loadedBatches,
+  )
+
   const openSeriesKey =
     openSeries === null
       ? 'none'
       : `${openSeries.id}-${importedSeries.indexOf(openSeries)}`
 
   async function handleAddFiles(files: readonly File[]) {
-    setVisibleCount(PAGE_SIZE)
+    setLoadedBatches(1)
     await addFiles(files)
   }
 
@@ -85,25 +92,29 @@ export function RealSeriesView({
     setSelectedEvent('')
     setSearchQuery('')
     setCompleteOnly(false)
-    setVisibleCount(PAGE_SIZE)
+    setLoadedBatches(1)
     setOpenSeries(null)
     setSheetTriggerElement(null)
   }
 
   function handleEventChange(nextEvent: string) {
     setSelectedEvent(nextEvent)
-    setVisibleCount(PAGE_SIZE)
+    setLoadedBatches(1)
   }
 
   function handleSearchQueryChange(nextQuery: string) {
     setSearchQuery(nextQuery)
-    setVisibleCount(PAGE_SIZE)
+    setLoadedBatches(1)
   }
 
   function handleCompleteOnlyChange(nextCompleteOnly: boolean) {
     setCompleteOnly(nextCompleteOnly)
-    setVisibleCount(PAGE_SIZE)
+    setLoadedBatches(1)
   }
+
+  const handleLoadMore = useCallback(() => {
+    setLoadedBatches((current) => current + 1)
+  }, [])
 
   function handleOpenSeries(
     series: ImportedSeries,
@@ -166,9 +177,7 @@ export function RealSeriesView({
           onSearchQueryChange={handleSearchQueryChange}
           onCompleteOnlyChange={handleCompleteOnlyChange}
           onOpenSeries={handleOpenSeries}
-          onShowMore={() =>
-            setVisibleCount((current) => current + PAGE_SIZE)
-          }
+          onLoadMore={handleLoadMore}
         />
       )}
 
