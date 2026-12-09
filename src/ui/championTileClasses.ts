@@ -43,7 +43,7 @@ export function shouldRenderTileStatusLine(statusLabel: string | null): boolean 
 export interface ChampionTilePresentation {
   markerTeam: Team | null
   overlayIcon: 'block' | 'lock' | null
-  statusIcon: 'check' | null
+  statusIcon: 'check' | 'lock' | null
   statusLabel: string | null
   showStatusLine: boolean
   tileClasses: string
@@ -51,6 +51,10 @@ export interface ChampionTilePresentation {
   overlayClasses: string | null
   nameClasses: string
   statusLabelClasses: string
+}
+
+export function formatCompactLockLabel(gameNumber: number): string {
+  return `G${gameNumber}`
 }
 
 const BASE_TILE_CLASSES =
@@ -63,7 +67,7 @@ const BASE_NAME_CLASSES =
   'w-full truncate text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const BASE_STATUS_LABEL_CLASSES =
-  'inline-flex w-full min-w-0 items-center justify-center gap-0.5 text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
+  'inline-flex w-full min-w-0 items-center justify-center gap-0.5 whitespace-nowrap text-label-small transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const CIRCLE_OVERLAY_CLASSES =
   'inline-flex h-6 w-6 items-center justify-center rounded-full bg-scrim/75 text-on-surface medium:h-7 medium:w-7'
@@ -75,17 +79,18 @@ export function getChampionTilePresentation({
 }: ChampionTilePresentationInput): ChampionTilePresentation {
   switch (status.kind) {
     case 'available': {
-      const statusLabel =
-        lockedGameNumber !== undefined
-          ? `Locked · Game ${lockedGameNumber}`
-          : null
+      const hasLockGame = lockedGameNumber !== undefined
+      const statusIcon = hasLockGame ? 'lock' : null
+      const statusLabel = hasLockGame
+        ? formatCompactLockLabel(lockedGameNumber)
+        : null
       const showStatusLine = shouldRenderTileStatusLine(statusLabel)
 
       if (selectedTeam === null) {
         return {
           markerTeam: null,
           overlayIcon: null,
-          statusIcon: null,
+          statusIcon,
           statusLabel,
           showStatusLine,
           tileClasses: `${BASE_TILE_CLASSES} cursor-default text-on-surface-variant`,
@@ -99,7 +104,7 @@ export function getChampionTilePresentation({
       return {
         markerTeam: null,
         overlayIcon: null,
-        statusIcon: null,
+        statusIcon,
         statusLabel,
         showStatusLine,
         tileClasses: `${BASE_TILE_CLASSES} state-layer cursor-pointer text-on-surface`,
@@ -153,12 +158,12 @@ export function getChampionTilePresentation({
     case 'locked': {
       const statusLabel =
         lockedGameNumber !== undefined
-          ? `Locked · Game ${lockedGameNumber}`
+          ? formatCompactLockLabel(lockedGameNumber)
           : 'Locked'
       return {
         markerTeam: null,
         overlayIcon: 'lock',
-        statusIcon: null,
+        statusIcon: 'lock',
         statusLabel,
         showStatusLine: shouldRenderTileStatusLine(statusLabel),
         tileClasses: `${BASE_TILE_CLASSES} cursor-not-allowed`,
@@ -174,8 +179,20 @@ export function getChampionTilePresentation({
 export function getChampionTileAriaLabel(
   championName: string,
   statusLabel: string | null,
+  lockedGameNumber?: number,
 ): string {
-  return `${championName}, ${statusLabel ?? 'Available'}`
+  if (statusLabel === null) {
+    return `${championName}, Available`
+  }
+
+  if (
+    lockedGameNumber !== undefined &&
+    statusLabel === formatCompactLockLabel(lockedGameNumber)
+  ) {
+    return `${championName}, ${statusLabel}, locked in Game ${lockedGameNumber}`
+  }
+
+  return `${championName}, ${statusLabel}`
 }
 
 export interface ChampionTileAccessibleDescriptionInput {

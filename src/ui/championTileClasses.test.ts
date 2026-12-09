@@ -32,7 +32,7 @@ describe('champion grid and tile layout helpers', () => {
     expect(shouldRenderTileStatusLine(null)).toBe(false)
     expect(shouldRenderTileStatusLine('Picked')).toBe(true)
     expect(shouldRenderTileStatusLine('Banned')).toBe(true)
-    expect(shouldRenderTileStatusLine('Locked · Game 1')).toBe(true)
+    expect(shouldRenderTileStatusLine('G1')).toBe(true)
   })
 })
 
@@ -64,6 +64,7 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.nameClasses).toContain('truncate')
     expect(presentation.nameClasses).toContain('text-on-surface')
     expect(presentation.statusLabelClasses).toContain('text-label-small')
+    expect(presentation.statusLabelClasses).toContain('whitespace-nowrap')
   })
 
   it('makes available tiles look inactive and omits state-layer when no slot is selected', () => {
@@ -81,14 +82,15 @@ describe('getChampionTilePresentation', () => {
     expect(presentation.nameClasses).toContain('text-on-surface-variant')
   })
 
-  it('preserves the lock game hint and renders the status line on available tiles in PoolsView', () => {
+  it('renders a compact lock icon and GN label on available tiles that are series-locked in Pools', () => {
     const presentation = getChampionTilePresentation({
       status: { kind: 'available' },
       selectedTeam: 'team2',
       lockedGameNumber: 2,
     })
 
-    expect(presentation.statusLabel).toBe('Locked · Game 2')
+    expect(presentation.statusIcon).toBe('lock')
+    expect(presentation.statusLabel).toBe('G2')
     expect(presentation.showStatusLine).toBe(true)
     expect(presentation.tileClasses).toContain('state-layer')
   })
@@ -159,7 +161,7 @@ describe('getChampionTilePresentation', () => {
     expect(banned.nameClasses).toContain('line-through')
   })
 
-  it('maps locked tiles to grayscale dimmed icon only, lock dark circle overlay, Locked · Game N label, normal text contrast, and no TeamMarker', () => {
+  it('maps locked tiles to grayscale dimmed icon, lock overlay, lock status icon + GN label, normal text contrast, and no TeamMarker', () => {
     const lockedWithGame = getChampionTilePresentation({
       status: { kind: 'locked' },
       selectedTeam: 'team1',
@@ -174,8 +176,8 @@ describe('getChampionTilePresentation', () => {
     expect(lockedWithGame.overlayIcon).toBe('lock')
     expect(lockedWithGame.overlayClasses).toContain('rounded-full')
     expect(lockedWithGame.overlayClasses).toContain('bg-scrim/')
-    expect(lockedWithGame.statusIcon).toBeNull()
-    expect(lockedWithGame.statusLabel).toBe('Locked · Game 3')
+    expect(lockedWithGame.statusIcon).toBe('lock')
+    expect(lockedWithGame.statusLabel).toBe('G3')
     expect(lockedWithGame.imageClasses).toContain('grayscale')
     expect(lockedWithGame.imageClasses).toContain('opacity-50')
     expect(lockedWithGame.nameClasses).toContain('text-on-surface')
@@ -186,6 +188,7 @@ describe('getChampionTilePresentation', () => {
       'text-on-surface-variant',
     )
 
+    expect(lockedWithoutGame.statusIcon).toBe('lock')
     expect(lockedWithoutGame.statusLabel).toBe('Locked')
   })
 
@@ -241,11 +244,16 @@ describe('getChampionTileAriaLabel', () => {
       selectedTeam: 'team1',
       lockedGameNumber,
     })
-    return getChampionTileAriaLabel('Ahri', presentation.statusLabel)
+    return getChampionTileAriaLabel(
+      'Ahri',
+      presentation.statusLabel,
+      lockedGameNumber,
+    )
   }
 
-  it('uses the exact visible label for a locked champion', () => {
-    expect(getLabel({ kind: 'locked' }, 1)).toBe('Ahri, Locked · Game 1')
+  it('includes the visible GN label and full lock game phrase for a locked champion', () => {
+    expect(getLabel({ kind: 'locked' }, 1)).toBe('Ahri, G1, locked in Game 1')
+    expect(getLabel({ kind: 'locked' })).toBe('Ahri, Locked')
   })
 
   it('uses the exact visible label for a picked champion', () => {
@@ -256,12 +264,15 @@ describe('getChampionTileAriaLabel', () => {
     expect(getLabel({ kind: 'banned', team: 'team1' })).toBe('Ahri, Banned')
   })
 
-  it('uses the exact visible label for a champion added to a pool', () => {
+  it('uses the exact visible label for a champion added to a pool even when series-locked', () => {
     expect(getLabel({ kind: 'added', team: 'team2' })).toBe('Ahri, Added')
+    expect(getLabel({ kind: 'added', team: 'team2' }, 1)).toBe('Ahri, Added')
   })
 
-  it('includes the visible locked label when an available tile is series-locked', () => {
-    expect(getLabel({ kind: 'available' }, 2)).toBe('Ahri, Locked · Game 2')
+  it('includes the visible GN label and lock game phrase when an available tile is series-locked', () => {
+    expect(getLabel({ kind: 'available' }, 2)).toBe(
+      'Ahri, G2, locked in Game 2',
+    )
   })
 
   it('names an available champion when no status label is visible', () => {

@@ -47,6 +47,7 @@ export function ChampionTile<
   const ariaLabel = getChampionTileAriaLabel(
     champion.name,
     presentation.statusLabel,
+    lockedGameNumber,
   )
   const accessibleDescription = getChampionTileAccessibleDescription({
     status,
@@ -120,12 +121,18 @@ export function ChampionTile<
             {presentation.statusIcon !== null && (
               <Icon
                 name={presentation.statusIcon}
-                size={12}
+                size={presentation.statusIcon === 'lock' ? 14 : 12}
                 className="shrink-0"
               />
             )}
             {presentation.statusLabel !== null && (
-              <span className="min-w-0 truncate">
+              <span
+                className={
+                  presentation.statusIcon === 'lock'
+                    ? 'whitespace-nowrap'
+                    : 'min-w-0 truncate'
+                }
+              >
                 {presentation.statusLabel}
               </span>
             )}
