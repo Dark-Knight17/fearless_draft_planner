@@ -13,7 +13,9 @@ import {
   getVisibleSeriesCount,
   isCompleteImportedSeries,
   listEvents,
+  LOAD_AHEAD_VIEWPORT_MULTIPLIER,
   SERIES_PAGE_SIZE,
+  shouldLoadMoreSeries,
 } from './realSeries'
 
 function makeSeries(overrides: Partial<ImportedSeries> = {}): ImportedSeries {
@@ -426,5 +428,104 @@ describe('getSeriesRowKeys', () => {
     ])
   })
 })
+
+describe('shouldLoadMoreSeries', () => {
+  it('loads when more filtered rows remain and the sentinel is within two viewport heights', () => {
+    expect(LOAD_AHEAD_VIEWPORT_MULTIPLIER).toBe(2)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 50,
+        filteredCount: 350,
+        sentinelDistance: 1600,
+        viewportHeight: 800,
+      }),
+    ).toBe(true)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 50,
+        filteredCount: 350,
+        sentinelDistance: 1601,
+        viewportHeight: 800,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 100,
+        filteredCount: 350,
+        sentinelDistance: -200,
+        viewportHeight: 1020,
+      }),
+    ).toBe(true)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 100,
+        filteredCount: 350,
+        sentinelDistance: 2040,
+        viewportHeight: 1020,
+      }),
+    ).toBe(true)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 100,
+        filteredCount: 350,
+        sentinelDistance: 2041,
+        viewportHeight: 1020,
+      }),
+    ).toBe(false)
+  })
+
+  it('returns false when all rows are already rendered, filtered list is empty, or inputs are non-finite', () => {
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 350,
+        filteredCount: 350,
+        sentinelDistance: 0,
+        viewportHeight: 800,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 0,
+        filteredCount: 0,
+        sentinelDistance: 0,
+        viewportHeight: 800,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 50,
+        filteredCount: 350,
+        sentinelDistance: Number.NaN,
+        viewportHeight: 800,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 50,
+        filteredCount: 350,
+        sentinelDistance: 50,
+        viewportHeight: 0,
+      }),
+    ).toBe(false)
+
+    expect(
+      shouldLoadMoreSeries({
+        renderedCount: 50,
+        filteredCount: 350,
+        sentinelDistance: 0,
+        viewportHeight: 0,
+      }),
+    ).toBe(true)
+  })
+})
+
 
 

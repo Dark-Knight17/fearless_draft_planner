@@ -10,10 +10,11 @@ import {
   formatSeriesCountLine,
   getSeriesRowKeys,
   isCompleteImportedSeries,
+  shouldLoadMoreSeries,
 } from './realSeries'
 import { useHasOpenDialog } from './useHasOpenDialog'
 
-const INFINITE_SCROLL_ROOT_MARGIN = '0px 0px 400px 0px'
+const INFINITE_SCROLL_ROOT_MARGIN = '0px 0px 200% 0px'
 const STICKY_TAB_TOP_CLEARANCE_PX = 56
 const TOP_BUTTON_TRIGGER_ROW_INDEX = 19
 
@@ -112,7 +113,9 @@ export function RealSeriesList({
   const observerRef = useRef<IntersectionObserver | null>(null)
   const onLoadMoreRef = useRef(onLoadMore)
   const onOpenSeriesRef = useRef(onOpenSeries)
-  const hasMoreRef = useRef(false)
+  const renderedCountRef = useRef(0)
+  const filteredCountRef = useRef(0)
+  const requestedFromCountRef = useRef<number | null>(null)
   const [scrolledPastTwentieth, setScrolledPastTwentieth] = useState(false)
   const hasOpenDialog = useHasOpenDialog()
 
@@ -143,7 +146,7 @@ export function RealSeriesList({
   }, [filteredSeries])
 
   const visibleRowItems = rowItems.slice(0, visibleCount)
-  const hasMore = visibleCount < filteredSeries.length
+  const hasMore = visibleRowItems.length < filteredSeries.length
   const countLineText = formatSeriesCountLine(
     visibleRowItems.length,
     filteredSeries.length,
@@ -158,8 +161,9 @@ export function RealSeriesList({
   useEffect(() => {
     onLoadMoreRef.current = onLoadMore
     onOpenSeriesRef.current = onOpenSeries
-    hasMoreRef.current = hasMore
-  }, [onLoadMore, onOpenSeries, hasMore])
+    renderedCountRef.current = visibleRowItems.length
+    filteredCountRef.current = filteredSeries.length
+  }, [onLoadMore, onOpenSeries, visibleRowItems.length, filteredSeries.length])
 
   const handleOpenSeries = useCallback(
     (series: ImportedSeries, triggerElement: HTMLElement | null) => {
@@ -168,6 +172,33 @@ export function RealSeriesList({
     [],
   )
 
+  const requestNextBatchIfNeeded = useCallback(() => {
+    const sentinel = sentinelRef.current
+    const renderedCount = renderedCountRef.current
+    const filteredCount = filteredCountRef.current
+
+    if (!sentinel || sentinel.getClientRects().length === 0) {
+      return
+    }
+    if (requestedFromCountRef.current === renderedCount) {
+      return
+    }
+
+    const viewportHeight = window.innerHeight
+    const sentinelDistance = sentinel.getBoundingClientRect().top - viewportHeight
+    if (
+      shouldLoadMoreSeries({
+        renderedCount,
+        filteredCount,
+        sentinelDistance,
+        viewportHeight,
+      })
+    ) {
+      requestedFromCountRef.current = renderedCount
+      onLoadMoreRef.current()
+    }
+  }, [])
+
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') {
       return
@@ -175,11 +206,8 @@ export function RealSeriesList({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (
-          hasMoreRef.current &&
-          entries.some((entry) => entry.isIntersecting)
-        ) {
-          onLoadMoreRef.current()
+        if (entries.some((entry) => entry.isIntersecting)) {
+          requestNextBatchIfNeeded()
         }
       },
       { rootMargin: INFINITE_SCROLL_ROOT_MARGIN },
@@ -190,20 +218,47 @@ export function RealSeriesList({
       observer.disconnect()
       observerRef.current = null
     }
-  }, [])
+  }, [requestNextBatchIfNeeded])
 
   useEffect(() => {
+    requestedFromCountRef.current = null
+
     const observer = observerRef.current
     const sentinel = sentinelRef.current
-    if (!observer) {
+    if (observer) {
+      observer.disconnect()
+      if (hasMore && sentinel !== null) {
+        observer.observe(sentinel)
+      }
+    }
+
+    if (hasMore) {
+      requestNextBatchIfNeeded()
+    }
+  }, [
+    hasMore,
+    visibleRowItems.length,
+    filteredSeries.length,
+    requestNextBatchIfNeeded,
+  ])
+
+  useEffect(() => {
+    if (!hasMore || typeof window === 'undefined') {
       return
     }
 
-    observer.disconnect()
-    if (hasMore && sentinel !== null) {
-      observer.observe(sentinel)
+    window.addEventListener('scroll', requestNextBatchIfNeeded, {
+      passive: true,
+    })
+    window.addEventListener('resize', requestNextBatchIfNeeded, {
+      passive: true,
+    })
+
+    return () => {
+      window.removeEventListener('scroll', requestNextBatchIfNeeded)
+      window.removeEventListener('resize', requestNextBatchIfNeeded)
     }
-  }, [hasMore, visibleCount, filteredSeries.length])
+  }, [hasMore, requestNextBatchIfNeeded])
 
   useEffect(() => {
     if (

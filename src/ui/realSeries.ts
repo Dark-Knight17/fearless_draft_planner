@@ -252,4 +252,38 @@ export function getSeriesRowKeys(
   })
 }
 
+export const LOAD_AHEAD_VIEWPORT_MULTIPLIER = 2
+
+export interface ShouldLoadMoreSeriesInput {
+  renderedCount: number
+  filteredCount: number
+  sentinelDistance: number
+  viewportHeight: number
+}
+
+export function shouldLoadMoreSeries({
+  renderedCount,
+  filteredCount,
+  sentinelDistance,
+  viewportHeight,
+}: ShouldLoadMoreSeriesInput): boolean {
+  if (
+    !Number.isFinite(renderedCount) ||
+    !Number.isFinite(filteredCount) ||
+    !Number.isFinite(sentinelDistance) ||
+    !Number.isFinite(viewportHeight)
+  ) {
+    return false
+  }
+
+  if (filteredCount <= 0 || renderedCount >= filteredCount) {
+    return false
+  }
+
+  const threshold =
+    Math.max(0, viewportHeight) * LOAD_AHEAD_VIEWPORT_MULTIPLIER
+  return sentinelDistance <= threshold
+}
+
+
 
