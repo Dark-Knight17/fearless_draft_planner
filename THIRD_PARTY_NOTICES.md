@@ -9,6 +9,7 @@ This project uses SVG path data from **Material Symbols** by Google, licensed un
 
 ### Icons included (Outlined, weight 400, 24px)
 
+- `add`
 - `lock` (filled)
 - `block`
 - `check`

@@ -10,6 +10,7 @@ export interface PoolCellPresentation {
   buttonClasses: string
   contentClasses: string
   countClasses: string
+  addCueClasses: string
   emptyHintClasses: string
 }
 
@@ -25,8 +26,11 @@ const CELL_CONTENT_CLASSES =
 const COUNT_CLASSES =
   'text-label-small tabular-nums text-on-surface-variant transition-colors duration-[var(--duration-short4)] ease-standard'
 
+const ADD_CUE_CLASSES =
+  'inline-flex shrink-0 items-center justify-center text-on-surface-variant opacity-0 transition-opacity duration-[var(--duration-short2)] ease-standard group-hover:opacity-100 group-has-[>button:focus-visible]:opacity-100 pointer-coarse:opacity-100'
+
 const EMPTY_HINT_CLASSES =
-  'flex flex-1 items-center justify-center px-2 py-4 text-center text-label-small text-on-surface-variant transition-colors duration-[var(--duration-short4)] ease-standard'
+  'flex flex-1 items-center justify-center gap-1 px-2 py-4 text-center text-label-medium text-on-surface-variant transition-colors duration-[var(--duration-short4)] ease-standard'
 
 export function getPrioRowMeta(prio: PrioLevel): PrioRowMeta {
   switch (prio) {
@@ -56,6 +60,7 @@ export function getPoolCellPresentation(): PoolCellPresentation {
     buttonClasses: CELL_BUTTON_CLASSES,
     contentClasses: CELL_CONTENT_CLASSES,
     countClasses: COUNT_CLASSES,
+    addCueClasses: ADD_CUE_CLASSES,
     emptyHintClasses: EMPTY_HINT_CLASSES,
   }
 }

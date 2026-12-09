@@ -57,7 +57,11 @@ describe('getPoolCellPresentation', () => {
     expect(cell.contentClasses).toContain('p-3')
     expect(cell.countClasses).toContain('text-label-small')
     expect(cell.countClasses).toContain('text-on-surface-variant')
-    expect(cell.emptyHintClasses).toContain('text-label-small')
+    expect(cell.addCueClasses).toContain('opacity-0')
+    expect(cell.addCueClasses).toContain('group-hover:opacity-100')
+    expect(cell.addCueClasses).toContain('group-has-[>button:focus-visible]:opacity-100')
+    expect(cell.addCueClasses).toContain('pointer-coarse:opacity-100')
+    expect(cell.emptyHintClasses).toContain('text-label-medium')
     expect(cell.emptyHintClasses).toContain('text-on-surface-variant')
   })
 
@@ -67,6 +71,7 @@ describe('getPoolCellPresentation', () => {
       item.buttonClasses,
       item.contentClasses,
       item.countClasses,
+      item.addCueClasses,
       item.emptyHintClasses,
     ].join(' ')
     expect(joined).not.toMatch(FORBIDDEN_TOKEN_PATTERN)

@@ -3,6 +3,7 @@ import { ICON_PATHS } from './iconPaths'
 import type { IconName } from './iconPaths'
 
 const EXPECTED_ICON_NAMES: readonly IconName[] = [
+  'add',
   'lock',
   'block',
   'check',

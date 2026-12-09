@@ -1,4 +1,5 @@
 import type { Champion } from '../data/championParser'
+import { Icon } from './Icon'
 import { PoolEntry } from './PoolEntry'
 import type { PoolCell as PoolCellTarget, PoolCellCount } from './poolBoard'
 import { getPoolCellPresentation } from './poolMatrixClasses'
@@ -40,7 +41,7 @@ export function PoolCell({
   })
 
   return (
-    <div className="isolate grid h-full min-h-32">
+    <div className="group isolate grid h-full min-h-32">
       <button
         type="button"
         aria-haspopup="dialog"
@@ -50,14 +51,32 @@ export function PoolCell({
       />
 
       <div className={presentation.contentClasses}>
-        <div className="flex items-center justify-end">
+        <div
+          className={
+            visibleEntries.length > 0
+              ? 'flex items-center justify-between gap-2'
+              : 'flex items-center justify-end'
+          }
+        >
           <span className={presentation.countClasses}>
             {formatPoolCountText(count)}
           </span>
+          {visibleEntries.length > 0 && (
+            <span
+              aria-hidden="true"
+              data-pool-cell-add-cue=""
+              className={presentation.addCueClasses}
+            >
+              <Icon name="add" size={18} />
+            </span>
+          )}
         </div>
 
         {visibleEntries.length === 0 ? (
-          <p className={presentation.emptyHintClasses}>Add champions</p>
+          <p className={presentation.emptyHintClasses}>
+            <Icon name="add" size={18} className="shrink-0" />
+            <span>Add champions</span>
+          </p>
         ) : (
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {visibleEntries.map(({ championId, champion }) => (
