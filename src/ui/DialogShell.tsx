@@ -22,6 +22,29 @@ export interface DialogShellProps {
 const DEFAULT_DIALOG_CLASS =
   'dialog-shell m-auto w-[calc(100vw-2rem)] min-w-[280px] max-w-[560px] rounded-extra-large bg-surface-container-high p-6 text-on-surface shadow-level-3 backdrop:bg-scrim/32'
 
+const openDialogStack: HTMLDialogElement[] = []
+let cancelHandledInCurrentTurn = false
+
+function registerOpenDialog(dialog: HTMLDialogElement) {
+  const existingIndex = openDialogStack.indexOf(dialog)
+  if (existingIndex !== -1) {
+    openDialogStack.splice(existingIndex, 1)
+  }
+  openDialogStack.push(dialog)
+}
+
+function unregisterOpenDialog(dialog: HTMLDialogElement) {
+  const existingIndex = openDialogStack.indexOf(dialog)
+  if (existingIndex !== -1) {
+    openDialogStack.splice(existingIndex, 1)
+  }
+}
+
+function isTopmostOpenDialog(dialog: HTMLDialogElement): boolean {
+  const topmost = openDialogStack[openDialogStack.length - 1]
+  return topmost === undefined || topmost === dialog
+}
+
 export function DialogShell({
   open,
   title,
@@ -52,6 +75,15 @@ export function DialogShell({
     initialFocusTargetRef.current = getInitialFocusTarget
   }, [getInitialFocusTarget])
 
+  useEffect(() => {
+    const dialog = dialogRef.current
+    return () => {
+      if (dialog) {
+        unregisterOpenDialog(dialog)
+      }
+    }
+  }, [])
+
   const restoreFocus = useCallback(() => {
     requestAnimationFrame(() => {
       const trigger = triggerRef.current
@@ -78,18 +110,31 @@ export function DialogShell({
 
   const closeDialog = useCallback(() => {
     const dialog = dialogRef.current
-    if (dialog?.open) {
-      dialog.close()
+    if (dialog) {
+      unregisterOpenDialog(dialog)
+      if (dialog.open) {
+        dialog.close()
+      }
     }
     onClose()
     restoreFocus()
   }, [onClose, restoreFocus])
 
-  function handleTabKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
-    if (event.key !== 'Tab') return
-
+  function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     const dialog = dialogRef.current
     if (!dialog) return
+
+    if (event.key === 'Escape') {
+      if (!isTopmostOpenDialog(dialog)) {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+      closeDialog()
+      return
+    }
+
+    if (event.key !== 'Tab') return
 
     if (
       event.target instanceof HTMLElement &&
@@ -157,6 +202,7 @@ export function DialogShell({
             ? document.activeElement
             : null)
         dialog.showModal()
+        registerOpenDialog(dialog)
         const customTarget = initialFocusTargetRef.current?.(dialog)
         const target =
           customTarget ??
@@ -164,6 +210,7 @@ export function DialogShell({
         target?.focus()
       }
     } else if (dialog.open) {
+      unregisterOpenDialog(dialog)
       dialog.close()
       restoreFocus()
     }
@@ -179,7 +226,7 @@ export function DialogShell({
       ref={dialogRef}
       aria-labelledby={resolvedLabelledBy}
       aria-describedby={resolvedDescribedBy}
-      onKeyDown={handleTabKeyDown}
+      onKeyDown={handleKeyDown}
       onClick={(event) => {
         if (closeOnBackdropClick && event.target === dialogRef.current) {
           event.stopPropagation()
@@ -187,11 +234,19 @@ export function DialogShell({
         }
       }}
       onCancel={(event) => {
-        if (event.target !== dialogRef.current) {
+        const dialog = dialogRef.current
+        if (event.target !== dialog || !dialog) {
           return
         }
         event.preventDefault()
         event.stopPropagation()
+        if (cancelHandledInCurrentTurn || !isTopmostOpenDialog(dialog)) {
+          return
+        }
+        cancelHandledInCurrentTurn = true
+        queueMicrotask(() => {
+          cancelHandledInCurrentTurn = false
+        })
         closeDialog()
       }}
       className={className ?? DEFAULT_DIALOG_CLASS}
