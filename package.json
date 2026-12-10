@@ -1,5 +1,7 @@
 {
-  "name": "fearless_draft_planner",
+  "name": "fearless-draft-planner",
+  "description": "Plan League of Legends best-of-1, best-of-3, and best-of-5 series under Fearless Draft rules.",
+  "license": "MIT",
   "private": true,
   "version": "0.0.0",
   "type": "module",
