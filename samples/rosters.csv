@@ -1,0 +1,92 @@
+title,series_id,game_number,team_id,team_name,character_name,participation_status
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,Aatrox,active
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,Lee Sin,active
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,Ahri,active
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,Jinx,active
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,Thresh,active
+lol,sample-bo5-01,1,team-ch,Cinder Hawks,,inactive
+lol,sample-bo5-01,1,team-gh,Glass Harbor,Gnar,active
+lol,sample-bo5-01,1,team-gh,Glass Harbor,Vi,active
+lol,sample-bo5-01,1,team-gh,Glass Harbor,Orianna,active
+lol,sample-bo5-01,1,team-gh,Glass Harbor,Kai'Sa,active
+lol,sample-bo5-01,1,team-gh,Glass Harbor,Nautilus,active
+lol,sample-bo5-01,2,team-ch,Cinder Hawks,Renekton,active
+lol,sample-bo5-01,2,team-ch,Cinder Hawks,Sejuani,active
+lol,sample-bo5-01,2,team-ch,Cinder Hawks,Azir,active
+lol,sample-bo5-01,2,team-ch,Cinder Hawks,Varus,active
+lol,sample-bo5-01,2,team-ch,Cinder Hawks,Rakan,active
+lol,sample-bo5-01,2,team-gh,Glass Harbor,Ornn,active
+lol,sample-bo5-01,2,team-gh,Glass Harbor,Viego,active
+lol,sample-bo5-01,2,team-gh,Glass Harbor,Syndra,active
+lol,sample-bo5-01,2,team-gh,Glass Harbor,Xayah,active
+lol,sample-bo5-01,2,team-gh,Glass Harbor,Alistar,active
+lol,sample-bo5-01,3,team-ch,Cinder Hawks,Jayce,active
+lol,sample-bo5-01,3,team-ch,Cinder Hawks,Maokai,active
+lol,sample-bo5-01,3,team-ch,Cinder Hawks,Taliyah,active
+lol,sample-bo5-01,3,team-ch,Cinder Hawks,Ezreal,active
+lol,sample-bo5-01,3,team-ch,Cinder Hawks,Braum,active
+lol,sample-bo5-01,3,team-gh,Glass Harbor,Jax,active
+lol,sample-bo5-01,3,team-gh,Glass Harbor,Xin Zhao,active
+lol,sample-bo5-01,3,team-gh,Glass Harbor,Viktor,active
+lol,sample-bo5-01,3,team-gh,Glass Harbor,Lucian,active
+lol,sample-bo5-01,3,team-gh,Glass Harbor,Nami,active
+lol,sample-bo5-01,4,team-ch,Cinder Hawks,K'Sante,active
+lol,sample-bo5-01,4,team-ch,Cinder Hawks,Poppy,active
+lol,sample-bo5-01,4,team-ch,Cinder Hawks,Corki,active
+lol,sample-bo5-01,4,team-ch,Cinder Hawks,Aphelios,active
+lol,sample-bo5-01,4,team-ch,Cinder Hawks,Leona,active
+lol,sample-bo5-01,4,team-gh,Glass Harbor,Rumble,active
+lol,sample-bo5-01,4,team-gh,Glass Harbor,Jarvan IV,active
+lol,sample-bo5-01,4,team-gh,Glass Harbor,Hwei,active
+lol,sample-bo5-01,4,team-gh,Glass Harbor,Caitlyn,active
+lol,sample-bo5-01,4,team-gh,Glass Harbor,Lux,active
+lol,sample-bo5-01,5,team-ch,Cinder Hawks,Camille,active
+lol,sample-bo5-01,5,team-ch,Cinder Hawks,Nocturne,active
+lol,sample-bo5-01,5,team-ch,Cinder Hawks,Sylas,active
+lol,sample-bo5-01,5,team-ch,Cinder Hawks,Ashe,active
+lol,sample-bo5-01,5,team-ch,Cinder Hawks,Renata Glasc,active
+lol,sample-bo5-01,5,team-gh,Glass Harbor,Gragas,active
+lol,sample-bo5-01,5,team-gh,Glass Harbor,Wukong,active
+lol,sample-bo5-01,5,team-gh,Glass Harbor,LeBlanc,active
+lol,sample-bo5-01,5,team-gh,Glass Harbor,Zeri,active
+lol,sample-bo5-01,5,team-gh,Glass Harbor,Lulu,active
+lol,sample-bo3-01,1,team-gh,Glass Harbor,Ornn,active
+lol,sample-bo3-01,1,team-gh,Glass Harbor,Vi,active
+lol,sample-bo3-01,1,team-gh,Glass Harbor,Ahri,active
+lol,sample-bo3-01,1,team-gh,Glass Harbor,Jinx,active
+lol,sample-bo3-01,1,team-gh,Glass Harbor,Thresh,active
+lol,sample-bo3-01,1,team-iv,Iron Veil,Aatrox,active
+lol,sample-bo3-01,1,team-iv,Iron Veil,Lee Sin,active
+lol,sample-bo3-01,1,team-iv,Iron Veil,Orianna,active
+lol,sample-bo3-01,1,team-iv,Iron Veil,Kai'Sa,active
+lol,sample-bo3-01,1,team-iv,Iron Veil,Nautilus,active
+lol,sample-bo3-01,2,team-gh,Glass Harbor,Gnar,active
+lol,sample-bo3-01,2,team-gh,Glass Harbor,Viego,active
+lol,sample-bo3-01,2,team-gh,Glass Harbor,Azir,active
+lol,sample-bo3-01,2,team-gh,Glass Harbor,Xayah,active
+lol,sample-bo3-01,2,team-gh,Glass Harbor,Rakan,active
+lol,sample-bo3-01,2,team-iv,Iron Veil,Renekton,active
+lol,sample-bo3-01,2,team-iv,Iron Veil,Sejuani,active
+lol,sample-bo3-01,2,team-iv,Iron Veil,Syndra,active
+lol,sample-bo3-01,2,team-iv,Iron Veil,Varus,active
+lol,sample-bo3-01,2,team-iv,Iron Veil,Alistar,active
+lol,sample-bo3-01,3,team-gh,Glass Harbor,Jayce,active
+lol,sample-bo3-01,3,team-gh,Glass Harbor,Maokai,active
+lol,sample-bo3-01,3,team-gh,Glass Harbor,Viktor,active
+lol,sample-bo3-01,3,team-gh,Glass Harbor,Ezreal,active
+lol,sample-bo3-01,3,team-gh,Glass Harbor,Braum,active
+lol,sample-bo3-01,3,team-iv,Iron Veil,Jax,active
+lol,sample-bo3-01,3,team-iv,Iron Veil,Xin Zhao,active
+lol,sample-bo3-01,3,team-iv,Iron Veil,Taliyah,active
+lol,sample-bo3-01,3,team-iv,Iron Veil,Lucian,active
+lol,sample-bo3-01,3,team-iv,Iron Veil,Nami,active
+lol,sample-unfinished-01,1,team-iv,Iron Veil,K'Sante,active
+lol,sample-unfinished-01,1,team-iv,Iron Veil,Poppy,active
+lol,sample-unfinished-01,1,team-iv,Iron Veil,Corki,active
+lol,sample-unfinished-01,1,team-iv,Iron Veil,Aphelios,active
+lol,sample-unfinished-01,1,team-iv,Iron Veil,Leona,active
+lol,sample-unfinished-01,1,team-ch,Cinder Hawks,Rumble,active
+lol,sample-unfinished-01,1,team-ch,Cinder Hawks,Jarvan IV,active
+lol,sample-unfinished-01,1,team-ch,Cinder Hawks,Hwei,active
+lol,sample-unfinished-01,1,team-ch,Cinder Hawks,Caitlyn,active
+lol,sample-unfinished-01,1,team-ch,Cinder Hawks,Lux,active

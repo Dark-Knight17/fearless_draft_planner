@@ -1,0 +1,4 @@
+series_id,event,stage,scheduled_start,teams
+sample-bo5-01,Lantern Cup,Finals,2026-04-12T17:00:00Z,Cinder Hawks vs Glass Harbor
+sample-bo3-01,Lantern Cup,Semifinals,2026-04-10T15:00:00Z,Glass Harbor vs Iron Veil
+sample-unfinished-01,Lantern Cup,Group Stage,2026-04-08T13:00:00Z,Iron Veil vs Cinder Hawks

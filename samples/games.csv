@@ -1,0 +1,11 @@
+title,series_id,game_number,finished,winner_team_id,team1_id,team1_name,team2_id,team2_name
+lol,sample-bo5-01,1,True,team-ch,team-ch,Cinder Hawks,team-gh,Glass Harbor
+lol,sample-bo5-01,2,True,team-gh,team-ch,Cinder Hawks,team-gh,Glass Harbor
+lol,sample-bo5-01,3,True,team-ch,team-ch,Cinder Hawks,team-gh,Glass Harbor
+lol,sample-bo5-01,4,True,team-gh,team-ch,Cinder Hawks,team-gh,Glass Harbor
+lol,sample-bo5-01,5,True,team-ch,team-ch,Cinder Hawks,team-gh,Glass Harbor
+lol,sample-bo3-01,1,True,team-gh,team-gh,Glass Harbor,team-iv,Iron Veil
+lol,sample-bo3-01,2,True,team-iv,team-gh,Glass Harbor,team-iv,Iron Veil
+lol,sample-bo3-01,3,True,team-gh,team-gh,Glass Harbor,team-iv,Iron Veil
+lol,sample-unfinished-01,1,True,team-iv,team-iv,Iron Veil,team-ch,Cinder Hawks
+lol,sample-unfinished-01,2,False,,team-iv,Iron Veil,team-ch,Cinder Hawks
