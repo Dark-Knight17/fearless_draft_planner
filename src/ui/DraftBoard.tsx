@@ -112,6 +112,7 @@ export function DraftBoard({
   )
   const [confirmingClearDraft, setConfirmingClearDraft] = useState(false)
   const boardId = useId()
+  const firstPickLabelId = useId()
   const selectedSlotButtonRef = useRef<HTMLButtonElement>(null)
   const firstPickGroupRef = useRef<HTMLDivElement>(null)
   const pinnedStackRef = useRef<HTMLDivElement>(null)
@@ -396,50 +397,44 @@ export function DraftBoard({
         {liveAnnouncement}
       </div>
 
-      <div className="mb-2 space-y-1">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <div ref={firstPickGroupRef} className="inline-flex max-w-full">
-            <ConnectedButtonGroup
-              name="draft-first-pick"
-              ariaLabel="First pick"
-              size="small"
-              options={[
-                {
-                  value: 'team1',
-                  label: series.team1Name,
-                  accent: 'team1',
-                },
-                {
-                  value: 'team2',
-                  label: series.team2Name,
-                  accent: 'team2',
-                },
-              ]}
-              value={draftState.firstPick}
-              onChange={handleFirstPickChange}
-            />
-          </div>
-          {hasFilledSlot && (
-            <Button
-              variant="text"
-              aria-label="Clear draft"
-              onClick={() => setConfirmingClearDraft(true)}
-              className="shrink-0"
-            >
-              Clear draft
-            </Button>
-          )}
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          id={firstPickLabelId}
+          className="shrink-0 text-label-large text-on-surface-variant"
+        >
+          First pick
+        </span>
+        <div ref={firstPickGroupRef} className="inline-flex max-w-full">
+          <ConnectedButtonGroup
+            name="draft-first-pick"
+            ariaLabelledBy={firstPickLabelId}
+            size="small"
+            options={[
+              {
+                value: 'team1',
+                label: series.team1Name,
+                accent: 'team1',
+              },
+              {
+                value: 'team2',
+                label: series.team2Name,
+                accent: 'team2',
+              },
+            ]}
+            value={draftState.firstPick}
+            onChange={handleFirstPickChange}
+          />
         </div>
-        <p className="space-y-0.5 text-label-small text-on-surface-variant">
-          <span className="block">
-            The first-pick team bans first and picks first. By default the loser
-            of the last game picks first; change it if they chose counter-pick
-            or side.
-          </span>
-          <span className="block">
-            Record Game appears once all 10 picks are in.
-          </span>
-        </p>
+        {hasFilledSlot && (
+          <Button
+            variant="text"
+            aria-label="Clear draft"
+            onClick={() => setConfirmingClearDraft(true)}
+            className="shrink-0"
+          >
+            Clear draft
+          </Button>
+        )}
       </div>
 
       <PinnedDraftStack
