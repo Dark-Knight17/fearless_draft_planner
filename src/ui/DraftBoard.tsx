@@ -396,15 +396,7 @@ export function DraftBoard({
         {liveAnnouncement}
       </div>
 
-      <div className="mb-2 space-y-0.5">
-        <p className="text-label-small text-on-surface-variant">
-          <span className="block">
-            The first-pick team bans first and picks first.
-          </span>
-          <span className="block">
-            Record Game appears once all 10 picks are in.
-          </span>
-        </p>
+      <div className="mb-2 space-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div ref={firstPickGroupRef} className="inline-flex max-w-full">
             <ConnectedButtonGroup
@@ -438,6 +430,16 @@ export function DraftBoard({
             </Button>
           )}
         </div>
+        <p className="space-y-0.5 text-label-small text-on-surface-variant">
+          <span className="block">
+            The first-pick team bans first and picks first. By default the loser
+            of the last game picks first; change it if they chose counter-pick
+            or side.
+          </span>
+          <span className="block">
+            Record Game appears once all 10 picks are in.
+          </span>
+        </p>
       </div>
 
       <PinnedDraftStack
