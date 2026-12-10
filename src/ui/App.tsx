@@ -127,6 +127,7 @@ function loadInitialSession(): InitialSession {
         bans: loaded.value.draft.bans,
         firstPick: resolveFirstPick(
           loaded.value.draft.firstPick,
+          loaded.value.series,
           loaded.value.series.games.length + 1,
         ),
         selectedSlot: null,

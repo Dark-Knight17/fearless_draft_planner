@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Game, Series, Team } from '../engine/types'
 import {
   DRAFT_TURN_DEFINITIONS,
   createInitialDraftState,
@@ -11,6 +12,41 @@ import {
   resolveFirstPick,
 } from './draftSlots'
 import type { DraftSlot, DraftState } from './draftSlots'
+
+function makeRecordedGame(gameNumber: number, winner: Team): Game {
+  return {
+    gameNumber,
+    picks: {
+      team1: [
+        `invented-g${gameNumber}-t1-1`,
+        `invented-g${gameNumber}-t1-2`,
+        `invented-g${gameNumber}-t1-3`,
+        `invented-g${gameNumber}-t1-4`,
+        `invented-g${gameNumber}-t1-5`,
+      ],
+      team2: [
+        `invented-g${gameNumber}-t2-1`,
+        `invented-g${gameNumber}-t2-2`,
+        `invented-g${gameNumber}-t2-3`,
+        `invented-g${gameNumber}-t2-4`,
+        `invented-g${gameNumber}-t2-5`,
+      ],
+    },
+    winner,
+  }
+}
+
+function makeTestSeries(
+  games: readonly Game[] = [],
+  bestOf: Series['bestOf'] = 5,
+): Series {
+  return {
+    bestOf,
+    team1Name: 'Alderbrook Wolves',
+    team2Name: 'Birchwood Falcons',
+    games: [...games],
+  }
+}
 
 describe('draftSlots', () => {
   it('initializes five empty picks and five empty bans per team with no selected slot', () => {
@@ -295,18 +331,87 @@ describe('draftSlots', () => {
     expect(initial.firstPick).toBe('team1')
   })
 
-  it('defaults the first pick by game number and resolves missing or invalid saved values', () => {
-    expect(defaultFirstPick(1)).toBe('team1')
-    expect(defaultFirstPick(3)).toBe('team1')
-    expect(defaultFirstPick(2)).toBe('team2')
-    expect(defaultFirstPick(4)).toBe('team2')
+  it('defaults Game 1 to team1', () => {
+    const emptySeries = makeTestSeries([])
+    expect(defaultFirstPick(emptySeries, 1)).toBe('team1')
 
-    expect(resolveFirstPick('team2', 1)).toBe('team2')
-    expect(resolveFirstPick('team1', 2)).toBe('team1')
-    expect(resolveFirstPick(undefined, 1)).toBe('team1')
-    expect(resolveFirstPick(undefined, 2)).toBe('team2')
-    expect(resolveFirstPick('invalid-team', 1)).toBe('team1')
-    expect(resolveFirstPick('invalid-team', 2)).toBe('team2')
+    const withRecordedGame = makeTestSeries([makeRecordedGame(1, 'team2')])
+    expect(defaultFirstPick(withRecordedGame, 1)).toBe('team1')
+  })
+
+  it('defaults to the same losing team when they lose twice in a row in a Bo5', () => {
+    const team2LostTwice = makeTestSeries([
+      makeRecordedGame(1, 'team1'),
+      makeRecordedGame(2, 'team1'),
+    ])
+    expect(defaultFirstPick(team2LostTwice, 2)).toBe('team2')
+    expect(defaultFirstPick(team2LostTwice, 3)).toBe('team2')
+
+    const team1LostTwice = makeTestSeries([
+      makeRecordedGame(1, 'team2'),
+      makeRecordedGame(2, 'team2'),
+    ])
+    expect(defaultFirstPick(team1LostTwice, 2)).toBe('team1')
+    expect(defaultFirstPick(team1LostTwice, 3)).toBe('team1')
+  })
+
+  it('follows alternating losers across games', () => {
+    const alternatingSeries = makeTestSeries([
+      makeRecordedGame(1, 'team1'),
+      makeRecordedGame(2, 'team2'),
+      makeRecordedGame(3, 'team1'),
+      makeRecordedGame(4, 'team2'),
+    ])
+    expect(defaultFirstPick(alternatingSeries, 1)).toBe('team1')
+    expect(defaultFirstPick(alternatingSeries, 2)).toBe('team2')
+    expect(defaultFirstPick(alternatingSeries, 3)).toBe('team1')
+    expect(defaultFirstPick(alternatingSeries, 4)).toBe('team2')
+    expect(defaultFirstPick(alternatingSeries, 5)).toBe('team1')
+  })
+
+  it('defaults Game 4 after a fork at Game 3 to the loser of Game 3', () => {
+    const forkedWithTeam2WinInGame3 = makeTestSeries([
+      makeRecordedGame(1, 'team1'),
+      makeRecordedGame(2, 'team1'),
+      makeRecordedGame(3, 'team2'),
+    ])
+    expect(defaultFirstPick(forkedWithTeam2WinInGame3, 4)).toBe('team1')
+
+    const forkedWithTeam1WinInGame3 = makeTestSeries([
+      makeRecordedGame(1, 'team2'),
+      makeRecordedGame(2, 'team2'),
+      makeRecordedGame(3, 'team1'),
+    ])
+    expect(defaultFirstPick(forkedWithTeam1WinInGame3, 4)).toBe('team2')
+  })
+
+  it('falls back to team1 when the previous game is not recorded', () => {
+    const emptySeries = makeTestSeries([])
+    expect(defaultFirstPick(emptySeries, 2)).toBe('team1')
+    expect(defaultFirstPick(emptySeries, 4)).toBe('team1')
+
+    const missingGame2 = makeTestSeries([makeRecordedGame(1, 'team1')])
+    expect(defaultFirstPick(missingGame2, 3)).toBe('team1')
+  })
+
+  it('prefers a valid saved firstPick and falls back to defaultFirstPick when missing or invalid', () => {
+    const seriesAfterTwoTeam1Wins = makeTestSeries([
+      makeRecordedGame(1, 'team1'),
+      makeRecordedGame(2, 'team1'),
+    ])
+
+    expect(resolveFirstPick('team1', seriesAfterTwoTeam1Wins, 3)).toBe('team1')
+    expect(resolveFirstPick('team2', seriesAfterTwoTeam1Wins, 1)).toBe('team2')
+    expect(resolveFirstPick(undefined, seriesAfterTwoTeam1Wins, 3)).toBe(
+      'team2',
+    )
+    expect(resolveFirstPick('invalid-team', seriesAfterTwoTeam1Wins, 3)).toBe(
+      'team2',
+    )
+    expect(resolveFirstPick(undefined, makeTestSeries([]), 1)).toBe('team1')
+    expect(resolveFirstPick('invalid-team', makeTestSeries([]), 1)).toBe(
+      'team1',
+    )
   })
 
   it('ignores assignChampion when the champion is already used in any pick or ban slot', () => {

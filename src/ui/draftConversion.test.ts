@@ -1,8 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import type { Game } from '../engine/types'
+import type { Game, Series } from '../engine/types'
 import { draftFromGame, draftToGame } from './draftConversion'
 import { createInitialDraftState } from './draftSlots'
 import type { DraftState } from './draftSlots'
+
+function makeSeries(games: readonly Game[]): Series {
+  return {
+    bestOf: 5,
+    team1Name: 'Alderbrook Wolves',
+    team2Name: 'Birchwood Falcons',
+    games: [...games],
+  }
+}
+
+function makeRecordedGame(gameNumber: number, winner: 'team1' | 'team2'): Game {
+  return {
+    gameNumber,
+    picks: {
+      team1: [
+        `champ-${gameNumber}-t1-1`,
+        `champ-${gameNumber}-t1-2`,
+        `champ-${gameNumber}-t1-3`,
+        `champ-${gameNumber}-t1-4`,
+        `champ-${gameNumber}-t1-5`,
+      ],
+      team2: [
+        `champ-${gameNumber}-t2-1`,
+        `champ-${gameNumber}-t2-2`,
+        `champ-${gameNumber}-t2-3`,
+        `champ-${gameNumber}-t2-4`,
+        `champ-${gameNumber}-t2-5`,
+      ],
+    },
+    winner,
+  }
+}
 
 describe('draftConversion', () => {
   it('returns null when any pick slot is empty for either team', () => {
@@ -93,7 +125,7 @@ describe('draftConversion', () => {
     })
   })
 
-  it('restores DraftState from games with no bans, partial bans, and full round trips', () => {
+  it('restores DraftState from games with no bans, partial bans, and loser-based first pick', () => {
     const noBansGame: Game = {
       gameNumber: 1,
       picks: {
@@ -103,7 +135,7 @@ describe('draftConversion', () => {
       winner: 'team1',
     }
 
-    expect(draftFromGame(noBansGame)).toEqual({
+    expect(draftFromGame(noBansGame, makeSeries([]))).toEqual({
       picks: {
         team1: ['champ-01', 'champ-02', 'champ-03', 'champ-04', 'champ-05'],
         team2: ['champ-06', 'champ-07', 'champ-08', 'champ-09', 'champ-10'],
@@ -125,14 +157,18 @@ describe('draftConversion', () => {
         team1: ['champ-11', 'champ-12', 'champ-13', null, null],
         team2: [null, 'champ-14', null, 'champ-15', 'champ-16'],
       },
-      firstPick: 'team1',
+      firstPick: 'team2',
       selectedSlot: { team: 'team2', kind: 'ban', index: 2 },
     }
 
     const convertedGame = draftToGame(initialDraft, 3, 'team1')
     expect(convertedGame).not.toBeNull()
 
-    const restored = draftFromGame(convertedGame!)
+    const seriesAfterTwoTeam1Wins = makeSeries([
+      makeRecordedGame(1, 'team1'),
+      makeRecordedGame(2, 'team1'),
+    ])
+    const restored = draftFromGame(convertedGame!, seriesAfterTwoTeam1Wins)
     expect(restored).toEqual({
       picks: {
         team1: ['champ-01', 'champ-02', 'champ-03', 'champ-04', 'champ-05'],
@@ -142,7 +178,7 @@ describe('draftConversion', () => {
         team1: ['champ-11', 'champ-12', 'champ-13', null, null],
         team2: ['champ-14', 'champ-15', 'champ-16', null, null],
       },
-      firstPick: 'team1',
+      firstPick: 'team2',
       selectedSlot: null,
     })
   })

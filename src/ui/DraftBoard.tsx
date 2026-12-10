@@ -102,7 +102,7 @@ export function DraftBoard({
   const [draftState, setDraftState] = useState<DraftState>(
     () =>
       initialDraft ??
-      createInitialDraftState(defaultFirstPick(currentGameNumber)),
+      createInitialDraftState(defaultFirstPick(series, currentGameNumber)),
   )
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)

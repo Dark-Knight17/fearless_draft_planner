@@ -1,4 +1,4 @@
-import type { Team } from '../engine/types'
+import type { Series, Team } from '../engine/types'
 
 export type SlotKind = 'pick' | 'ban'
 export type SlotIndex = 0 | 1 | 2 | 3 | 4
@@ -94,17 +94,32 @@ export function getTurnInfo(
   return { turn: turnIndex + 1, phase: definition.phase }
 }
 
-// First-pick parity is only a fallback convention; it does not restrict user choice.
-export function defaultFirstPick(gameNumber: number): Team {
-  return gameNumber % 2 === 1 ? 'team1' : 'team2'
+// Game 1 defaults to team1 (seeding preference); later games default to the previous game's loser.
+export function defaultFirstPick(series: Series, gameNumber: number): Team {
+  if (gameNumber <= 1) {
+    return 'team1'
+  }
+
+  const previousGame = series.games.find(
+    (game) => game.gameNumber === gameNumber - 1,
+  )
+  if (previousGame === undefined) {
+    return 'team1'
+  }
+
+  return previousGame.winner === 'team1' ? 'team2' : 'team1'
 }
 
-export function resolveFirstPick(saved: unknown, gameNumber: number): Team {
+export function resolveFirstPick(
+  saved: unknown,
+  series: Series,
+  gameNumber: number,
+): Team {
   if (saved === 'team1' || saved === 'team2') {
     return saved
   }
 
-  return defaultFirstPick(gameNumber)
+  return defaultFirstPick(series, gameNumber)
 }
 
 function createEmptyFiveSlots(): FiveSlots {
@@ -195,9 +210,7 @@ function findNextEmptySlot(
   return null
 }
 
-export function createInitialDraftState(
-  firstPick: Team = defaultFirstPick(1),
-): DraftState {
+export function createInitialDraftState(firstPick: Team = 'team1'): DraftState {
   return {
     picks: {
       team1: createEmptyFiveSlots(),

@@ -1,4 +1,4 @@
-import type { Game, Team } from '../engine/types'
+import type { Game, Series, Team } from '../engine/types'
 import { defaultFirstPick } from './draftSlots'
 import type { DraftState, FiveSlots } from './draftSlots'
 
@@ -50,7 +50,7 @@ export function draftToGame(
   }
 }
 
-export function draftFromGame(game: Game): DraftState {
+export function draftFromGame(game: Game, series: Series): DraftState {
   return {
     picks: {
       team1: toFiveSlots(game.picks.team1),
@@ -60,7 +60,7 @@ export function draftFromGame(game: Game): DraftState {
       team1: toFiveSlots(game.bans?.team1),
       team2: toFiveSlots(game.bans?.team2),
     },
-    firstPick: defaultFirstPick(game.gameNumber),
+    firstPick: defaultFirstPick(series, game.gameNumber),
     selectedSlot: null,
   }
 }

@@ -24,10 +24,11 @@ export function createUndoResultResolver(currentSeries: Series | null) {
       return null
     }
 
-    const restoredDraft = draftFromGame(removedGame)
+    const nextSeries = undoLastGame(seriesToUndo)
+    const restoredDraft = draftFromGame(removedGame, nextSeries)
 
     return {
-      series: undoLastGame(seriesToUndo),
+      series: nextSeries,
       restoredDraft,
       savedDraft: {
         picks: restoredDraft.picks,

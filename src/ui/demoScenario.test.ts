@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getLockedChampions, getWins, isSeriesOver } from '../engine/rules'
 import { buildDemoScenario } from './demoScenario'
+import { defaultFirstPick } from './draftSlots'
 import { PRIO_LEVELS, ROLES, getPoolSummary } from './poolBoard'
 
 const TEAMS = ['team1', 'team2'] as const
@@ -17,6 +18,7 @@ describe('buildDemoScenario', () => {
     expect(series.games.every((game) => game.bans === undefined)).toBe(true)
     expect(getWins(series)).toEqual({ team1: 1, team2: 1 })
     expect(isSeriesOver(series)).toBe(false)
+    expect(defaultFirstPick(series, 3)).toBe('team1')
   })
 
   it('locks exactly 20 distinct champions with no repeat across the four pick lists', () => {
