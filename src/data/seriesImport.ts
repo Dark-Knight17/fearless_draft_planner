@@ -1,11 +1,16 @@
 import { parseCsvTable, type CsvRecord } from './csvParser'
+import {
+  REQUIRED_HEADERS,
+  REQUIRED_TABLE_KINDS,
+  type RequiredTableKind,
+} from './seriesImportSchema'
+
+export { REQUIRED_HEADERS, REQUIRED_TABLE_KINDS, type RequiredTableKind }
 
 export interface SelectedCsvFile {
   name: string
   text: string
 }
-
-export type RequiredTableKind = 'series' | 'games' | 'rosters'
 
 export type ImportTablesError = {
   code: 'MissingTables'
@@ -37,36 +42,6 @@ export interface ImportedSeries {
   teams: readonly [ImportedTeam, ImportedTeam] | null
   games: readonly ImportedGame[]
   validGameCount: number
-}
-
-const REQUIRED_TABLE_KINDS: readonly RequiredTableKind[] = [
-  'series',
-  'games',
-  'rosters',
-]
-
-const REQUIRED_HEADERS: Record<RequiredTableKind, readonly string[]> = {
-  series: ['series_id', 'event', 'stage', 'scheduled_start', 'teams'],
-  games: [
-    'title',
-    'series_id',
-    'game_number',
-    'finished',
-    'winner_team_id',
-    'team1_id',
-    'team1_name',
-    'team2_id',
-    'team2_name',
-  ],
-  rosters: [
-    'title',
-    'series_id',
-    'game_number',
-    'team_id',
-    'team_name',
-    'character_name',
-    'participation_status',
-  ],
 }
 
 interface RawLolGame {
