@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
+import { isHostedSeriesEnabled } from '../data/hostedSeries'
 import type { ImportedSeries } from '../data/seriesImport'
 import { WarningIcon } from './DraftIcons'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
@@ -17,6 +18,11 @@ import {
   REQUIRED_CSV_TABLES,
   useImportedSeries,
 } from './useImportedSeries'
+
+const HOSTED_DATA_BASE_URL =
+  typeof import.meta.env.VITE_HOSTED_DATA_BASE_URL === 'string'
+    ? import.meta.env.VITE_HOSTED_DATA_BASE_URL
+    : undefined
 
 export interface RealSeriesViewProps {
   catalogState: CatalogLoadState
@@ -36,8 +42,10 @@ export function RealSeriesView({
     foundTables,
     fileCount,
     isLoading,
+    loadingSource,
     errorMessage,
     addFiles,
+    loadHostedData,
     clearImportedData,
   } = useImportedSeries()
 
@@ -48,6 +56,8 @@ export function RealSeriesView({
   const [openSeries, setOpenSeries] = useState<ImportedSeries | null>(null)
   const [sheetTriggerElement, setSheetTriggerElement] =
     useState<HTMLElement | null>(null)
+
+  const hostedEnabled = isHostedSeriesEnabled(HOSTED_DATA_BASE_URL)
 
   const resolver = useMemo(
     () =>
@@ -85,6 +95,16 @@ export function RealSeriesView({
   async function handleAddFiles(files: readonly File[]) {
     setLoadedBatches(1)
     await addFiles(files)
+  }
+
+  async function handleLoadHostedData() {
+    if (HOSTED_DATA_BASE_URL === undefined) {
+      return
+    }
+    setLoadedBatches(1)
+    setOpenSeries(null)
+    setSheetTriggerElement(null)
+    await loadHostedData(HOSTED_DATA_BASE_URL)
   }
 
   function handleClear() {
@@ -136,8 +156,10 @@ export function RealSeriesView({
         fileCount={fileCount}
         seriesCount={importedSeries.length}
         isLoading={isLoading}
+        loadingSource={loadingSource}
         errorMessage={errorMessage}
         onAddFiles={handleAddFiles}
+        onLoadHostedData={hostedEnabled ? handleLoadHostedData : undefined}
         onClear={handleClear}
       />
 

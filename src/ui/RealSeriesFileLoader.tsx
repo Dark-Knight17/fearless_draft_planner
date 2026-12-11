@@ -9,15 +9,20 @@ import {
   formatLoadedFilesAnnouncement,
   formatLoadedFilesSummary,
 } from './realSeries'
-import { REQUIRED_CSV_TABLES } from './useImportedSeries'
+import {
+  REQUIRED_CSV_TABLES,
+  type ImportLoadingSource,
+} from './useImportedSeries'
 
 export interface RealSeriesFileLoaderProps {
   foundTables: ReadonlySet<RequiredTableKind>
   fileCount: number
   seriesCount: number
   isLoading: boolean
+  loadingSource?: ImportLoadingSource
   errorMessage: string | null
   onAddFiles: (files: readonly File[]) => Promise<void>
+  onLoadHostedData?: () => Promise<void>
   onClear: () => void
 }
 
@@ -32,8 +37,10 @@ export function RealSeriesFileLoader({
   fileCount,
   seriesCount,
   isLoading,
+  loadingSource = null,
   errorMessage,
   onAddFiles,
+  onLoadHostedData,
   onClear,
 }: RealSeriesFileLoaderProps) {
   const fileInputId = useId()
@@ -73,7 +80,9 @@ export function RealSeriesFileLoader({
     errorMessage === null
 
   const liveRegionMessage = isLoading
-    ? 'Reading and parsing CSV files…'
+    ? loadingSource === 'hosted'
+      ? 'Loading hosted series data…'
+      : 'Reading and parsing CSV files…'
     : showSummaryStrip
       ? formatLoadedFilesAnnouncement(seriesCount)
       : ''
@@ -185,6 +194,19 @@ export function RealSeriesFileLoader({
                 >
                   Add files
                 </Button>
+
+                {onLoadHostedData !== undefined && (
+                  <Button
+                    variant="tonal"
+                    leadingIcon={<Icon name="upload_file" size={18} />}
+                    disabled={isLoading}
+                    onClick={() => {
+                      void onLoadHostedData()
+                    }}
+                  >
+                    Load hosted series data
+                  </Button>
+                )}
               </div>
             </div>
 
@@ -240,6 +262,13 @@ export function RealSeriesFileLoader({
             )}
           </section>
         </Card>
+      )}
+
+      {onLoadHostedData !== undefined && (
+        <p className="mt-2 text-label-small text-on-surface-variant">
+          Series data from the Sky&apos;s The Limit hackathon dataset (Cloud9,
+          match data provided by GRID). Shown for hackathon judging.
+        </p>
       )}
 
       <p
