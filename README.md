@@ -29,6 +29,8 @@ To use the **Real series** tab with hackathon match data, load your own local co
 
 To try the **Real series** tab without the GRID dataset, load the three invented CSV files in [`samples/`](samples/README.md) (`samples/series.csv`, `samples/games.csv`, `samples/rosters.csv`).
 
+The live demo can also load a hosted copy of the hackathon series data, with the organisers' permission, for judging only. It is not part of this repository.
+
 ## How to run locally
 
 **Prerequisites:** `package.json` does not declare an `engines` range; the project is built and tested with **Node.js v25.8.0** and npm.
