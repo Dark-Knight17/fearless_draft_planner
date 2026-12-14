@@ -191,6 +191,11 @@ describe('TeamTendenciesPanel', () => {
       expect(tag).toContain('aria-labelledby="')
       expect(tag).toContain('aria-describedby="')
     }
+
+    // Without draft actions loaded, panel shows "Ban data not loaded" and nothing breaks
+    expect(html).toContain('Ban data not loaded')
+    expect(html).not.toContain('Their bans')
+    expect(html).not.toContain('Banned against them')
   })
 
   it('places available rows first, counts top 10 on available only, and collapses locked champions into an expandable group with lock sources', () => {
@@ -389,6 +394,7 @@ describe('TeamTendenciesPanel', () => {
         team={TEAM_1}
         accent="team1"
         result={emptyResult}
+        hasDraftData={false}
         allAvailableRows={[]}
         availableRows={[]}
         lockedRows={[]}
@@ -398,14 +404,92 @@ describe('TeamTendenciesPanel', () => {
         championsById={championsById}
         expanded={false}
         lockedExpanded={false}
+        theirBansExpanded={false}
+        bannedAgainstExpanded={false}
         onSelectRole={vi.fn()}
         onToggleExpand={vi.fn()}
         onToggleLocked={vi.fn()}
+        onToggleTheirBans={vi.fn()}
+        onToggleBannedAgainst={vi.fn()}
       />,
     )
 
     expect(html).toContain('No earlier games for this team in the loaded data.')
     expect(html).not.toContain('<table')
     expect(html).not.toContain('Low sample')
+  })
+
+  it('shows Presence, pick phase, and collapsible Their bans / Banned against them sections when draft actions are loaded', () => {
+    const g1: ImportedGame = {
+      gameNumber: 1,
+      finished: true,
+      winnerTeamId: TEAM_1.id,
+      picksByTeamId: {
+        [TEAM_1.id]: ['Hero 01', 'Hero 02'],
+        [TEAM_2.id]: ['Hero 03'],
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: 'Hero 10' },
+        { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Hero 11' },
+        { sequence: 7, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 01' },
+        { sequence: 18, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 02' },
+        { sequence: 8, teamId: TEAM_2.id, action: 'pick', champion: 'Hero 03' },
+      ],
+    }
+    const g2: ImportedGame = {
+      gameNumber: 2,
+      finished: true,
+      winnerTeamId: TEAM_2.id,
+      picksByTeamId: {
+        [TEAM_1.id]: ['Hero 01'],
+        [TEAM_2.id]: ['Hero 03'],
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: 'Hero 10' },
+        { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Hero 11' },
+        { sequence: 10, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 01' },
+        { sequence: 17, teamId: TEAM_2.id, action: 'pick', champion: 'Hero 03' },
+      ],
+    }
+    const draftHist = makeSeries('s-draft-ui-hist', '2026-09-01T12:00:00Z', [
+      g1,
+      g2,
+    ])
+    const draftCurrent = makeSeries('s-draft-ui-cur', '2026-10-10T12:00:00Z', [
+      makeGame(1, TEAM_1.id, ['Hero 10'], ['Hero 04']),
+      makeGame(2, TEAM_2.id, ['Hero 05'], ['Hero 06']),
+    ])
+
+    const html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={draftCurrent}
+        allSeries={[draftHist, draftCurrent]}
+        hasDraftActions
+        championsById={championsById}
+        resolver={resolver}
+        initialSelectedGame={2}
+        initialExpandedBanSectionKeys={[
+          `${TEAM_1.id}:their`,
+          `${TEAM_1.id}:against`,
+        ]}
+      />,
+    )
+
+    expect(html).not.toContain('Ban data not loaded')
+    // Presence & pick phase text on pick rows
+    expect(html).toContain('Presence 100% · 1st phase')
+    expect(html).toContain('Presence 50% · 2nd phase')
+    expect(html).toContain('Presence 100% · Both')
+
+    // Collapsible ban sections with aria-expanded and counts
+    expect(html).toContain('Their bans (1)')
+    expect(html).toContain('Banned against them (1)')
+    expect(html).toContain('Banned in 2 of 2')
+
+    // Hero 10 was banned by TEAM_1 twice (never picked earlier) and picked in Game 1 of current series -> Locked in Their bans, NOT in pick rows
+    expect(html).toContain('Locked · G1 · picked by Cinder Hawks')
+    const pickRows =
+      html.match(/<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/g) ?? []
+    expect(pickRows.some((row) => row.includes('Hero 10'))).toBe(false)
   })
 })

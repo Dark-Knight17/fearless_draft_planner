@@ -12,7 +12,9 @@ import {
   DEFAULT_TENDENCY_TOP_LIMIT,
   filterTendencyRowsByRole,
   formatAvailableRoleCountsLine,
+  formatBanCountLabel,
   formatChampionLockLabel,
+  formatPresenceLabel,
   formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
@@ -23,10 +25,12 @@ import {
   getSeriesCutoffMs,
   getSharedAvailableTopChampions,
   getTendencyWindowMode,
+  hasImportedDraftActions,
   isLowSample,
   sortTendencyRows,
   splitTendencyRowsByLock,
   type ChampionLockInfo,
+  type TeamBanRow,
   type TeamTendenciesResult,
   type TeamTendencyRow,
   type TendencyRoleFilter,
@@ -84,12 +88,14 @@ export interface TeamTendenciesPanelProps {
   initialRoleByTeamId?: Readonly<Record<string, TendencyRoleFilter>>
   initialExpandedTeamIds?: readonly string[]
   initialExpandedLockedTeamIds?: readonly string[]
+  initialExpandedBanSectionKeys?: readonly string[]
 }
 
 export interface TeamTendencyCardProps {
   team: ImportedTeam
   accent: 'team1' | 'team2'
   result: TeamTendenciesResult
+  hasDraftData: boolean
   allAvailableRows: readonly TeamTendencyRow[]
   availableRows: readonly TeamTendencyRow[]
   lockedRows: readonly TeamTendencyRow[]
@@ -99,9 +105,13 @@ export interface TeamTendencyCardProps {
   championsById: ReadonlyMap<string, Champion>
   expanded: boolean
   lockedExpanded: boolean
+  theirBansExpanded: boolean
+  bannedAgainstExpanded: boolean
   onSelectRole: (role: TendencyRoleFilter) => void
   onToggleExpand: () => void
   onToggleLocked: () => void
+  onToggleTheirBans: () => void
+  onToggleBannedAgainst: () => void
 }
 
 function getWindowOptions(
@@ -122,10 +132,187 @@ function formatChampionMetaLine(
   return `${rolesLabel} · Last played ${lastPlayedLabel}`
 }
 
+function formatDraftFactsLine(row: TeamTendencyRow): string | null {
+  const parts: string[] = []
+  if (row.presencePct !== null) {
+    parts.push(formatPresenceLabel(row.presencePct))
+  }
+  if (row.pickPhase !== null) {
+    parts.push(row.pickPhase)
+  }
+  return parts.length > 0 ? parts.join(' · ') : null
+}
+
+interface TeamBanSectionProps {
+  title: string
+  teamName: string
+  bans: readonly TeamBanRow[]
+  draftGameCount: number
+  lockInfoByKey: ReadonlyMap<string, ChampionLockInfo>
+  championsById: ReadonlyMap<string, Champion>
+  expanded: boolean
+  onToggle: () => void
+}
+
+function TeamBanSection({
+  title,
+  teamName,
+  bans,
+  draftGameCount,
+  lockInfoByKey,
+  championsById,
+  expanded,
+  onToggle,
+}: TeamBanSectionProps) {
+  const panelId = useId()
+  const [showAll, setShowAll] = useState(false)
+  const hasMore = bans.length > DEFAULT_VISIBLE_TENDENCY_ROWS
+  const visibleBans = showAll
+    ? bans
+    : bans.slice(0, DEFAULT_VISIBLE_TENDENCY_ROWS)
+
+  return (
+    <div className="min-w-0 border-t border-outline-variant pt-2.5">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={() => onToggle()}
+        className="state-layer focus-ring inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-small px-2 py-1.5 text-left text-label-large text-on-surface-variant"
+      >
+        <span className="inline-flex min-w-0 items-center gap-1.5">
+          <Icon name="block" size={16} className="shrink-0" />
+          <span className="truncate">
+            {title} ({bans.length})
+          </span>
+        </span>
+        <Icon
+          name="expand_more"
+          size={18}
+          className={expanded ? 'shrink-0 rotate-180' : 'shrink-0'}
+        />
+      </button>
+
+      {expanded && (
+        <div id={panelId} className="mt-2 min-w-0">
+          {bans.length === 0 ? (
+            <p className="px-2 text-body-small text-on-surface-variant">
+              No bans recorded in this window.
+            </p>
+          ) : (
+            <>
+              <table
+                aria-label={`${teamName} ${title.toLowerCase()}`}
+                className="w-full table-auto border-collapse text-left"
+              >
+                <thead>
+                  <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
+                    <th scope="col" className="pb-2 pr-2 font-medium">
+                      Champion
+                    </th>
+                    <th
+                      scope="col"
+                      className="pb-2 pl-2 text-right font-medium whitespace-nowrap"
+                    >
+                      Bans
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {visibleBans.map((banRow) => {
+                    const champion =
+                      banRow.championId !== null
+                        ? championsById.get(banRow.championId)
+                        : undefined
+                    const lockInfo = lockInfoByKey.get(banRow.championKey)
+                    const isLocked = lockInfo !== undefined
+
+                    return (
+                      <tr
+                        key={banRow.championKey}
+                        data-ban-row=""
+                        data-lock-status={isLocked ? 'Locked' : 'Available'}
+                        className={
+                          isLocked
+                            ? 'text-body-small text-on-surface-variant opacity-65'
+                            : 'text-body-small text-on-surface'
+                        }
+                      >
+                        <td className="py-2 pr-2 align-middle">
+                          <div className="flex min-w-0 items-start gap-2">
+                            {champion !== undefined && (
+                              <img
+                                src={champion.iconUrl}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                width={24}
+                                height={24}
+                                className="mt-0.5 h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <span className="block truncate font-medium">
+                                {banRow.championName}
+                              </span>
+                              {isLocked ? (
+                                <span className="mt-0.5 flex items-start gap-1 text-label-small text-on-surface-variant">
+                                  <Icon
+                                    name="lock"
+                                    size={12}
+                                    className="mt-0.5 shrink-0"
+                                  />
+                                  <span className="break-words">
+                                    {formatChampionLockLabel(lockInfo)}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="block text-label-small text-on-surface-variant">
+                                  Available
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-2 pl-2 text-right align-middle text-label-small tabular-nums whitespace-nowrap text-on-surface-variant">
+                          {formatBanCountLabel(banRow.banCount, draftGameCount)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+
+              {hasMore && (
+                <div className="mt-2 flex justify-start">
+                  <Button
+                    variant="text"
+                    aria-label={
+                      showAll
+                        ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS} ${title.toLowerCase()} for ${teamName}`
+                        : `Show all ${title.toLowerCase()} for ${teamName}`
+                    }
+                    onClick={() => setShowAll((current) => !current)}
+                  >
+                    {showAll
+                      ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS}`
+                      : 'Show all'}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function TeamTendencyCard({
   team,
   accent,
   result,
+  hasDraftData,
   allAvailableRows,
   availableRows,
   lockedRows,
@@ -135,9 +322,13 @@ export function TeamTendencyCard({
   championsById,
   expanded,
   lockedExpanded,
+  theirBansExpanded,
+  bannedAgainstExpanded,
   onSelectRole,
   onToggleExpand,
   onToggleLocked,
+  onToggleTheirBans,
+  onToggleBannedAgainst,
 }: TeamTendencyCardProps) {
   const headingId = useId()
   const sampleId = useId()
@@ -257,6 +448,7 @@ export function TeamTendencyCard({
                       row,
                       lastPlayedLabel,
                     )
+                    const draftFactsLine = formatDraftFactsLine(row)
                     const inBothPools = sharedAvailableTopKeys.has(
                       row.championKey,
                     )
@@ -307,6 +499,11 @@ export function TeamTendencyCard({
                               <span className="block text-label-small text-on-surface-variant">
                                 {metaLine}
                               </span>
+                              {draftFactsLine !== null && (
+                                <span className="block text-label-small text-on-surface-variant">
+                                  {draftFactsLine}
+                                </span>
+                              )}
                             </div>
                           </div>
                         </td>
@@ -421,6 +618,7 @@ export function TeamTendencyCard({
                           row,
                           lastPlayedLabel,
                         )
+                        const draftFactsLine = formatDraftFactsLine(row)
                         const isFlex = row.roles.length > 1
                         const lockInfo = lockInfoByKey.get(row.championKey)
                         const vsTeamDelta = formatVsTeamDelta(
@@ -476,6 +674,11 @@ export function TeamTendencyCard({
                                   <span className="block text-label-small text-on-surface-variant">
                                     {metaLine}
                                   </span>
+                                  {draftFactsLine !== null && (
+                                    <span className="block text-label-small text-on-surface-variant">
+                                      {draftFactsLine}
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                             </td>
@@ -501,6 +704,35 @@ export function TeamTendencyCard({
               )}
             </div>
           )}
+
+          {hasDraftData ? (
+            <>
+              <TeamBanSection
+                title="Their bans"
+                teamName={team.name}
+                bans={result.theirBans}
+                draftGameCount={result.draftGameCount}
+                lockInfoByKey={lockInfoByKey}
+                championsById={championsById}
+                expanded={theirBansExpanded}
+                onToggle={onToggleTheirBans}
+              />
+              <TeamBanSection
+                title="Banned against them"
+                teamName={team.name}
+                bans={result.bannedAgainstThem}
+                draftGameCount={result.draftGameCount}
+                lockInfoByKey={lockInfoByKey}
+                championsById={championsById}
+                expanded={bannedAgainstExpanded}
+                onToggle={onToggleBannedAgainst}
+              />
+            </>
+          ) : (
+            <p className="border-t border-outline-variant pt-2.5 text-label-small text-on-surface-variant">
+              Ban data not loaded
+            </p>
+          )}
         </div>
       )}
     </section>
@@ -510,6 +742,7 @@ export function TeamTendencyCard({
 export function TeamTendenciesPanel({
   series,
   allSeries,
+  hasDraftActions,
   championsById,
   resolver,
   initialSelectedGame = 1,
@@ -518,6 +751,7 @@ export function TeamTendenciesPanel({
   initialRoleByTeamId = {},
   initialExpandedTeamIds = [],
   initialExpandedLockedTeamIds = [],
+  initialExpandedBanSectionKeys = [],
 }: TeamTendenciesPanelProps) {
   const sectionHeadingId = useId()
   const gameNumbers = useMemo(() => {
@@ -560,6 +794,12 @@ export function TeamTendenciesPanel({
   const [expandedLockedTeamIds, setExpandedLockedTeamIds] = useState<
     ReadonlySet<string>
   >(() => new Set(initialExpandedLockedTeamIds))
+  const [expandedBanSections, setExpandedBanSections] = useState<
+    ReadonlySet<string>
+  >(() => new Set(initialExpandedBanSectionKeys))
+
+  const effectiveHasDraftActions =
+    hasDraftActions ?? hasImportedDraftActions(allSeries)
 
   const effectiveGameNumber = gameNumbers.includes(selectedGameNumber)
     ? selectedGameNumber
@@ -733,6 +973,18 @@ export function TeamTendenciesPanel({
     })
   }
 
+  function handleToggleBanSection(key: string) {
+    setExpandedBanSections((current) => {
+      const next = new Set(current)
+      if (next.has(key)) {
+        next.delete(key)
+      } else {
+        next.add(key)
+      }
+      return next
+    })
+  }
+
   return (
     <section
       aria-labelledby={sectionHeadingId}
@@ -806,6 +1058,7 @@ export function TeamTendenciesPanel({
           team={team1}
           accent="team1"
           result={team1Tendencies}
+          hasDraftData={effectiveHasDraftActions}
           allAvailableRows={team1Split.available}
           availableRows={team1AvailableSorted}
           lockedRows={team1LockedSorted}
@@ -815,14 +1068,21 @@ export function TeamTendenciesPanel({
           championsById={championsById}
           expanded={expandedTeamIds.has(team1.id)}
           lockedExpanded={expandedLockedTeamIds.has(team1.id)}
+          theirBansExpanded={expandedBanSections.has(`${team1.id}:their`)}
+          bannedAgainstExpanded={expandedBanSections.has(`${team1.id}:against`)}
           onSelectRole={(role) => handleSelectRole(team1.id, role)}
           onToggleExpand={() => handleToggleExpand(team1.id)}
           onToggleLocked={() => handleToggleLocked(team1.id)}
+          onToggleTheirBans={() => handleToggleBanSection(`${team1.id}:their`)}
+          onToggleBannedAgainst={() =>
+            handleToggleBanSection(`${team1.id}:against`)
+          }
         />
         <TeamTendencyCard
           team={team2}
           accent="team2"
           result={team2Tendencies}
+          hasDraftData={effectiveHasDraftActions}
           allAvailableRows={team2Split.available}
           availableRows={team2AvailableSorted}
           lockedRows={team2LockedSorted}
@@ -832,9 +1092,15 @@ export function TeamTendenciesPanel({
           championsById={championsById}
           expanded={expandedTeamIds.has(team2.id)}
           lockedExpanded={expandedLockedTeamIds.has(team2.id)}
+          theirBansExpanded={expandedBanSections.has(`${team2.id}:their`)}
+          bannedAgainstExpanded={expandedBanSections.has(`${team2.id}:against`)}
           onSelectRole={(role) => handleSelectRole(team2.id, role)}
           onToggleExpand={() => handleToggleExpand(team2.id)}
           onToggleLocked={() => handleToggleLocked(team2.id)}
+          onToggleTheirBans={() => handleToggleBanSection(`${team2.id}:their`)}
+          onToggleBannedAgainst={() =>
+            handleToggleBanSection(`${team2.id}:against`)
+          }
         />
       </div>
     </section>
