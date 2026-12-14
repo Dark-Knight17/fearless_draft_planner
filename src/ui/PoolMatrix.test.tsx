@@ -169,4 +169,93 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     expect(midTabHtml).not.toContain('No High Prio left')
     expect(midTabHtml).not.toContain('Not set yet')
   })
+
+  it('shows Opponent tags only when the other team is linked and picked a champion in >= 3 games, with an info toggletip explaining the rule', () => {
+    let state = createInitialPoolState()
+    state = poolBoardReducer(state, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Top', prio: 'High Prio' },
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'Hero01',
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'Hero02',
+    })
+
+    // Unlinked -> no tags and no opponent info button
+    const unlinkedHtml = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={state}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        knownChampionIds={KNOWN_IDS}
+        championsById={CHAMPIONS_BY_ID}
+        hasLinkedOpponent={false}
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(unlinkedHtml).not.toContain('Opponent:')
+    expect(unlinkedHtml).not.toContain('About opponent tags')
+
+    // Linked: Hero01 has 3 opponent games (tagged), Hero02 has 2 (not tagged)
+    const linkedClosedHtml = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={state}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        knownChampionIds={KNOWN_IDS}
+        championsById={CHAMPIONS_BY_ID}
+        hasLinkedOpponent
+        opponentGamesByChampionId={
+          new Map([
+            ['Hero01', 3],
+            ['Hero02', 2],
+          ])
+        }
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(linkedClosedHtml).toContain('Opponent: 3 games')
+    expect(linkedClosedHtml).not.toContain('Opponent: 2 games')
+    expect(linkedClosedHtml).toContain('aria-label="About opponent tags"')
+    expect(linkedClosedHtml).toContain('aria-expanded="false"')
+    expect(linkedClosedHtml).not.toContain(
+      'Opponent tag: the other team picked this champion in 3 or more games in the current window.',
+    )
+
+    // Info toggletip expanded shows the exact rule text
+    const linkedOpenHtml = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={state}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        knownChampionIds={KNOWN_IDS}
+        championsById={CHAMPIONS_BY_ID}
+        hasLinkedOpponent
+        opponentGamesByChampionId={new Map([['Hero01', 5]])}
+        initialOpponentInfoOpen
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(linkedOpenHtml).toContain('Opponent: 5 games')
+    expect(linkedOpenHtml).toContain('aria-expanded="true"')
+    expect(linkedOpenHtml).toContain(
+      'Opponent tag: the other team picked this champion in 3 or more games in the current window.',
+    )
+  })
 })

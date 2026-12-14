@@ -1,15 +1,17 @@
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { Champion } from '../data/championParser'
 import type { Team } from '../engine/types'
 import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { Icon } from './Icon'
+import { IconButton } from './IconButton'
 import { PoolCell } from './PoolCell'
 import { PoolRoleTabs } from './PoolRoleTabs'
 import { PRIO_LEVELS, ROLES, getPoolSummary } from './poolBoard'
 import type { PoolCell as PoolCellTarget, PoolState } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
+import { reduceInfoToggletip } from './teamTendenciesUi'
 
 export interface PoolMatrixProps {
   activeTeam: Team
@@ -19,6 +21,9 @@ export interface PoolMatrixProps {
   lockGameMap: ReadonlyMap<string, number>
   knownChampionIds: ReadonlySet<string>
   championsById: ReadonlyMap<string, Champion>
+  hasLinkedOpponent?: boolean
+  opponentGamesByChampionId?: ReadonlyMap<string, number>
+  initialOpponentInfoOpen?: boolean
   headingRef?: RefObject<HTMLHeadingElement | null>
   onSelectTeam: (team: Team) => void
   onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
@@ -33,12 +38,65 @@ export function PoolMatrix({
   lockGameMap,
   knownChampionIds,
   championsById,
+  hasLinkedOpponent = false,
+  opponentGamesByChampionId,
+  initialOpponentInfoOpen = false,
   headingRef,
   onSelectTeam,
   onOpenCell,
   onRemoveChampion,
 }: PoolMatrixProps) {
   const teamGroupName = useId()
+  const opponentInfoId = useId()
+  const opponentInfoContainerRef = useRef<HTMLDivElement | null>(null)
+  const [opponentInfoOpen, setOpponentInfoOpen] = useState(
+    initialOpponentInfoOpen,
+  )
+
+  useEffect(() => {
+    if (!opponentInfoOpen) {
+      return
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') {
+        return
+      }
+      const next = reduceInfoToggletip(true, {
+        type: 'keyDown',
+        key: event.key,
+      })
+      if (!next.open) {
+        event.preventDefault()
+        setOpponentInfoOpen(false)
+        if (next.shouldRestoreFocus) {
+          opponentInfoContainerRef.current
+            ?.querySelector<HTMLButtonElement>('button[aria-expanded]')
+            ?.focus()
+        }
+      }
+    }
+
+    function handlePointerDown(event: PointerEvent) {
+      const container = opponentInfoContainerRef.current
+      if (
+        container !== null &&
+        event.target instanceof Node &&
+        !container.contains(event.target)
+      ) {
+        const next = reduceInfoToggletip(true, { type: 'outsidePointer' })
+        setOpponentInfoOpen(next.open)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('pointerdown', handlePointerDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
+    }
+  }, [opponentInfoOpen])
+
   const summary = getPoolSummary(
     poolState.pools,
     activeTeam,
@@ -50,30 +108,61 @@ export function PoolMatrix({
   return (
     <Card variant="filled" className="!p-3 medium:!p-4">
       <section aria-label={`${activeTeamName} role pool matrix`}>
-        <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
-          <div>
-            <h2
-              ref={headingRef}
-              tabIndex={-1}
-              className="focus-ring rounded-extra-small text-title-medium text-on-surface"
-            >
-              Role Pool Matrix
-            </h2>
-            <p className="mt-0.5 text-body-small text-on-surface-variant">
-              Open a role priority cell to add or manage champions.
-            </p>
+        <div ref={opponentInfoContainerRef} className="space-y-2">
+          <div className="flex flex-col gap-3 medium:flex-row medium:items-center medium:justify-between">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h2
+                  ref={headingRef}
+                  tabIndex={-1}
+                  className="focus-ring rounded-extra-small text-title-medium text-on-surface"
+                >
+                  Role Pool Matrix
+                </h2>
+                {hasLinkedOpponent && (
+                  <IconButton
+                    icon="info"
+                    size="compact"
+                    label="About opponent tags"
+                    aria-expanded={opponentInfoOpen}
+                    aria-controls={opponentInfoId}
+                    onClick={() =>
+                      setOpponentInfoOpen(
+                        (current) =>
+                          reduceInfoToggletip(current, { type: 'toggle' }).open,
+                      )
+                    }
+                  />
+                )}
+              </div>
+              <p className="mt-0.5 text-body-small text-on-surface-variant">
+                Open a role priority cell to add or manage champions.
+              </p>
+            </div>
+
+            <ConnectedButtonGroup
+              name={teamGroupName}
+              ariaLabel="Select team pool"
+              options={[
+                { value: 'team1', label: teamNames.team1, accent: 'team1' },
+                { value: 'team2', label: teamNames.team2, accent: 'team2' },
+              ]}
+              value={activeTeam}
+              onChange={onSelectTeam}
+            />
           </div>
 
-          <ConnectedButtonGroup
-            name={teamGroupName}
-            ariaLabel="Select team pool"
-            options={[
-              { value: 'team1', label: teamNames.team1, accent: 'team1' },
-              { value: 'team2', label: teamNames.team2, accent: 'team2' },
-            ]}
-            value={activeTeam}
-            onChange={onSelectTeam}
-          />
+          {hasLinkedOpponent && opponentInfoOpen && (
+            <div
+              id={opponentInfoId}
+              role="region"
+              aria-label="About opponent tags"
+              className="rounded-medium border border-outline bg-surface-container-high p-3 text-body-small text-on-surface-variant shadow-level-2"
+            >
+              Opponent tag: the other team picked this champion in 3 or more
+              games in the current window.
+            </div>
+          )}
         </div>
 
         <PoolRoleTabs
@@ -83,6 +172,7 @@ export function PoolMatrix({
           summary={summary}
           lockedIds={lockedIds}
           lockGameMap={lockGameMap}
+          opponentGamesByChampionId={opponentGamesByChampionId}
           championsById={championsById}
           onOpenCell={onOpenCell}
           onRemoveChampion={onRemoveChampion}
@@ -184,6 +274,7 @@ export function PoolMatrix({
                             count={count}
                             lockedIds={lockedIds}
                             lockGameMap={lockGameMap}
+                            opponentGamesByChampionId={opponentGamesByChampionId}
                             championsById={championsById}
                             onOpenCell={onOpenCell}
                             onRemoveChampion={onRemoveChampion}

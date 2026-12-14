@@ -12,6 +12,7 @@ export interface PoolCellProps {
   count: PoolCellCount
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
+  opponentGamesByChampionId?: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
   onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
@@ -24,6 +25,7 @@ export function PoolCell({
   count,
   lockedIds,
   lockGameMap,
+  opponentGamesByChampionId,
   championsById,
   onOpenCell,
   onRemoveChampion,
@@ -88,6 +90,7 @@ export function PoolCell({
                 prio={cell.prio}
                 isLocked={lockedIds.has(championId)}
                 lockedGameNumber={lockGameMap.get(championId)}
+                opponentGames={opponentGamesByChampionId?.get(championId)}
                 onRemove={() => onRemoveChampion(cell, championId)}
               />
             ))}

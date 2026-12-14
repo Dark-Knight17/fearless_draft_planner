@@ -10,14 +10,16 @@ import { PoolCellSheet } from './PoolCellSheet'
 import { PoolMatrix } from './PoolMatrix'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
 import { getPoolSummary, poolBoardReducer } from './poolBoard'
+import { getOpponentGamesByChampionId } from './poolScouting'
 import {
   formatPoolAddedAnnouncement,
   formatPoolAlreadyAddedAnnouncement,
   formatPoolRemovedAnnouncement,
 } from './poolSheet'
-import type {
-  LinkedScoutingContext,
-  ScoutingFilterState,
+import {
+  DEFAULT_SCOUTING_FILTER,
+  type LinkedScoutingContext,
+  type ScoutingFilterState,
 } from './scoutingFilter'
 
 export interface PoolsViewProps {
@@ -57,6 +59,17 @@ export function PoolsView({
   const knownChampionIds = useMemo(
     () => new Set(champions.map((champion) => champion.id)),
     [champions],
+  )
+  const effectiveScoutingFilter = scoutingFilter ?? DEFAULT_SCOUTING_FILTER
+  const opponentGamesByChampionId = useMemo(
+    () =>
+      getOpponentGamesByChampionId(
+        scoutingContext,
+        activeTeam,
+        effectiveScoutingFilter,
+        championsById,
+      ),
+    [scoutingContext, activeTeam, effectiveScoutingFilter, championsById],
   )
 
   const teamNames: Record<Team, string> = {
@@ -214,6 +227,8 @@ export function PoolsView({
         lockGameMap={lockGameMap}
         knownChampionIds={knownChampionIds}
         championsById={championsById}
+        hasLinkedOpponent={scoutingContext !== null}
+        opponentGamesByChampionId={opponentGamesByChampionId}
         headingRef={poolsHeadingRef}
         onSelectTeam={handleSelectTeam}
         onOpenCell={handleOpenCell}

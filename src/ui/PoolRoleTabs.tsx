@@ -27,6 +27,7 @@ export interface PoolRoleTabsProps {
   summary: PoolSummary
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
+  opponentGamesByChampionId?: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
   initialActiveRole?: Role
   onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
@@ -40,6 +41,7 @@ export function PoolRoleTabs({
   summary,
   lockedIds,
   lockGameMap,
+  opponentGamesByChampionId,
   championsById,
   initialActiveRole = 'Top',
   onOpenCell,
@@ -227,6 +229,7 @@ export function PoolRoleTabs({
                       prio={prio}
                       isLocked={lockedIds.has(championId)}
                       lockedGameNumber={lockGameMap.get(championId)}
+                      opponentGames={opponentGamesByChampionId?.get(championId)}
                       onRemove={() => onRemoveChampion(cell, championId)}
                     />
                   ))}
