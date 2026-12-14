@@ -1139,14 +1139,9 @@ export function formatVsTeamDelta(
   teamGames: number,
   teamWins: number,
 ): string | null {
-  const delta = getVsTeamDelta(champGames, champWins, teamGames, teamWins)
-  if (delta === null) {
-    return null
-  }
-  if (delta.kind === 'neutral') {
-    return delta.display
-  }
-  return `${delta.display} vs team`
+  return (
+    getVsTeamDelta(champGames, champWins, teamGames, teamWins)?.display ?? null
+  )
 }
 
 export function sortTendencyRows(
@@ -1235,7 +1230,7 @@ export function formatRowRolesLabel(
   }
 
   return roleSource === 'inferred'
-    ? `${roles.join(' · ')} (inferred)`
+    ? roles.join(' · ')
     : `${roles.join(' · ')} (approx.)`
 }
 

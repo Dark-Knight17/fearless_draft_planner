@@ -860,13 +860,13 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
     expect(formatTeamBaseline(82, 30)).toBe('Overall 30–52 · 37%')
     expect(formatTeamBaseline(0, 0)).toBeNull()
 
-    // +9 vs team (45.5% vs 36.6% = +8.9 -> +9)
-    expect(formatVsTeamDelta(11, 5, 82, 30)).toBe('+9 vs team')
-    // −4 vs team (33.3% vs 37.0% = -3.7 -> −4)
-    expect(formatVsTeamDelta(6, 2, 27, 10)).toBe('−4 vs team')
+    // +9 (45.5% vs 36.6% = +8.9 -> +9)
+    expect(formatVsTeamDelta(11, 5, 82, 30)).toBe('+9')
+    // −4 (33.3% vs 37.0% = -3.7 -> −4)
+    expect(formatVsTeamDelta(6, 2, 27, 10)).toBe('−4')
     // Under 1 percentage point difference -> ±0
     expect(formatVsTeamDelta(5, 3, 100, 60)).toBe('±0')
-    expect(formatVsTeamDelta(5, 3, 100, 59)).toBe('+1 vs team')
+    expect(formatVsTeamDelta(5, 3, 100, 59)).toBe('+1')
     expect(formatVsTeamDelta(10, 5, 100, 50.8)).toBe('±0')
     // Fewer than 5 games -> null
     expect(formatVsTeamDelta(4, 4, 20, 10)).toBeNull()
@@ -1350,7 +1350,7 @@ describe('player role inference and Current roster only filter', () => {
     expect(syndraRow.roles).toEqual(['Top', 'Mid'])
     expect(syndraRow.roleSource).toBe('inferred')
     expect(formatRowRolesLabel(syndraRow.roles, syndraRow.roleSource)).toBe(
-      'Top · Mid (inferred)',
+      'Top · Mid',
     )
 
     const viRow = aggFlexOnly.rows.find((r) => r.championName === 'Vi')!

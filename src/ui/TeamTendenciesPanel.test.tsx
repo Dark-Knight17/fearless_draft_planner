@@ -2,7 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
-import type { ImportedGame, ImportedSeries, ImportedTeam } from '../data/seriesImport'
+import type {
+  ImportedGame,
+  ImportedSeries,
+  ImportedTeam,
+} from '../data/seriesImport'
 import type { TeamTendenciesResult } from '../data/teamTendencies'
 import {
   DEFAULT_VISIBLE_TENDENCY_ROWS,
@@ -66,8 +70,10 @@ function makeSeries(
 }
 
 describe('TeamTendenciesPanel', () => {
-  const catalog = makeInventedCatalog(25)
-  const championsById = new Map(catalog.map((champion) => [champion.id, champion]))
+  const catalog = makeInventedCatalog(40)
+  const championsById = new Map(
+    catalog.map((champion) => [champion.id, champion]),
+  )
   const resolver = createChampionNameResolver(catalog)
 
   // TEAM_1 gets 14 distinct champions; Hero 01 is played 5 times (3-2 -> 60%, team is 3-2 -> 60% -> ±0)
@@ -132,128 +138,194 @@ describe('TeamTendenciesPanel', () => {
 
   const allSeries = [earlierSeries1, earlierSeries2, selectedSeries]
 
-  it('shows availability heading, baseline record, sort and window chips, Record column, Low sample tag, In both pools tag, and labelled Last played dates', () => {
-    const html = renderToStaticMarkup(
+  it('renders single-column ARIA team tabs, shared controls, vs team (pts) column, In both pools tag, and info toggletip', () => {
+    const team1Html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={selectedSeries}
         allSeries={allSeries}
         championsById={championsById}
         resolver={resolver}
+        initialActiveTeam="team1"
         initialSelectedGame={1}
       />,
     )
 
-    expect(html).toContain('Team tendencies')
-    expect(html).toContain('Availability for Game 1 of this series')
-    expect(html).toContain(TEAM_1.name)
-    expect(html).toContain(TEAM_2.name)
-    expect(html).toContain(
+    expect(team1Html).toContain('Team tendencies')
+    expect(team1Html).toContain('Availability for Game 1 of this series')
+
+    // ARIA tabs pattern reusing ConnectedButtonGroup
+    expect(team1Html).toContain('role="tablist"')
+    expect(team1Html).toContain('role="tab"')
+    expect(team1Html).toContain('role="tabpanel"')
+    expect(team1Html).toContain('aria-selected="true"')
+    expect(team1Html).toContain('aria-selected="false"')
+    expect(team1Html).toContain(TEAM_1.name)
+    expect(team1Html).toContain(TEAM_2.name)
+
+    // Single column: only one table rendered for the active team
+    const tableTags = team1Html.match(/<table[^>]*>/g) ?? []
+    expect(tableTags).toHaveLength(1)
+    expect(tableTags[0]).toContain('aria-labelledby="')
+    expect(tableTags[0]).toContain('aria-describedby="')
+
+    expect(team1Html).toContain(
       'Based on 5 games, 12 Mar – 4 Oct 2026 · Overall 3–2 · 60%',
     )
-    expect(html).toContain(
-      'Based on 5 games, 12 Mar – 4 Oct 2026 · Overall 2–3 · 40%',
+    expect(team1Html).toContain('>Low sample<')
+
+    // 4 columns: Champion, Games, Record, vs team (pts)
+    expect(team1Html).toContain('>Champion<')
+    expect(team1Html).toContain('>Games<')
+    expect(team1Html).toContain('>Record<')
+    expect(team1Html).toContain('>vs team (pts)<')
+    expect(team1Html).not.toContain('>Wins<')
+
+    // Record formatting and neutral ±0 delta with sr-only text; under 5 games shows nothing
+    expect(team1Html).toContain('3–2 · 60%')
+    expect(team1Html).toContain('>±0<')
+    expect(team1Html).toContain('Within 1 point of team average')
+    expect(team1Html).toContain('2–1')
+    expect(team1Html).not.toContain('2–1 ·')
+
+    // Labelled Last played dates & In both pools tag
+    expect(team1Html).toContain('Last played 4 Oct 2026')
+    expect(team1Html).toContain('Last played 12 Mar 2026')
+    expect(team1Html).toContain('>In both pools<')
+
+    // Info toggletip closed by default, notes hidden until opened
+    expect(team1Html).toContain('aria-label="About Team tendencies"')
+    expect(team1Html).toContain('aria-expanded="false"')
+    expect(team1Html).not.toContain(
+      'Shown when a team has fewer than 20 games in the current window.',
     )
-    expect(html).toContain('>Low sample<')
 
-    // Patch window filter chips and sort chips with aria-pressed
-    expect(html).toContain('>Same patch<')
-    expect(html).toContain('>Last 3 patches<')
-    expect(html).toContain('>All<')
-    expect(html).toContain('>Most played<')
-    expect(html).toContain('>Win rate<')
-    expect(html).toContain('>Most recent<')
-    expect(html).toContain('aria-pressed="true"')
-
-    // 3 columns: Champion, Games, Record
-    expect(html).toContain('>Champion<')
-    expect(html).toContain('>Games<')
-    expect(html).toContain('>Record<')
-    expect(html).not.toContain('>Wins<')
-    expect(html).not.toContain('>Last played<')
-
-    // Record formatting and vs-team delta (±0 on 60% vs 60%; none under 5 games)
-    expect(html).toContain('3–2 · 60%')
-    expect(html).toContain('>±0<')
-    expect(html).toContain('2–1')
-    expect(html).not.toContain('2–1 ·')
-
-    // Labelled Last played dates beneath champion names
-    expect(html).toContain('Last played 4 Oct 2026')
-    expect(html).toContain('Last played 12 Mar 2026')
-
-    // Hero 05 appears in both teams' available top 10 -> tagged In both pools
-    expect(html).toContain('>In both pools<')
-
-    // Tables link to headings and sample lines
-    const tableTags = html.match(/<table[^>]*>/g) ?? []
-    expect(tableTags).toHaveLength(2)
-    for (const tag of tableTags) {
-      expect(tag).toContain('aria-labelledby="')
-      expect(tag).toContain('aria-describedby="')
-    }
-
-    // Without draft actions loaded, panel shows "Ban data not loaded" and nothing breaks
-    expect(html).toContain('Ban data not loaded')
-    expect(html).not.toContain('Their bans')
-    expect(html).not.toContain('Banned against them')
-  })
-
-  it('places available rows first, counts top 10 on available only, and collapses locked champions into an expandable group with lock sources', () => {
-    const collapsedHtml = renderToStaticMarkup(
+    // Info toggletip open state shows all explanatory notes
+    const infoOpenHtml = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={selectedSeries}
         allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+        initialInfoOpen
+      />,
+    )
+    expect(infoOpenHtml).toContain('aria-expanded="true"')
+    expect(infoOpenHtml).toContain(
+      'Games with at least 3 of this series&#x27; starting players.',
+    )
+    expect(infoOpenHtml).toContain(
+      'Inferred from each player&#x27;s picks across the loaded data.',
+    )
+    expect(infoOpenHtml).toContain('Falls back to typical champion roles')
+    expect(infoOpenHtml).toContain(
+      'Shown when a team has fewer than 20 games in the current window.',
+    )
+
+    // Switching to team2 tab keeps global window/sort filters and shows team2 data
+    const team2Html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={selectedSeries}
+        allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+        initialActiveTeam="team2"
+        initialWindow="same-patch"
+        initialSort="win-rate"
+      />,
+    )
+    expect(team2Html).toContain(
+      'Based on 2 games, 4 Oct 2026 · Overall 1–1 · 50%',
+    )
+    expect(team2Html).toContain('aria-pressed="true"')
+    expect(team2Html).toContain('Ban data not loaded')
+  })
+
+  it('places available rows first, collapses locked champions, and paginates with Show 20 more and Show top 10', () => {
+    // Give TEAM_1 35 available champions across 7 games so we exercise 10 -> 30 -> 35 -> 10
+    const manyGames: ImportedGame[] = Array.from({ length: 7 }, (_, index) => {
+      const start = index * 5 + 1
+      const picks = [
+        `Hero ${String(start).padStart(2, '0')}`,
+        `Hero ${String(start + 1).padStart(2, '0')}`,
+        `Hero ${String(start + 2).padStart(2, '0')}`,
+        `Hero ${String(start + 3).padStart(2, '0')}`,
+        `Hero ${String(start + 4).padStart(2, '0')}`,
+      ]
+      return makeGame(index + 1, TEAM_1.id, picks, ['Hero 36'])
+    })
+    const bigHist = makeSeries('s-big-hist', '2026-08-01T12:00:00Z', manyGames)
+    const bigCur = makeSeries('s-big-cur', '2026-10-10T12:00:00Z', [
+      makeGame(1, TEAM_1.id, ['Hero 01'], ['Hero 02']),
+      makeGame(2, TEAM_2.id, ['Hero 03'], ['Hero 04']),
+    ])
+
+    // Initial: top 10 available, Show 20 more visible, Show top 10 absent, 2 locked collapsed
+    const page1Html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={bigCur}
+        allSeries={[bigHist, bigCur]}
         championsById={championsById}
         resolver={resolver}
         initialSelectedGame={2}
       />,
     )
+    expect(page1Html).toContain('Locked in this series (2)')
+    expect(page1Html.match(/data-lock-status="Available"/g) ?? []).toHaveLength(
+      DEFAULT_VISIBLE_TENDENCY_ROWS,
+    )
+    expect(page1Html).toContain('>Show 20 more<')
+    expect(page1Html).not.toContain('>Show top 10<')
 
-    expect(collapsedHtml).toContain('Availability for Game 2 of this series')
-    expect(collapsedHtml).toContain('aria-expanded="false"')
-    expect(collapsedHtml).toContain('Locked in this series (3)')
-    expect(collapsedHtml).not.toContain('data-lock-status="Locked"')
-    const availableRows =
-      collapsedHtml.match(/data-lock-status="Available"/g) ?? []
-    expect(availableRows).toHaveLength(DEFAULT_VISIBLE_TENDENCY_ROWS + 4)
-    expect(collapsedHtml).toContain('>Show all<')
+    // After first Show 20 more (30 visible of 33 available): both buttons visible
+    const page2Html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={bigCur}
+        allSeries={[bigHist, bigCur]}
+        championsById={championsById}
+        resolver={resolver}
+        initialSelectedGame={2}
+        initialVisiblePickCount={30}
+      />,
+    )
+    expect(page2Html.match(/data-lock-status="Available"/g) ?? []).toHaveLength(
+      30,
+    )
+    expect(page2Html).toContain('>Show 20 more<')
+    expect(page2Html).toContain('>Show top 10<')
 
+    // After second Show 20 more (all 33 visible): only Show top 10 visible
+    const page3Html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={bigCur}
+        allSeries={[bigHist, bigCur]}
+        championsById={championsById}
+        resolver={resolver}
+        initialSelectedGame={2}
+        initialVisiblePickCount={50}
+      />,
+    )
+    expect(page3Html.match(/data-lock-status="Available"/g) ?? []).toHaveLength(
+      33,
+    )
+    expect(page3Html).not.toContain('>Show 20 more<')
+    expect(page3Html).toContain('>Show top 10<')
+
+    // Expanded locked group keeps full lock sources
     const expandedLockedHtml = renderToStaticMarkup(
       <TeamTendenciesPanel
-        series={selectedSeries}
-        allSeries={allSeries}
+        series={bigCur}
+        allSeries={[bigHist, bigCur]}
         championsById={championsById}
         resolver={resolver}
         initialSelectedGame={2}
         initialExpandedLockedTeamIds={[TEAM_1.id]}
       />,
     )
-
-    expect(expandedLockedHtml).toContain('aria-expanded="true"')
-    expect(expandedLockedHtml).toContain('data-lock-status="Locked"')
     expect(expandedLockedHtml).toContain('Locked · G1 · picked by Cinder Hawks')
     expect(expandedLockedHtml).toContain('Locked · G1 · picked by Glass Harbor')
-
-    const expandedAvailableHtml = renderToStaticMarkup(
-      <TeamTendenciesPanel
-        series={selectedSeries}
-        allSeries={allSeries}
-        championsById={championsById}
-        resolver={resolver}
-        initialSelectedGame={2}
-        initialExpandedTeamIds={[TEAM_1.id]}
-      />,
-    )
-
-    const allAvailableRows =
-      expandedAvailableHtml.match(/data-lock-status="Available"/g) ?? []
-    expect(allAvailableRows).toHaveLength(12 + 4)
-    expect(expandedAvailableHtml).toContain(
-      `>Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS}<`,
-    )
   })
 
-  it('shows approximate roles with "(approx.)", Flex tags, role filter chips, available-only role counts, and vs-team deltas', () => {
+  it('embeds counts in scrollable role chips with accessible names, removes separate Available line, and colours vs-team deltas with sr-only text', () => {
     const roleCatalog: Champion[] = [
       { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
       { id: 'Gragas', name: 'Gragas', iconUrl: 'https://example.test/Gragas.png', tags: ['Fighter'] },
@@ -265,7 +337,7 @@ describe('TeamTendenciesPanel', () => {
     const roleResolver = createChampionNameResolver(roleCatalog)
 
     // 10 earlier games: TEAM_1 wins 4 (40% baseline)
-    // Ornn: 4-1 (80% -> +40 vs team); Gragas: 0-5 (0% -> −40 vs team); Jinx: 4-6 (40% -> ±0)
+    // Ornn: 4-1 (80% -> +40); Gragas: 0-5 (0% -> −40); Jinx: 4-6 (40% -> ±0)
     const histGames = Array.from({ length: 10 }, (_, index) =>
       makeGame(
         index + 1,
@@ -276,7 +348,11 @@ describe('TeamTendenciesPanel', () => {
         ['Ahri'],
       ),
     )
-    const histSeries = makeSeries('s-roles-hist', '2026-08-01T12:00:00Z', histGames)
+    const histSeries = makeSeries(
+      's-roles-hist',
+      '2026-08-01T12:00:00Z',
+      histGames,
+    )
     const currentSeries = makeSeries('s-roles-cur', '2026-10-10T12:00:00Z', [
       makeGame(1, TEAM_1.id, ['Ornn'], ['Ahri']),
       makeGame(2, TEAM_2.id, ['Gragas'], ['Jinx']),
@@ -291,11 +367,19 @@ describe('TeamTendenciesPanel', () => {
         initialSelectedGame={1}
       />,
     )
-    expect(htmlGame1).toContain('+40 vs team')
-    expect(htmlGame1).toContain('−40 vs team')
-    expect(htmlGame1).toContain('>±0<')
 
-    const html = renderToStaticMarkup(
+    // Coloured positive/negative deltas and uncoloured ±0 with sr-only text
+    expect(htmlGame1).toContain('text-semi-prio')
+    expect(htmlGame1).toContain('>+40<')
+    expect(htmlGame1).toContain('40 points above team average')
+    expect(htmlGame1).toContain('text-error')
+    expect(htmlGame1).toContain('>−40<')
+    expect(htmlGame1).toContain('40 points below team average')
+    expect(htmlGame1).toContain('>±0<')
+    expect(htmlGame1).toContain('Within 1 point of team average')
+
+    // Game 2 locks Ornn and Ahri; available for TEAM_1: Gragas (Top · Jungle), Jinx (Bot), Nautilus (Support)
+    const htmlGame2 = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={currentSeries}
         allSeries={[histSeries, currentSeries]}
@@ -305,21 +389,27 @@ describe('TeamTendenciesPanel', () => {
       />,
     )
 
-    // Game 1 locked Ornn and Ahri; available for TEAM_1 are Gragas (Top · Jungle), Jinx (Bot), Nautilus (Support)
-    expect(html).toContain(
-      'Available (approx.): Top 1 · Jungle 1 · Mid 0 · Bot 1 · Support 1',
-    )
-    expect(html).toContain('Roles are approximate (typical champion role).')
-    expect(html).toContain('Top · Jungle (approx.) · Last played 1 Aug 2026')
-    expect(html).toContain('>Flex<')
-    expect(html).toContain('−40 vs team')
-    expect(html).toContain('>Top<')
-    expect(html).toContain('>Jungle<')
-    expect(html).toContain('>Mid<')
-    expect(html).toContain('>Bot<')
-    expect(html).toContain('>Support<')
+    // Separate "Available (approx.):" line removed; counts embedded into role chips with accessible names
+    expect(htmlGame2).not.toContain('Available (approx.):')
+    expect(htmlGame2).not.toContain('Available (inferred):')
+    expect(htmlGame2).toContain('overflow-x-auto')
+    expect(htmlGame2).toContain('>All<')
+    expect(htmlGame2).toContain('aria-label="Top 1 available"')
+    expect(htmlGame2).toContain('>Top 1<')
+    expect(htmlGame2).toContain('aria-label="Jungle 1 available"')
+    expect(htmlGame2).toContain('>Jungle 1<')
+    expect(htmlGame2).toContain('aria-label="Mid 0 available"')
+    expect(htmlGame2).toContain('>Mid 0<')
+    expect(htmlGame2).toContain('aria-label="Bot 1 available"')
+    expect(htmlGame2).toContain('>Bot 1<')
+    expect(htmlGame2).toContain('aria-label="Support 1 available"')
+    expect(htmlGame2).toContain('>Support 1<')
 
-    // Filtering TEAM_1 to Jungle shows only Gragas
+    // Fallback approx. role rows keep "(approx.)"
+    expect(htmlGame2).toContain('Top · Jungle (approx.) · Last played 1 Aug 2026')
+    expect(htmlGame2).toContain('>Flex<')
+
+    // Role filter stays applied across team tabs
     const filteredHtml = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={currentSeries}
@@ -327,21 +417,23 @@ describe('TeamTendenciesPanel', () => {
         championsById={roleChampionsById}
         resolver={roleResolver}
         initialSelectedGame={2}
-        initialRoleByTeamId={{ [TEAM_1.id]: 'Jungle' }}
+        initialRole="Jungle"
       />,
     )
     expect(filteredHtml).toContain('Gragas')
     expect(filteredHtml).not.toContain('Nautilus')
   })
 
-  it('shows date window chips when the selected series has no patch data, shows Low sample at 19 games, and hides Low sample at 20 games', () => {
+  it('shows date window chips when no patch data exists and toggles Low sample at 19 vs 20 games', () => {
     const games19 = Array.from({ length: 19 }, (_, index) =>
       makeGame(index + 1, TEAM_1.id, ['Hero 01'], ['Hero 02']),
     )
     const history19 = makeSeries('series-19', '2026-08-01T12:00:00Z', games19)
-    const unpatchedSelected = makeSeries('series-unpatched', '2026-10-10T12:00:00Z', [
-      makeGame(1, TEAM_1.id, ['Hero 03'], ['Hero 04']),
-    ])
+    const unpatchedSelected = makeSeries(
+      'series-unpatched',
+      '2026-10-10T12:00:00Z',
+      [makeGame(1, TEAM_1.id, ['Hero 03'], ['Hero 04'])],
+    )
 
     const html19 = renderToStaticMarkup(
       <TeamTendenciesPanel
@@ -351,12 +443,9 @@ describe('TeamTendenciesPanel', () => {
         resolver={resolver}
       />,
     )
-
     expect(html19).toContain('>Last 3 months<')
     expect(html19).toContain('>Last 6 months<')
-    expect(html19).toContain('>All<')
     expect(html19).not.toContain('>Same patch<')
-    expect(html19).toContain('Based on 19 games, 1 Aug 2026 · Overall 19–0 · 100%')
     expect(html19).toContain('>Low sample<')
 
     const games20 = Array.from({ length: 20 }, (_, index) =>
@@ -372,8 +461,6 @@ describe('TeamTendenciesPanel', () => {
         resolver={resolver}
       />,
     )
-
-    expect(html20).toContain('Based on 20 games, 1 Aug 2026 · Overall 20–0 · 100%')
     expect(html20).not.toContain('>Low sample<')
   })
 
@@ -395,25 +482,27 @@ describe('TeamTendenciesPanel', () => {
         accent="team1"
         result={emptyResult}
         hasDraftData={false}
-        canFilterCurrentRoster={false}
-        currentRosterOnly={false}
-        allAvailableRows={[]}
         availableRows={[]}
         lockedRows={[]}
         selectedRole="All"
         lockInfoByKey={new Map()}
         sharedAvailableTopKeys={new Set()}
         championsById={championsById}
-        expanded={false}
+        visiblePickLimit={DEFAULT_VISIBLE_TENDENCY_ROWS}
+        theirBansVisibleLimit={DEFAULT_VISIBLE_TENDENCY_ROWS}
+        bannedAgainstVisibleLimit={DEFAULT_VISIBLE_TENDENCY_ROWS}
         lockedExpanded={false}
         theirBansExpanded={false}
         bannedAgainstExpanded={false}
-        onSelectRole={vi.fn()}
-        onToggleCurrentRoster={vi.fn()}
-        onToggleExpand={vi.fn()}
+        onShowMorePicks={vi.fn()}
+        onCollapsePicks={vi.fn()}
         onToggleLocked={vi.fn()}
         onToggleTheirBans={vi.fn()}
+        onShowMoreTheirBans={vi.fn()}
+        onCollapseTheirBans={vi.fn()}
         onToggleBannedAgainst={vi.fn()}
+        onShowMoreBannedAgainst={vi.fn()}
+        onCollapseBannedAgainst={vi.fn()}
       />,
     )
 
@@ -422,42 +511,27 @@ describe('TeamTendenciesPanel', () => {
     expect(html).not.toContain('Low sample')
   })
 
-  it('shows Presence, pick phase, and collapsible Their bans / Banned against them sections when draft actions are loaded', () => {
-    const g1: ImportedGame = {
-      gameNumber: 1,
-      finished: true,
-      winnerTeamId: TEAM_1.id,
-      picksByTeamId: {
-        [TEAM_1.id]: ['Hero 01', 'Hero 02'],
-        [TEAM_2.id]: ['Hero 03'],
-      },
-      draftActions: [
-        { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: 'Hero 10' },
-        { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Hero 11' },
-        { sequence: 7, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 01' },
-        { sequence: 18, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 02' },
-        { sequence: 8, teamId: TEAM_2.id, action: 'pick', champion: 'Hero 03' },
-      ],
-    }
-    const g2: ImportedGame = {
-      gameNumber: 2,
-      finished: true,
-      winnerTeamId: TEAM_2.id,
-      picksByTeamId: {
-        [TEAM_1.id]: ['Hero 01'],
-        [TEAM_2.id]: ['Hero 03'],
-      },
-      draftActions: [
-        { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: 'Hero 10' },
-        { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Hero 11' },
-        { sequence: 10, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 01' },
-        { sequence: 17, teamId: TEAM_2.id, action: 'pick', champion: 'Hero 03' },
-      ],
-    }
-    const draftHist = makeSeries('s-draft-ui-hist', '2026-09-01T12:00:00Z', [
-      g1,
-      g2,
-    ])
+  it('shows ban tags only when locked ("Locked · G1"), omits Available text on ban rows, and paginates long ban lists', () => {
+    // 14 banned champions so Their bans paginates (10 initially -> Show 20 more -> Show top 10)
+    const banGames: ImportedGame[] = Array.from({ length: 14 }, (_, index) => {
+      const banChamp = `Hero ${String(index + 10).padStart(2, '0')}`
+      return {
+        gameNumber: index + 1,
+        finished: true,
+        winnerTeamId: TEAM_1.id,
+        picksByTeamId: {
+          [TEAM_1.id]: ['Hero 01'],
+          [TEAM_2.id]: ['Hero 03'],
+        },
+        draftActions: [
+          { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: banChamp },
+          { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Hero 35' },
+          { sequence: 7, teamId: TEAM_1.id, action: 'pick', champion: 'Hero 01' },
+          { sequence: 8, teamId: TEAM_2.id, action: 'pick', champion: 'Hero 03' },
+        ],
+      }
+    })
+    const draftHist = makeSeries('s-draft-ui-hist', '2026-09-01T12:00:00Z', banGames)
     const draftCurrent = makeSeries('s-draft-ui-cur', '2026-10-10T12:00:00Z', [
       makeGame(1, TEAM_1.id, ['Hero 10'], ['Hero 04']),
       makeGame(2, TEAM_2.id, ['Hero 05'], ['Hero 06']),
@@ -479,24 +553,51 @@ describe('TeamTendenciesPanel', () => {
     )
 
     expect(html).not.toContain('Ban data not loaded')
-    // Presence & pick phase text on pick rows
-    expect(html).toContain('Presence 100% · 1st phase')
-    expect(html).toContain('Presence 50% · 2nd phase')
-    expect(html).toContain('Presence 100% · Both')
-
-    // Collapsible ban sections with aria-expanded and counts
-    expect(html).toContain('Their bans (1)')
+    expect(html).toContain('Their bans (14)')
     expect(html).toContain('Banned against them (1)')
-    expect(html).toContain('Banned in 2 of 2')
 
-    // Hero 10 was banned by TEAM_1 twice (never picked earlier) and picked in Game 1 of current series -> Locked in Their bans, NOT in pick rows
-    expect(html).toContain('Locked · G1 · picked by Cinder Hawks')
-    const pickRows =
-      html.match(/<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/g) ?? []
-    expect(pickRows.some((row) => row.includes('Hero 10'))).toBe(false)
+    // Ban rows show "Locked · G1" for locked Hero 10 and NOTHING ("Available" absent) for unlocked bans
+    const banRowMatches =
+      html.match(/<tr[^>]*data-ban-row=""[^>]*>[\s\S]*?<\/tr>/g) ?? []
+    expect(banRowMatches).toHaveLength(11) // 10 visible in Their bans + 1 in Banned against them
+    const lockedBanRow = banRowMatches.find((row) => row.includes('Hero 10'))
+    expect(lockedBanRow).toBeDefined()
+    expect(lockedBanRow).toContain('Locked · G1')
+    expect(lockedBanRow).not.toContain('picked by')
+
+    const unlockedBanRows = banRowMatches.filter(
+      (row) => !row.includes('Hero 10'),
+    )
+    expect(unlockedBanRows.length).toBeGreaterThan(0)
+    for (const row of unlockedBanRows) {
+      expect(row).not.toContain('>Available<')
+      expect(row).not.toContain('Locked ·')
+    }
+
+    // Long ban list shows Show 20 more initially and Show top 10 once expanded
+    expect(html).toContain('>Show 20 more<')
+    expect(html).not.toContain('>Show top 10<')
+
+    const expandedBansHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={draftCurrent}
+        allSeries={[draftHist, draftCurrent]}
+        hasDraftActions
+        championsById={championsById}
+        resolver={resolver}
+        initialSelectedGame={2}
+        initialExpandedBanSectionKeys={[`${TEAM_1.id}:their`]}
+        initialVisibleBanCountBySectionKey={{ [`${TEAM_1.id}:their`]: 30 }}
+      />,
+    )
+    expect(
+      expandedBansHtml.match(/<tr[^>]*data-ban-row=""[^>]*>/g) ?? [],
+    ).toHaveLength(14)
+    expect(expandedBansHtml).not.toContain('>Show 20 more<')
+    expect(expandedBansHtml).toContain('>Show top 10<')
   })
 
-  it('shows inferred player roles, approx. fallback rows, Flex across player roles, and Current roster only toggle without ever rendering player IDs', () => {
+  it('shows inferred roles without "(inferred)", keeps "(approx.)" on fallback rows, applies shared Current roster only across tabs, and never renders player IDs', () => {
     const roleCatalog: Champion[] = [
       { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
       { id: 'Sion', name: 'Sion', iconUrl: 'https://example.test/Sion.png', tags: ['Tank'] },
@@ -540,85 +641,27 @@ describe('TeamTendenciesPanel', () => {
       ],
     })
 
-    // 5 earlier games with starting players p-top, p-jg, p-mid, p-bot, p-sup (establishes >=5 games & 100% roles)
-    // Game 5 swaps Ahri onto p-top and Ornn onto p-mid -> Ahri is Top · Mid (inferred) + Flex.
-    // Game 6 has only 2 of the 5 starters + sub p-sub (1 game -> approx. fallback on Kennen) and loses.
     const histGames: ImportedGame[] = [
-      makeRosterGame(
-        1,
-        TEAM_1.id,
-        [
-          { champion: 'Ornn', playerId: 'secret-pid-top' },
-          { champion: 'Vi', playerId: 'secret-pid-jg' },
-          { champion: 'Ahri', playerId: 'secret-pid-mid' },
-          { champion: 'Jinx', playerId: 'secret-pid-bot' },
-          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
-        ],
-        [
-          { champion: 'Sion', playerId: 'secret-opp-1' },
-          { champion: 'Vi', playerId: 'secret-opp-2' },
-          { champion: 'Orianna', playerId: 'secret-opp-3' },
-          { champion: 'Jinx', playerId: 'secret-opp-4' },
-          { champion: 'Nautilus', playerId: 'secret-opp-5' },
-        ],
-        'Orianna',
-      ),
-      makeRosterGame(
-        2,
-        TEAM_1.id,
-        [
-          { champion: 'Ornn', playerId: 'secret-pid-top' },
-          { champion: 'Vi', playerId: 'secret-pid-jg' },
-          { champion: 'Ahri', playerId: 'secret-pid-mid' },
-          { champion: 'Jinx', playerId: 'secret-pid-bot' },
-          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
-        ],
-        [
-          { champion: 'Sion', playerId: 'secret-opp-1' },
-          { champion: 'Vi', playerId: 'secret-opp-2' },
-          { champion: 'Orianna', playerId: 'secret-opp-3' },
-          { champion: 'Jinx', playerId: 'secret-opp-4' },
-          { champion: 'Nautilus', playerId: 'secret-opp-5' },
-        ],
-        'Orianna',
-      ),
-      makeRosterGame(
-        3,
-        TEAM_1.id,
-        [
-          { champion: 'Ornn', playerId: 'secret-pid-top' },
-          { champion: 'Vi', playerId: 'secret-pid-jg' },
-          { champion: 'Ahri', playerId: 'secret-pid-mid' },
-          { champion: 'Jinx', playerId: 'secret-pid-bot' },
-          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
-        ],
-        [
-          { champion: 'Sion', playerId: 'secret-opp-1' },
-          { champion: 'Vi', playerId: 'secret-opp-2' },
-          { champion: 'Orianna', playerId: 'secret-opp-3' },
-          { champion: 'Jinx', playerId: 'secret-opp-4' },
-          { champion: 'Nautilus', playerId: 'secret-opp-5' },
-        ],
-        'Orianna',
-      ),
-      makeRosterGame(
-        4,
-        TEAM_1.id,
-        [
-          { champion: 'Ornn', playerId: 'secret-pid-top' },
-          { champion: 'Vi', playerId: 'secret-pid-jg' },
-          { champion: 'Ahri', playerId: 'secret-pid-mid' },
-          { champion: 'Jinx', playerId: 'secret-pid-bot' },
-          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
-        ],
-        [
-          { champion: 'Sion', playerId: 'secret-opp-1' },
-          { champion: 'Vi', playerId: 'secret-opp-2' },
-          { champion: 'Orianna', playerId: 'secret-opp-3' },
-          { champion: 'Jinx', playerId: 'secret-opp-4' },
-          { champion: 'Nautilus', playerId: 'secret-opp-5' },
-        ],
-        'Orianna',
+      ...Array.from({ length: 4 }, (_, index) =>
+        makeRosterGame(
+          index + 1,
+          TEAM_1.id,
+          [
+            { champion: 'Ornn', playerId: 'secret-pid-top' },
+            { champion: 'Vi', playerId: 'secret-pid-jg' },
+            { champion: 'Ahri', playerId: 'secret-pid-mid' },
+            { champion: 'Jinx', playerId: 'secret-pid-bot' },
+            { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+          ],
+          [
+            { champion: 'Sion', playerId: 'secret-opp-1' },
+            { champion: 'Vi', playerId: 'secret-opp-2' },
+            { champion: 'Orianna', playerId: 'secret-opp-3' },
+            { champion: 'Jinx', playerId: 'secret-opp-4' },
+            { champion: 'Nautilus', playerId: 'secret-opp-5' },
+          ],
+          'Orianna',
+        ),
       ),
       makeRosterGame(
         5,
@@ -651,10 +694,10 @@ describe('TeamTendenciesPanel', () => {
           { champion: 'Nautilus', playerId: 'secret-pid-sup' },
         ],
         [
-          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Sion', playerId: 'secret-opp-old-1' },
           { champion: 'Vi', playerId: 'secret-opp-2' },
-          { champion: 'Ahri', playerId: 'secret-opp-3' },
-          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Ahri', playerId: 'secret-opp-old-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-old-4' },
           { champion: 'Nautilus', playerId: 'secret-opp-5' },
         ],
         'Kennen',
@@ -691,50 +734,57 @@ describe('TeamTendenciesPanel', () => {
         hasDraftActions
         championsById={roleChampionsById}
         resolver={roleResolver}
+        initialActiveTeam="team1"
         initialSelectedGame={1}
         initialExpandedBanSectionKeys={[`${TEAM_1.id}:their`]}
       />,
     )
 
-    // Toggle and exact helper text visible; no per-role "New player" line; zero player IDs leaked
     expect(allOffHtml).toContain('>Current roster only<')
-    expect(allOffHtml).toContain(
-      'Games with at least 3 of this series&#x27; starting players',
-    )
-    expect(allOffHtml).not.toContain('New player')
     expect(allOffHtml).not.toContain('secret-pid-')
     expect(allOffHtml).not.toContain('secret-opp-')
 
-    // All 6 games counted when toggle is off (5-1 -> 83%)
-    expect(allOffHtml).toContain(
-      'Based on 6 games, 1 Sept 2026 · Overall 5–1 · 83%',
-    )
-    // Inferred role labels, Flex across Top+Mid players, and approx. fallback for sub (<5 games)
-    expect(allOffHtml).toContain('Available (inferred):')
-    expect(allOffHtml).toContain('Top · Mid (inferred) · Last played 1 Sept 2026')
+    // Inferred roles omit "(inferred)"; fallback rows keep "(approx.)"
+    expect(allOffHtml).not.toContain('(inferred)')
+    expect(allOffHtml).toContain('Top · Mid · Last played 1 Sept 2026')
     expect(allOffHtml).toContain('>Flex<')
     expect(allOffHtml).toContain('Top (approx.) · Last played 1 Sept 2026')
-    expect(allOffHtml).toContain('Banned in 5 of 6')
 
-    // With Current roster only ON for TEAM_1: game 6 (2/5 starters + Kennen) is excluded
-    const rosterOnHtml = renderToStaticMarkup(
+    // Shared Current roster only filters both team1 and team2 when switching tabs
+    const team1RosterOnHtml = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={currentSeries}
         allSeries={[histSeries, currentSeries]}
         hasDraftActions
         championsById={roleChampionsById}
         resolver={roleResolver}
+        initialActiveTeam="team1"
         initialSelectedGame={1}
-        initialCurrentRosterTeamIds={[TEAM_1.id]}
+        initialCurrentRosterOnly
         initialExpandedBanSectionKeys={[`${TEAM_1.id}:their`]}
       />,
     )
-
-    expect(rosterOnHtml).toContain(
+    expect(team1RosterOnHtml).toContain(
       'Based on 5 games, 1 Sept 2026 · Overall 5–0 · 100%',
     )
-    expect(rosterOnHtml).toContain('Banned in 5 of 5')
-    expect(rosterOnHtml).not.toContain('Kennen')
-    expect(rosterOnHtml).not.toContain('secret-pid-')
+    expect(team1RosterOnHtml).toContain('Banned in 5 of 5')
+    expect(team1RosterOnHtml).not.toContain('Kennen')
+
+    const team2RosterOnHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={currentSeries}
+        allSeries={[histSeries, currentSeries]}
+        hasDraftActions
+        championsById={roleChampionsById}
+        resolver={roleResolver}
+        initialActiveTeam="team2"
+        initialSelectedGame={1}
+        initialCurrentRosterOnly
+      />,
+    )
+    expect(team2RosterOnHtml).toContain(
+      'Based on 5 games, 1 Sept 2026 · Overall 0–5 · 0%',
+    )
+    expect(team2RosterOnHtml).not.toContain('secret-opp-')
   })
 })
