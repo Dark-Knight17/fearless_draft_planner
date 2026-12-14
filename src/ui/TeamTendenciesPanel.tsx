@@ -69,19 +69,19 @@ import {
 
 export { DEFAULT_VISIBLE_TENDENCY_ROWS }
 
-const PATCH_WINDOW_OPTIONS: readonly {
+interface WindowChipOption {
   value: TendencyTimeWindow
   label: string
-}[] = [
+  ariaLabel?: string
+}
+
+const PATCH_WINDOW_OPTIONS: readonly WindowChipOption[] = [
   { value: 'same-patch', label: 'Same patch' },
-  { value: 'last-3-patches', label: 'Last 3 patches' },
+  { value: 'last-3-patches', label: 'Last 3', ariaLabel: 'Last 3 patches' },
   { value: 'all', label: 'All patches' },
 ]
 
-const DATE_WINDOW_OPTIONS: readonly {
-  value: TendencyTimeWindow
-  label: string
-}[] = [
+const DATE_WINDOW_OPTIONS: readonly WindowChipOption[] = [
   { value: 'last-3-months', label: 'Last 3 months' },
   { value: 'last-6-months', label: 'Last 6 months' },
   { value: 'all', label: 'All dates' },
@@ -150,7 +150,7 @@ export interface TeamTendencyCardProps {
 
 function getWindowOptions(
   mode: TendencyWindowMode,
-): readonly { value: TendencyTimeWindow; label: string }[] {
+): readonly WindowChipOption[] {
   return mode === 'patch' ? PATCH_WINDOW_OPTIONS : DATE_WINDOW_OPTIONS
 }
 
@@ -1147,18 +1147,53 @@ export function TeamTendenciesPanel({
   }, [])
 
   useEffect(() => {
-    updateRoleFade()
+    let cancelled = false
+    const runUpdate = () => {
+      if (!cancelled) {
+        updateRoleFade()
+      }
+    }
+
+    runUpdate()
+    const frameId =
+      typeof requestAnimationFrame === 'function'
+        ? requestAnimationFrame(runUpdate)
+        : null
+
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(runUpdate)
+    }
+
     const element = roleScrollerRef.current
     if (element === null) {
-      return
+      return () => {
+        cancelled = true
+        if (frameId !== null && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(frameId)
+        }
+      }
     }
+
     if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(() => updateRoleFade())
+      const observer = new ResizeObserver(runUpdate)
       observer.observe(element)
-      return () => observer.disconnect()
+      return () => {
+        cancelled = true
+        if (frameId !== null && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(frameId)
+        }
+        observer.disconnect()
+      }
     }
-    window.addEventListener('resize', updateRoleFade)
-    return () => window.removeEventListener('resize', updateRoleFade)
+
+    window.addEventListener('resize', runUpdate)
+    return () => {
+      cancelled = true
+      if (frameId !== null && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(frameId)
+      }
+      window.removeEventListener('resize', runUpdate)
+    }
   }, [updateRoleFade, activeAvailableRoleCounts, selectedRole])
 
   const activeAvailableSorted = useMemo(
@@ -1398,6 +1433,7 @@ export function TeamTendenciesPanel({
               <FilterChip
                 key={option.value}
                 selected={effectiveWindow === option.value}
+                ariaLabel={option.ariaLabel}
                 onClick={() => setSelectedWindow(option.value)}
               >
                 {option.label}
@@ -1494,7 +1530,7 @@ export function TeamTendenciesPanel({
               <div
                 aria-hidden="true"
                 data-role-scroll-fade=""
-                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-surface to-surface/0 medium:hidden"
+                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-surface via-surface/80 to-surface/0 medium:hidden"
               />
             )}
           </div>

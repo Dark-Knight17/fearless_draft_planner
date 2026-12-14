@@ -185,7 +185,10 @@ describe('TeamTendenciesPanel', () => {
     expectLabelledGroup(html, 'Sort')
     expectLabelledGroup(html, 'Role')
 
-    // Renamed All chips
+    // Renamed window & role chips with accessible names starting with visible text
+    expect(html).toContain('>Same patch<')
+    expect(html).toContain('aria-label="Last 3 patches"')
+    expect(html).toContain('>Last 3<')
     expect(html).toContain('>All patches<')
     expect(html).toContain('>All roles<')
     expect(html).not.toContain('>All<')
