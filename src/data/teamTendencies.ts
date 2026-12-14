@@ -21,6 +21,16 @@ export interface TendencyDateRange {
   latestMs: number
 }
 
+export type PickPhaseLabel = '1st phase' | '2nd phase' | 'Both'
+
+export interface TeamBanRow {
+  championKey: string
+  championId: string | null
+  championName: string
+  banCount: number
+  roles: readonly ChampionRole[]
+}
+
 export interface TeamTendencyRow {
   championKey: string
   championId: string | null
@@ -30,6 +40,8 @@ export interface TeamTendencyRow {
   lastPlayedIso: string
   lastPlayedMs: number
   roles: readonly ChampionRole[]
+  presencePct: number | null
+  pickPhase: PickPhaseLabel | null
 }
 
 export interface TeamTendenciesResult {
@@ -38,6 +50,9 @@ export interface TeamTendenciesResult {
   gameCount: number
   teamWins: number
   dateRange: TendencyDateRange | null
+  draftGameCount: number
+  theirBans: readonly TeamBanRow[]
+  bannedAgainstThem: readonly TeamBanRow[]
 }
 
 export type ChampionLockStatus = 'Available' | 'Locked'
@@ -271,6 +286,67 @@ interface ChampionAccumulator {
   lastPlayedMs: number
   lastPlayedIso: string
   roles: readonly ChampionRole[]
+  draftPickedGames: number
+  firstPhasePicks: number
+  secondPhasePicks: number
+  phasedPicks: number
+}
+
+interface BanAccumulator {
+  championKey: string
+  championId: string | null
+  championName: string
+  banCount: number
+  roles: readonly ChampionRole[]
+}
+
+export function hasImportedDraftActions(
+  allSeries: readonly ImportedSeries[],
+): boolean {
+  return allSeries.some((series) =>
+    series.games.some((game) => (game.draftActions?.length ?? 0) > 0),
+  )
+}
+
+export function computePresencePct(
+  pickedGames: number,
+  bannedGames: number,
+  totalGames: number,
+): number | null {
+  if (totalGames <= 0) {
+    return null
+  }
+  const safePicked = Math.max(0, pickedGames)
+  const safeBanned = Math.max(0, bannedGames)
+  return Math.round(((safePicked + safeBanned) / totalGames) * 100)
+}
+
+export function formatPresenceLabel(presencePct: number): string {
+  return `Presence ${presencePct}%`
+}
+
+export function classifyPickPhase(
+  firstPhasePicks: number,
+  secondPhasePicks: number,
+  totalPhasedPicks: number,
+): PickPhaseLabel | null {
+  if (totalPhasedPicks <= 0) {
+    return null
+  }
+  if (firstPhasePicks * 3 >= totalPhasedPicks * 2) {
+    return '1st phase'
+  }
+  if (secondPhasePicks * 3 >= totalPhasedPicks * 2) {
+    return '2nd phase'
+  }
+  return 'Both'
+}
+
+export function formatBanCountLabel(
+  banCount: number,
+  totalGames: number,
+): string {
+  return `Banned in ${banCount} of ${totalGames}`
 }
 
 export function aggregateTeamTendencies(
@@ -286,14 +362,19 @@ export function aggregateTeamTendencies(
   const window: TendencyTimeWindow = options.window ?? 'all'
   const roleResolver = options.roleResolver ?? getApproximateChampionRoles
 
+  const emptyResult: TeamTendenciesResult = {
+    teamId: normalizedTeamId,
+    rows: [],
+    gameCount: 0,
+    teamWins: 0,
+    dateRange: null,
+    draftGameCount: 0,
+    theirBans: [],
+    bannedAgainstThem: [],
+  }
+
   if (normalizedTeamId.length === 0 || cutoffMs === null) {
-    return {
-      teamId: normalizedTeamId,
-      rows: [],
-      gameCount: 0,
-      teamWins: 0,
-      dateRange: null,
-    }
+    return emptyResult
   }
 
   let minSeriesMs: number | null = null
@@ -307,13 +388,7 @@ export function aggregateTeamTendencies(
   if (window === 'same-patch' || window === 'last-3-patches') {
     const normalizedPatch = normalizePatchKey(options.selectedPatch)
     if (normalizedPatch === null) {
-      return {
-        teamId: normalizedTeamId,
-        rows: [],
-        gameCount: 0,
-        teamWins: 0,
-        dateRange: null,
-      }
+      return emptyResult
     }
     allowedPatches = getAllowedPatchesForWindow(
       allSeries,
@@ -324,8 +399,11 @@ export function aggregateTeamTendencies(
   }
 
   const byChampionKey = new Map<string, ChampionAccumulator>()
+  const theirBansMap = new Map<string, BanAccumulator>()
+  const bannedAgainstMap = new Map<string, BanAccumulator>()
   let gameCount = 0
   let teamWins = 0
+  let draftGameCount = 0
   let earliestMs: number | null = null
   let latestMs: number | null = null
 
@@ -414,6 +492,10 @@ export function aggregateTeamTendencies(
             lastPlayedMs: seriesMs,
             lastPlayedIso: seriesIso,
             roles: roleResolver(pick.championId, pick.championName),
+            draftPickedGames: 0,
+            firstPhasePicks: 0,
+            secondPhasePicks: 0,
+            phasedPicks: 0,
           })
         } else {
           existing.games += 1
@@ -426,13 +508,121 @@ export function aggregateTeamTendencies(
           }
         }
       }
+
+      if (game.draftActions !== undefined && game.draftActions.length > 0) {
+        draftGameCount += 1
+        const seenTeamBans = new Set<string>()
+        const seenOppBans = new Set<string>()
+        const seenDraftPicks = new Set<string>()
+
+        for (const draftAction of game.draftActions) {
+          const trimmedName = draftAction.champion.trim()
+          if (trimmedName.length === 0) continue
+          const { key, championId } = toChampionKey(trimmedName, resolver)
+          const catalogName =
+            championId !== null
+              ? championsById?.get(championId)?.name
+              : undefined
+          const championName = catalogName ?? trimmedName
+
+          if (draftAction.action === 'ban') {
+            if (draftAction.teamId === normalizedTeamId) {
+              if (!seenTeamBans.has(key)) {
+                seenTeamBans.add(key)
+                const existingBan = theirBansMap.get(key)
+                if (existingBan === undefined) {
+                  theirBansMap.set(key, {
+                    championKey: key,
+                    championId,
+                    championName,
+                    banCount: 1,
+                    roles: roleResolver(championId, championName),
+                  })
+                } else {
+                  existingBan.banCount += 1
+                }
+              }
+            } else if (!seenOppBans.has(key)) {
+              seenOppBans.add(key)
+              const existingBan = bannedAgainstMap.get(key)
+              if (existingBan === undefined) {
+                bannedAgainstMap.set(key, {
+                  championKey: key,
+                  championId,
+                  championName,
+                  banCount: 1,
+                  roles: roleResolver(championId, championName),
+                })
+              } else {
+                existingBan.banCount += 1
+              }
+            }
+          } else if (
+            draftAction.action === 'pick' &&
+            draftAction.teamId === normalizedTeamId &&
+            !seenDraftPicks.has(key)
+          ) {
+            seenDraftPicks.add(key)
+            const pickAcc = byChampionKey.get(key)
+            if (pickAcc !== undefined) {
+              pickAcc.draftPickedGames += 1
+              pickAcc.phasedPicks += 1
+              if (draftAction.sequence >= 7 && draftAction.sequence <= 12) {
+                pickAcc.firstPhasePicks += 1
+              } else if (
+                draftAction.sequence >= 17 &&
+                draftAction.sequence <= 20
+              ) {
+                pickAcc.secondPhasePicks += 1
+              }
+            }
+          }
+        }
+      }
     }
   }
 
-  const rows: TeamTendencyRow[] = sortTendencyRows(
-    [...byChampionKey.values()],
-    'most-played',
+  const unsortedRows: TeamTendencyRow[] = [...byChampionKey.values()].map(
+    (acc) => {
+      const teamBannedGames = theirBansMap.get(acc.championKey)?.banCount ?? 0
+      const presencePct =
+        draftGameCount > 0
+          ? computePresencePct(
+              acc.draftPickedGames,
+              teamBannedGames,
+              draftGameCount,
+            )
+          : null
+      const pickPhase = classifyPickPhase(
+        acc.firstPhasePicks,
+        acc.secondPhasePicks,
+        acc.phasedPicks,
+      )
+
+      return {
+        championKey: acc.championKey,
+        championId: acc.championId,
+        championName: acc.championName,
+        games: acc.games,
+        wins: acc.wins,
+        lastPlayedIso: acc.lastPlayedIso,
+        lastPlayedMs: acc.lastPlayedMs,
+        roles: acc.roles,
+        presencePct,
+        pickPhase,
+      }
+    },
   )
+
+  const rows: TeamTendencyRow[] = sortTendencyRows(unsortedRows, 'most-played')
+
+  const sortBans = (entries: Iterable<BanAccumulator>): TeamBanRow[] =>
+    [...entries].sort((left, right) => {
+      if (right.banCount !== left.banCount) {
+        return right.banCount - left.banCount
+      }
+      return left.championName.localeCompare(right.championName, 'en')
+    })
 
   const dateRange: TendencyDateRange | null =
     earliestMs !== null && latestMs !== null
@@ -450,6 +640,9 @@ export function aggregateTeamTendencies(
     gameCount,
     teamWins,
     dateRange,
+    draftGameCount,
+    theirBans: sortBans(theirBansMap.values()),
+    bannedAgainstThem: sortBans(bannedAgainstMap.values()),
   }
 }
 

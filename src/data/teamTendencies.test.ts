@@ -4,11 +4,15 @@ import { createChampionNameResolver } from './championResolver'
 import type { ImportedGame, ImportedSeries, ImportedTeam } from './seriesImport'
 import {
   aggregateTeamTendencies,
+  classifyPickPhase,
   comparePatchVersions,
+  computePresencePct,
   countAvailableChampionsByRole,
   filterTendencyRowsByRole,
   formatAvailableRoleCountsLine,
+  formatBanCountLabel,
   formatChampionLockLabel,
+  formatPresenceLabel,
   formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
@@ -151,6 +155,8 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
         roles: [],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Bramble',
@@ -161,6 +167,8 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
         roles: [],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Cinderwing',
@@ -171,6 +179,8 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
         roles: [],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Dawncrest',
@@ -181,6 +191,8 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
         roles: [],
+        presencePct: null,
+        pickPhase: null,
       },
     ])
   })
@@ -361,6 +373,9 @@ describe('aggregateTeamTendencies', () => {
       gameCount: 0,
       teamWins: 0,
       dateRange: null,
+      draftGameCount: 0,
+      theirBans: [],
+      bannedAgainstThem: [],
     })
     expect(formatTendencySampleLine(result.gameCount, result.dateRange)).toBe(
       'No earlier games for this team in the loaded data.',
@@ -537,6 +552,8 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-04T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T00:00:00Z'),
         roles: ['Top'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Bramble',
@@ -547,6 +564,8 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-03T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
         roles: ['Mid'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Cinderwing',
@@ -557,6 +576,8 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-02T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
         roles: ['Bot'],
+        presencePct: null,
+        pickPhase: null,
       },
     ]
 
@@ -784,6 +805,8 @@ describe('getSharedAvailableTopChampions', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: [],
+        presencePct: null,
+        pickPhase: null,
       }))
 
     const team1Available = makeRows([
@@ -880,6 +903,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-09T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-09T00:00:00Z'),
         roles: ['Top'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Alpha60',
@@ -890,6 +915,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: ['Mid'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Beta60MoreGames',
@@ -900,6 +927,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-05T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
         roles: ['Jungle'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Zeta60SameGames',
@@ -910,6 +939,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-05T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
         roles: ['Bot'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'TopRate',
@@ -920,6 +951,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-09-20T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-09-20T00:00:00Z'),
         roles: ['Support'],
+        presencePct: null,
+        pickPhase: null,
       },
     ]
 
@@ -953,6 +986,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: ['Top'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Gragas',
@@ -963,6 +998,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-02T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
         roles: ['Top', 'Jungle'],
+        presencePct: null,
+        pickPhase: null,
       },
       {
         championKey: 'Ahri',
@@ -973,6 +1010,8 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-03T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
         roles: ['Mid'],
+        presencePct: null,
+        pickPhase: null,
       },
     ]
 
@@ -997,5 +1036,120 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
     expect(formatAvailableRoleCountsLine(counts)).toBe(
       'Available (approx.): Top 1 · Jungle 1 · Mid 1 · Bot 0 · Support 0',
     )
+  })
+})
+
+describe('presence, pick phase, and bans aggregation', () => {
+  it('classifies pick phase at exact two-thirds boundaries', () => {
+    // 2/3 -> 1st phase; 1/3 -> Both; 3/5 (60%) -> Both; 4/6 (66.7%) -> 1st phase
+    expect(classifyPickPhase(2, 1, 3)).toBe('1st phase')
+    expect(classifyPickPhase(1, 2, 3)).toBe('2nd phase')
+    expect(classifyPickPhase(3, 2, 5)).toBe('Both')
+    expect(classifyPickPhase(2, 3, 5)).toBe('Both')
+    expect(classifyPickPhase(4, 2, 6)).toBe('1st phase')
+    expect(classifyPickPhase(2, 4, 6)).toBe('2nd phase')
+    expect(classifyPickPhase(0, 0, 0)).toBeNull()
+
+    expect(computePresencePct(3, 2, 8)).toBe(63)
+    expect(formatPresenceLabel(61)).toBe('Presence 61%')
+    expect(formatBanCountLabel(24, 82)).toBe('Banned in 24 of 82')
+  })
+
+  it('computes team presence, pick phases, Their bans, and Banned against them without adding ban-only champions to picks', () => {
+    const g1: ImportedGame = {
+      gameNumber: 1,
+      finished: true,
+      winnerTeamId: TEAM_ALPHA.id,
+      picksByTeamId: {
+        [TEAM_ALPHA.id]: ['Ashblade', 'Bramble'],
+        [TEAM_BETA.id]: ['Frostveil'],
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_ALPHA.id, action: 'ban', champion: 'BanOnlyChamp' },
+        { sequence: 2, teamId: TEAM_BETA.id, action: 'ban', champion: 'OppBanChamp' },
+        { sequence: 7, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Ashblade' },
+        { sequence: 18, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Bramble' },
+      ],
+    }
+    const g2: ImportedGame = {
+      gameNumber: 2,
+      finished: true,
+      winnerTeamId: TEAM_BETA.id,
+      picksByTeamId: {
+        [TEAM_ALPHA.id]: ['Ashblade', 'Bramble'],
+        [TEAM_BETA.id]: ['Gloomfang'],
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_ALPHA.id, action: 'ban', champion: 'BanOnlyChamp' },
+        { sequence: 2, teamId: TEAM_BETA.id, action: 'ban', champion: 'OppBanChamp' },
+        { sequence: 10, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Ashblade' },
+        { sequence: 19, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Bramble' },
+      ],
+    }
+    const g3: ImportedGame = {
+      gameNumber: 3,
+      finished: true,
+      winnerTeamId: TEAM_ALPHA.id,
+      picksByTeamId: {
+        [TEAM_ALPHA.id]: ['Ashblade', 'Cinderwing'],
+        [TEAM_BETA.id]: ['Hollowreed'],
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_ALPHA.id, action: 'ban', champion: 'Bramble' },
+        { sequence: 2, teamId: TEAM_BETA.id, action: 'ban', champion: 'Ashblade' },
+        { sequence: 17, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Ashblade' },
+        { sequence: 12, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Cinderwing' },
+      ],
+    }
+
+    const histSeries = makeSeries(
+      's-draft-hist',
+      '2026-09-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [g1, g2, g3],
+    )
+
+    const result = aggregateTeamTendencies(
+      [histSeries],
+      TEAM_ALPHA.id,
+      '2026-10-01T12:00:00Z',
+    )
+
+    expect(result.draftGameCount).toBe(3)
+
+    // BanOnlyChamp was banned by TEAM_ALPHA twice and never picked -> ONLY in theirBans, NOT in rows
+    expect(result.rows.map((r) => r.championName)).not.toContain('BanOnlyChamp')
+
+    const ashblade = result.rows.find((r) => r.championName === 'Ashblade')!
+    // Picked 3 times (seq 7, 10, 17 -> 2/3 in 1st phase -> '1st phase'), banned 0 by TEAM_ALPHA -> 3/3 = 100%
+    expect(ashblade.presencePct).toBe(100)
+    expect(ashblade.pickPhase).toBe('1st phase')
+
+    const bramble = result.rows.find((r) => r.championName === 'Bramble')!
+    // Picked 2 times (seq 18, 19 -> 2/2 in 2nd phase -> '2nd phase'), banned 1 time by TEAM_ALPHA -> (2+1)/3 = 100%
+    expect(bramble.presencePct).toBe(100)
+    expect(bramble.pickPhase).toBe('2nd phase')
+
+    const cinderwing = result.rows.find((r) => r.championName === 'Cinderwing')!
+    // Picked 1 time (seq 12 -> 1st phase), banned 0 by TEAM_ALPHA -> 1/3 = 33%
+    expect(cinderwing.presencePct).toBe(33)
+    expect(cinderwing.pickPhase).toBe('1st phase')
+
+    expect(
+      result.theirBans.map((b) => ({ name: b.championName, count: b.banCount })),
+    ).toEqual([
+      { name: 'BanOnlyChamp', count: 2 },
+      { name: 'Bramble', count: 1 },
+    ])
+
+    expect(
+      result.bannedAgainstThem.map((b) => ({
+        name: b.championName,
+        count: b.banCount,
+      })),
+    ).toEqual([
+      { name: 'OppBanChamp', count: 2 },
+      { name: 'Ashblade', count: 1 },
+    ])
   })
 })

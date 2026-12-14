@@ -589,6 +589,9 @@ export function TeamTendenciesPanel({
             gameCount: 0,
             teamWins: 0,
             dateRange: null,
+            draftGameCount: 0,
+            theirBans: [],
+            bannedAgainstThem: [],
           },
     [
       allSeries,
@@ -616,6 +619,9 @@ export function TeamTendenciesPanel({
             gameCount: 0,
             teamWins: 0,
             dateRange: null,
+            draftGameCount: 0,
+            theirBans: [],
+            bannedAgainstThem: [],
           },
     [
       allSeries,

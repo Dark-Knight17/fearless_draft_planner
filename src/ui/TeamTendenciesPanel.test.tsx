@@ -379,6 +379,9 @@ describe('TeamTendenciesPanel', () => {
       gameCount: 0,
       teamWins: 0,
       dateRange: null,
+      draftGameCount: 0,
+      theirBans: [],
+      bannedAgainstThem: [],
     }
 
     const html = renderToStaticMarkup(
