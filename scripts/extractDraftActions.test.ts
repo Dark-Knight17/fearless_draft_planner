@@ -127,7 +127,7 @@ function makeRosterRowsForGame(
 }
 
 describe('extractDraftActions', () => {
-  it('passes valid 20-step games and omits games with 9 bans, sequence gaps, or roster pick mismatches', () => {
+  it('passes valid 20-step games, keeps picks on true turns for unambiguous skipped bans, and omits ambiguous or invalid games', () => {
     const workspace = makeTempDir('fdp-extract-draft-')
     const metaDir = path.join(workspace, 'meta')
     const lolDir = path.join(workspace, 'lol')
@@ -142,14 +142,24 @@ describe('extractDraftActions', () => {
     const t1Picks = ['PickT1A', 'PickT1B', 'PickT1C', 'PickT1D', 'PickT1E']
     const t2Picks = ['PickT2A', 'PickT2B', 'PickT2C', 'PickT2D', 'PickT2E']
 
-    // Game 1: valid (20 steps, 10 bans, 10 picks matching roster)
-    // Game 2: only 9 bans (missing step 16)
-    const nineBansSteps = validSteps.filter((step) => step.sequence !== 16)
-    // Game 3: sequence gap (step 12 renumbered to 21 -> 20 actions, 10 bans, 10 picks, gap at 12)
+    // Game 1: valid 20-step game
+    // Game 2: skipped ban on turn 3 (compressed 1..19 in feed -> uniquely maps turn 3 empty, picks stay on 7..12 and 17..20)
+    const skippedTurn3Compressed: DraftStep[] = validSteps
+      .filter((step) => step.sequence !== 3)
+      .map((step, index) => ({ ...step, sequence: index + 1 }))
+    // Game 3: skipped ban on turn 3 with true turns already preserved (1, 2, 4..20)
+    const skippedTurn3Direct: DraftStep[] = validSteps.filter(
+      (step) => step.sequence !== 3,
+    )
+    // Game 4: ambiguous 8-ban compressed game (Ban Phase 2 has t2 then t1 -> could be turns 13+14, 13+16, or 15+16 -> excluded!)
+    const ambiguousSkippedBans: DraftStep[] = validSteps
+      .filter((step) => step.sequence !== 15 && step.sequence !== 16)
+      .map((step, index) => ({ ...step, sequence: index + 1 }))
+    // Game 5: sequence gap on a pick turn (step 12 renumbered to 21) -> excluded
     const gapSteps = validSteps.map((step) =>
       step.sequence === 12 ? { ...step, sequence: 21 } : step,
     )
-    // Game 4: roster mismatch (feed has PickT1E, roster has WrongChamp)
+    // Game 6: roster mismatch -> excluded
     const mismatchT1Picks = [
       'PickT1A',
       'PickT1B',
@@ -157,15 +167,22 @@ describe('extractDraftActions', () => {
       'PickT1D',
       'WrongChamp',
     ]
+    // Game 7: 7 bans (below 8-ban floor) -> excluded
+    const sevenBansSteps = validSteps.filter(
+      (step) => step.sequence !== 1 && step.sequence !== 2 && step.sequence !== 3,
+    )
 
     fs.writeFileSync(
       path.join(metaDir, 'games.csv'),
       [
         'title,series_id,game_id,game_number,patch,finished,winner_team_id,team1_id,team1_name,team2_id,team2_name',
         `lol,s-1,g-valid,1,14.10,True,${t1},${t1},Cinder Hawks,${t2},Glass Harbor`,
-        `lol,s-1,g-9bans,2,14.10,True,${t1},${t1},Cinder Hawks,${t2},Glass Harbor`,
-        `lol,s-1,g-gap,3,14.10,True,${t2},${t1},Cinder Hawks,${t2},Glass Harbor`,
-        `lol,s-1,g-mismatch,4,14.10,True,${t2},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-skip3-comp,2,14.10,True,${t1},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-skip3-direct,3,14.10,True,${t1},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-ambig,4,14.10,True,${t2},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-gap,5,14.10,True,${t2},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-mismatch,6,14.10,True,${t2},${t1},Cinder Hawks,${t2},Glass Harbor`,
+        `lol,s-1,g-7bans,7,14.10,True,${t1},${t1},Cinder Hawks,${t2},Glass Harbor`,
         `val,s-val,g-val,1,9.0,True,${t1},${t1},ValA,${t2},ValB`,
       ].join('\n'),
       'utf8',
@@ -176,27 +193,24 @@ describe('extractDraftActions', () => {
       [
         'title,series_id,game_id,game_number,team_id,team_name,player_id,player_name,character_name,participation_status',
         ...makeRosterRowsForGame('s-1', 'g-valid', 1, t1, t2, t1Picks, t2Picks),
-        ...makeRosterRowsForGame('s-1', 'g-9bans', 2, t1, t2, t1Picks, t2Picks),
-        ...makeRosterRowsForGame('s-1', 'g-gap', 3, t1, t2, t1Picks, t2Picks),
-        ...makeRosterRowsForGame(
-          's-1',
-          'g-mismatch',
-          4,
-          t1,
-          t2,
-          mismatchT1Picks,
-          t2Picks,
-        ),
+        ...makeRosterRowsForGame('s-1', 'g-skip3-comp', 2, t1, t2, t1Picks, t2Picks),
+        ...makeRosterRowsForGame('s-1', 'g-skip3-direct', 3, t1, t2, t1Picks, t2Picks),
+        ...makeRosterRowsForGame('s-1', 'g-ambig', 4, t1, t2, t1Picks, t2Picks),
+        ...makeRosterRowsForGame('s-1', 'g-gap', 5, t1, t2, t1Picks, t2Picks),
+        ...makeRosterRowsForGame('s-1', 'g-mismatch', 6, t1, t2, mismatchT1Picks, t2Picks),
+        ...makeRosterRowsForGame('s-1', 'g-7bans', 7, t1, t2, t1Picks, t2Picks),
       ].join('\n'),
       'utf8',
     )
 
-    // Compress feed with zstd just like the real GRID feeds
     const jsonlPayload = [
       ...makeFeedLines('s-1', 'g-valid', validSteps),
-      ...makeFeedLines('s-1', 'g-9bans', nineBansSteps),
+      ...makeFeedLines('s-1', 'g-skip3-comp', skippedTurn3Compressed),
+      ...makeFeedLines('s-1', 'g-skip3-direct', skippedTurn3Direct),
+      ...makeFeedLines('s-1', 'g-ambig', ambiguousSkippedBans),
       ...makeFeedLines('s-1', 'g-gap', gapSteps),
       ...makeFeedLines('s-1', 'g-mismatch', validSteps),
+      ...makeFeedLines('s-1', 'g-7bans', sevenBansSteps),
     ].join('\n')
     const compressed = zlib.zstdCompressSync(Buffer.from(jsonlPayload, 'utf8'))
     fs.writeFileSync(path.join(lolDir, 'events_s-1_grid.jsonl.zst'), compressed)
@@ -204,10 +218,11 @@ describe('extractDraftActions', () => {
     const summary = extractDraftActionsFromDirectory(metaDir, outputDir)
 
     expect(summary.fileName).toBe(DRAFT_ACTIONS_FILE_NAME)
-    expect(summary.gamesChecked).toBe(4)
-    expect(summary.gamesPassed).toBe(1)
-    expect(summary.gamesFailed).toBe(3)
-    expect(summary.rowCount).toBe(20)
+    expect(summary.gamesChecked).toBe(7)
+    expect(summary.gamesPassed).toBe(3)
+    expect(summary.gamesFailed).toBe(4)
+    expect(summary.gamesByRowCount).toEqual({ 18: 0, 19: 2, 20: 1 })
+    expect(summary.rowCount).toBe(58)
     expect(summary.byteSize).toBeGreaterThan(0)
 
     const outText = fs.readFileSync(
@@ -216,15 +231,29 @@ describe('extractDraftActions', () => {
     )
     const table = parseCsvTable(outText)
     expect(table.headers).toEqual(DRAFT_ACTION_HEADERS)
-    expect(table.rows).toHaveLength(20)
-    expect(table.rows.every((row) => row.game_id === 'g-valid')).toBe(true)
-    expect(table.rows.map((row) => Number(row.sequence))).toEqual(
-      Array.from({ length: 20 }, (_, i) => i + 1),
-    )
+    expect(table.rows).toHaveLength(58)
+
+    // Both skipped-turn-3 games omit turn 3 and keep picks strictly on 7-12 and 17-20
+    for (const gameId of ['g-skip3-comp', 'g-skip3-direct']) {
+      const gameRows = table.rows.filter((row) => row.game_id === gameId)
+      expect(gameRows).toHaveLength(19)
+      const seqs = gameRows.map((row) => Number(row.sequence))
+      expect(seqs).not.toContain(3)
+      const pickSeqs = gameRows
+        .filter((row) => row.action === 'pick')
+        .map((row) => Number(row.sequence))
+      expect(pickSeqs).toEqual([7, 8, 9, 10, 11, 12, 17, 18, 19, 20])
+      const banSeqs = gameRows
+        .filter((row) => row.action === 'ban')
+        .map((row) => Number(row.sequence))
+      expect(banSeqs).toEqual([1, 2, 4, 5, 6, 13, 14, 15, 16])
+    }
+
     expect(outText).not.toContain('PlayerOne')
-    expect(outText).not.toContain('g-9bans')
+    expect(outText).not.toContain('g-ambig')
     expect(outText).not.toContain('g-gap')
     expect(outText).not.toContain('g-mismatch')
+    expect(outText).not.toContain('g-7bans')
   })
 
   it('refuses to write draft_actions.csv inside the project directory', () => {

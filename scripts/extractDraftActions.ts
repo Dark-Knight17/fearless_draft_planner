@@ -27,9 +27,43 @@ export interface ExtractDraftActionsSummary {
   gamesChecked: number
   gamesPassed: number
   gamesFailed: number
+  gamesByRowCount: Readonly<Record<18 | 19 | 20, number>>
   rowCount: number
   byteSize: number
 }
+
+interface TournamentTurnSpec {
+  turn: number
+  action: DraftActionType
+  slot: 'first' | 'second'
+}
+
+const TOURNAMENT_DRAFT_TURNS: readonly TournamentTurnSpec[] = [
+  // Ban phase 1 (1-6)
+  { turn: 1, action: 'ban', slot: 'first' },
+  { turn: 2, action: 'ban', slot: 'second' },
+  { turn: 3, action: 'ban', slot: 'first' },
+  { turn: 4, action: 'ban', slot: 'second' },
+  { turn: 5, action: 'ban', slot: 'first' },
+  { turn: 6, action: 'ban', slot: 'second' },
+  // Pick phase 1 (7-12)
+  { turn: 7, action: 'pick', slot: 'first' },
+  { turn: 8, action: 'pick', slot: 'second' },
+  { turn: 9, action: 'pick', slot: 'second' },
+  { turn: 10, action: 'pick', slot: 'first' },
+  { turn: 11, action: 'pick', slot: 'first' },
+  { turn: 12, action: 'pick', slot: 'second' },
+  // Ban phase 2 (13-16)
+  { turn: 13, action: 'ban', slot: 'second' },
+  { turn: 14, action: 'ban', slot: 'first' },
+  { turn: 15, action: 'ban', slot: 'second' },
+  { turn: 16, action: 'ban', slot: 'first' },
+  // Pick phase 2 (17-20)
+  { turn: 17, action: 'pick', slot: 'second' },
+  { turn: 18, action: 'pick', slot: 'first' },
+  { turn: 19, action: 'pick', slot: 'first' },
+  { turn: 20, action: 'pick', slot: 'second' },
+]
 
 export const DRAFT_ACTIONS_FILE_NAME = 'draft_actions.csv'
 
@@ -259,30 +293,177 @@ export function extractDraftActionsFromJsonlText(
   }
 }
 
+function expectedTeamForTurn(
+  spec: TournamentTurnSpec,
+  firstTeamId: string,
+  secondTeamId: string,
+): string {
+  return spec.slot === 'first' ? firstTeamId : secondTeamId
+}
+
+function matchesDirectTrueTurns(
+  entries: readonly ExtractedDraftAction[],
+  firstTeamId: string,
+  secondTeamId: string,
+): boolean {
+  let matchedPicks = 0
+
+  for (const entry of entries) {
+    if (entry.sequence < 1 || entry.sequence > 20) {
+      return false
+    }
+    const spec = TOURNAMENT_DRAFT_TURNS[entry.sequence - 1]
+    if (spec === undefined) {
+      return false
+    }
+    if (entry.action !== spec.action) {
+      return false
+    }
+    if (
+      entry.teamId !== expectedTeamForTurn(spec, firstTeamId, secondTeamId)
+    ) {
+      return false
+    }
+    if (spec.action === 'pick') {
+      matchedPicks += 1
+    }
+  }
+
+  return matchedPicks === 10
+}
+
+function findUniqueTournamentAlignment(
+  entries: readonly ExtractedDraftAction[],
+  firstTeamId: string,
+  secondTeamId: string,
+): number[] | null {
+  const totalEntries = entries.length
+  const totalTurns = TOURNAMENT_DRAFT_TURNS.length
+  const solutions: number[][] = []
+  const currentTurns: number[] = []
+
+  function search(entryIndex: number, turnIndex: number): void {
+    if (solutions.length >= 2) {
+      return
+    }
+    const remainingEntries = totalEntries - entryIndex
+    const remainingTurns = totalTurns - turnIndex
+    if (remainingEntries > remainingTurns) {
+      return
+    }
+    if (entryIndex === totalEntries) {
+      // Any unvisited trailing turns must be ban turns (all 10 pick turns must be filled)
+      for (let t = turnIndex; t < totalTurns; t += 1) {
+        if (TOURNAMENT_DRAFT_TURNS[t]?.action === 'pick') {
+          return
+        }
+      }
+      solutions.push([...currentTurns])
+      return
+    }
+
+    const entry = entries[entryIndex]!
+    const spec = TOURNAMENT_DRAFT_TURNS[turnIndex]!
+
+    // Option 1: assign entry to this turn if action and team match
+    if (
+      entry.action === spec.action &&
+      entry.teamId === expectedTeamForTurn(spec, firstTeamId, secondTeamId)
+    ) {
+      currentTurns.push(spec.turn)
+      search(entryIndex + 1, turnIndex + 1)
+      currentTurns.pop()
+    }
+
+    // Option 2: skip this turn ONLY if it is a ban turn (pick turns can never be skipped)
+    if (spec.action === 'ban') {
+      search(entryIndex, turnIndex + 1)
+    }
+  }
+
+  search(0, 0)
+  return solutions.length === 1 ? (solutions[0] ?? null) : null
+}
+
+function resolveTrueTurnAssignment(
+  entries: readonly ExtractedDraftAction[],
+  teamA: string,
+  teamB: string,
+): number[] | null {
+  const teamOrders: readonly (readonly [string, string])[] = [
+    [teamA, teamB],
+    [teamB, teamA],
+  ]
+
+  // 1. Direct true-turn match (feed already preserved turns 1-20 with skipped bans left empty)
+  const directMatches: number[][] = []
+  for (const [firstTeamId, secondTeamId] of teamOrders) {
+    if (matchesDirectTrueTurns(entries, firstTeamId, secondTeamId)) {
+      directMatches.push(entries.map((entry) => entry.sequence))
+    }
+  }
+  if (directMatches.length === 1) {
+    return directMatches[0] ?? null
+  }
+  if (directMatches.length > 1) {
+    return null
+  }
+
+  // 2. For compressed 18- or 19-step feeds (sequences 1..N with no gaps),
+  // accept ONLY if a strictly unique alignment onto turns 1-20 exists.
+  if (entries.length === 20) {
+    return null
+  }
+  const isCompressedContiguous = entries.every(
+    (entry, index) => entry.sequence === index + 1,
+  )
+  if (!isCompressedContiguous) {
+    return null
+  }
+
+  const alignedSolutions: number[][] = []
+  for (const [firstTeamId, secondTeamId] of teamOrders) {
+    const unique = findUniqueTournamentAlignment(
+      entries,
+      firstTeamId,
+      secondTeamId,
+    )
+    if (unique !== null) {
+      alignedSolutions.push(unique)
+    }
+  }
+
+  return alignedSolutions.length === 1 ? (alignedSolutions[0] ?? null) : null
+}
+
 export function validateGameDraftActions(
   seriesId: string,
   gameId: string,
   bySequence: ReadonlyMap<number, ExtractedDraftAction> | undefined,
   rosterPicksByTeam: ReadonlyMap<string, readonly string[]> | undefined,
 ): ExtractedDraftAction[] | null {
-  if (bySequence === undefined || bySequence.size !== 20) {
+  if (
+    bySequence === undefined ||
+    bySequence.size < 18 ||
+    bySequence.size > 20
+  ) {
     return null
   }
 
+  const entries = [...bySequence.entries()]
+    .sort((left, right) => left[0] - right[0])
+    .map(([, entry]) => entry)
+
   let banCount = 0
   let pickCount = 0
-  const ordered: ExtractedDraftAction[] = []
+  const distinctTeams = new Set<string>()
   const feedPicksByTeam = new Map<string, string[]>()
 
-  for (let sequence = 1; sequence <= 20; sequence += 1) {
-    const entry = bySequence.get(sequence)
-    if (
-      entry === undefined ||
-      entry.teamId.length === 0 ||
-      entry.champion.length === 0
-    ) {
+  for (const entry of entries) {
+    if (entry.teamId.length === 0 || entry.champion.length === 0) {
       return null
     }
+    distinctTeams.add(entry.teamId)
 
     if (entry.action === 'ban') {
       banCount += 1
@@ -297,15 +478,13 @@ export function validateGameDraftActions(
     } else {
       return null
     }
-
-    ordered.push({
-      ...entry,
-      seriesId: seriesId || entry.seriesId,
-      gameId,
-    })
   }
 
-  if (banCount !== 10 || pickCount !== 10) {
+  if (pickCount !== 10 || banCount < 8 || banCount > 10) {
+    return null
+  }
+
+  if (distinctTeams.size !== 2) {
     return null
   }
 
@@ -331,7 +510,22 @@ export function validateGameDraftActions(
     }
   }
 
-  return ordered
+  const [teamA, teamB] = [...distinctTeams]
+  if (teamA === undefined || teamB === undefined) {
+    return null
+  }
+
+  const assignedTurns = resolveTrueTurnAssignment(entries, teamA, teamB)
+  if (assignedTurns === null || assignedTurns.length !== entries.length) {
+    return null
+  }
+
+  return entries.map((entry, index) => ({
+    ...entry,
+    seriesId: seriesId || entry.seriesId,
+    gameId,
+    sequence: assignedTurns[index]!,
+  }))
 }
 
 function readFeedFileAsText(filePath: string): string {
@@ -410,6 +604,11 @@ export function extractDraftActionsFromDirectory(
 
   let gamesPassed = 0
   let gamesFailed = 0
+  const gamesByRowCount: Record<18 | 19 | 20, number> = {
+    18: 0,
+    19: 0,
+    20: 0,
+  }
   const outputRows: string[][] = []
 
   for (const game of sortedCsvGames) {
@@ -426,6 +625,13 @@ export function extractDraftActionsFromDirectory(
     }
 
     gamesPassed += 1
+    if (
+      validated.length === 18 ||
+      validated.length === 19 ||
+      validated.length === 20
+    ) {
+      gamesByRowCount[validated.length] += 1
+    }
     for (const action of validated) {
       outputRows.push([
         action.seriesId,
@@ -452,6 +658,7 @@ export function extractDraftActionsFromDirectory(
     gamesChecked: sortedCsvGames.length,
     gamesPassed,
     gamesFailed,
+    gamesByRowCount,
     rowCount: outputRows.length,
     byteSize: Buffer.byteLength(csvText, 'utf8'),
   }
@@ -485,7 +692,7 @@ function runCli(): void {
   try {
     const summary = extractDraftActionsFromDirectory(inputDir, outputDir)
     process.stdout.write(
-      `${summary.fileName}: ${summary.gamesPassed} passed, ${summary.gamesFailed} failed (${summary.gamesChecked} checked), ${summary.rowCount} rows, ${summary.byteSize} bytes\n`,
+      `${summary.fileName}: ${summary.gamesPassed} passed, ${summary.gamesFailed} failed (${summary.gamesChecked} checked), rows=${summary.rowCount} (18-row: ${summary.gamesByRowCount[18]}, 19-row: ${summary.gamesByRowCount[19]}, 20-row: ${summary.gamesByRowCount[20]}), ${summary.byteSize} bytes\n`,
     )
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
