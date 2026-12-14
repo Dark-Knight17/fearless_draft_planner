@@ -63,7 +63,7 @@ export function TeamTendencyCard({
     <section
       aria-labelledby={headingId}
       aria-describedby={sampleId}
-      className="@container min-w-0 rounded-medium border border-outline-variant bg-surface-container-low p-3 expanded:bg-surface-container"
+      className="min-w-0 rounded-medium border border-outline-variant bg-surface-container-low p-3 expanded:bg-surface-container"
     >
       <h4
         id={headingId}
@@ -106,12 +106,6 @@ export function TeamTendencyCard({
                   className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
                 >
                   Wins
-                </th>
-                <th
-                  scope="col"
-                  className="hidden px-2 pb-2 text-right font-medium whitespace-nowrap @[24rem]:table-cell"
-                >
-                  Last played
                 </th>
                 <th
                   scope="col"
@@ -162,8 +156,8 @@ export function TeamTendencyCard({
                           <span className="block truncate font-medium">
                             {row.championName}
                           </span>
-                          <span className="block text-label-small text-on-surface-variant @[24rem]:hidden">
-                            {lastPlayedLabel}
+                          <span className="block text-label-small text-on-surface-variant">
+                            Last played {lastPlayedLabel}
                           </span>
                         </div>
                       </div>
@@ -173,9 +167,6 @@ export function TeamTendencyCard({
                     </td>
                     <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                       {row.wins}
-                    </td>
-                    <td className="hidden px-2 py-2 text-right align-middle text-label-small text-on-surface-variant whitespace-nowrap @[24rem]:table-cell">
-                      {lastPlayedLabel}
                     </td>
                     <td className="py-2 pl-1.5 text-right align-middle whitespace-nowrap">
                       {isLocked ? (

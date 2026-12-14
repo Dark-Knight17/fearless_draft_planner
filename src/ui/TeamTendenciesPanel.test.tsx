@@ -110,7 +110,7 @@ describe('TeamTendenciesPanel', () => {
 
   const allSeries = [earlierSeries1, earlierSeries2, selectedSeries]
 
-  it('renders both team lists with headings, linked sample lines, and all five column headers', () => {
+  it('renders both team lists with headings, linked sample lines, four column headers, and labelled Last played dates under champion names', () => {
     const html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={selectedSeries}
@@ -126,12 +126,16 @@ describe('TeamTendenciesPanel', () => {
     expect(html).toContain(TEAM_2.name)
     expect(html).toContain('Based on 3 games, 12 Mar – 4 Oct 2026')
 
-    // All five required column headers
+    // Four column headers (Last played stays under the champion name, not a separate column)
     expect(html).toContain('>Champion<')
     expect(html).toContain('>Games<')
     expect(html).toContain('>Wins<')
-    expect(html).toContain('>Last played<')
     expect(html).toContain('>Status<')
+    expect(html).not.toContain('>Last played<')
+
+    // Labelled Last played dates render beneath champion names
+    expect(html).toContain('Last played 4 Oct 2026')
+    expect(html).toContain('Last played 12 Mar 2026')
 
     // Tables link to their team heading and sample line via aria-labelledby and aria-describedby
     const tableTagMatches = html.match(/<table[^>]*>/g) ?? []
