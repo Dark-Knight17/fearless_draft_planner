@@ -3,6 +3,7 @@ import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { getForkableGameNumbers, inferBestOf } from '../data/seriesFork'
 import type { ImportedSeries } from '../data/seriesImport'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -11,6 +12,7 @@ import { Icon } from './Icon'
 import { SelectField } from './SelectField'
 import { TeamTendenciesPanel } from './TeamTendenciesPanel'
 import { getGameRowHeaderMeta } from './realSeries'
+import type { ScoutingFilterState } from './scoutingFilter'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 export interface ForkSeriesRequest {
@@ -29,6 +31,9 @@ export interface RealSeriesDetailProps {
   catalogState: CatalogLoadState
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
+  scoutingFilter?: ScoutingFilterState
+  onScoutingWindowChange?: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   hasActiveSeries: boolean
   onForkSeries: (request: ForkSeriesRequest) => ForkAttemptResult
   onForkSuccess?: () => void
@@ -174,6 +179,9 @@ export function RealSeriesDetail({
   catalogState,
   championsById,
   resolver,
+  scoutingFilter,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
   hasActiveSeries,
   onForkSeries,
   onForkSuccess,
@@ -478,6 +486,10 @@ export function RealSeriesDetail({
         hasDraftActions={hasDraftActions}
         championsById={championsById}
         resolver={resolver}
+        selectedWindow={scoutingFilter?.window}
+        onWindowChange={onScoutingWindowChange}
+        currentRosterOnly={scoutingFilter?.currentRosterOnly}
+        onCurrentRosterOnlyChange={onScoutingCurrentRosterChange}
       />
     </div>
   )

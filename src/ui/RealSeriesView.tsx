@@ -3,6 +3,7 @@ import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
 import { isHostedSeriesEnabled } from '../data/hostedSeries'
 import type { ImportedSeries } from '../data/seriesImport'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import { WarningIcon } from './DraftIcons'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesFileLoader } from './RealSeriesFileLoader'
@@ -13,10 +14,11 @@ import {
   getVisibleSeriesCount,
   listEvents,
 } from './realSeries'
+import type { ScoutingFilterState } from './scoutingFilter'
 import type { CatalogLoadState } from './useChampionCatalog'
 import {
   REQUIRED_CSV_TABLES,
-  useImportedSeries,
+  type ImportedSeriesState,
 } from './useImportedSeries'
 
 const HOSTED_DATA_BASE_URL =
@@ -27,6 +29,10 @@ const HOSTED_DATA_BASE_URL =
 export interface RealSeriesViewProps {
   catalogState: CatalogLoadState
   championsById: ReadonlyMap<string, Champion>
+  importedSeriesState: ImportedSeriesState
+  scoutingFilter: ScoutingFilterState
+  onScoutingWindowChange: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange: (currentRosterOnly: boolean) => void
   hasActiveSeries: boolean
   onForkSeries: (request: ForkSeriesRequest) => ForkAttemptResult
 }
@@ -34,6 +40,10 @@ export interface RealSeriesViewProps {
 export function RealSeriesView({
   catalogState,
   championsById,
+  importedSeriesState,
+  scoutingFilter,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
   hasActiveSeries,
   onForkSeries,
 }: RealSeriesViewProps) {
@@ -48,7 +58,7 @@ export function RealSeriesView({
     addFiles,
     loadHostedData,
     clearImportedData,
-  } = useImportedSeries()
+  } = importedSeriesState
 
   const [selectedEvent, setSelectedEvent] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
@@ -213,6 +223,9 @@ export function RealSeriesView({
         catalogState={catalogState}
         championsById={championsById}
         resolver={resolver}
+        scoutingFilter={scoutingFilter}
+        onScoutingWindowChange={onScoutingWindowChange}
+        onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
         hasActiveSeries={hasActiveSeries}
         onClose={handleCloseSheet}
         onForkSeries={onForkSeries}

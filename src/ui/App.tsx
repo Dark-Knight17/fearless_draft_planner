@@ -8,12 +8,15 @@ import {
   useState,
 } from 'react'
 import type { Champion } from '../data/championParser'
+import { createChampionNameResolver } from '../data/championResolver'
 import {
   clearPoolBoard,
   loadPoolBoard,
   savePoolBoard,
 } from '../data/poolStorage'
 import { buildForkedSeries } from '../data/seriesFork'
+import type { ImportedSeries } from '../data/seriesImport'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import {
   clearSeriesProgress,
   createEmptySavedDraft,
@@ -49,7 +52,13 @@ import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { formatForkError } from './realSeries'
+import {
+  buildLinkedScoutingContext,
+  DEFAULT_SCOUTING_FILTER,
+  scoutingFilterReducer,
+} from './scoutingFilter'
 import { useChampionCatalog } from './useChampionCatalog'
+import { useImportedSeries } from './useImportedSeries'
 import { getLockGameMap, getVaultGames } from './vault'
 import { createUndoResultResolver } from './undoResult'
 import { skipActiveViewTransition } from './viewTransition'
@@ -58,6 +67,7 @@ interface ImportSourceMeta {
   event: string
   stage: string
   forkedAfterGame: number
+  importedSeries: ImportedSeries
 }
 
 const RESTORED_NOTICE = 'Series restored from this browser.'
@@ -167,6 +177,11 @@ function loadInitialSession(): InitialSession {
 
 export function App() {
   const catalogState = useChampionCatalog()
+  const importedSeriesState = useImportedSeries()
+  const [scoutingFilter, dispatchScoutingFilter] = useReducer(
+    scoutingFilterReducer,
+    DEFAULT_SCOUTING_FILTER,
+  )
   const [initialSession] = useState(loadInitialSession)
   const { storage, discardCorruptedOnMount, discardPoolsOnMount } =
     initialSession
@@ -382,6 +397,7 @@ export function App() {
       event: importedSeries.event.trim(),
       stage: importedSeries.stage.trim(),
       forkedAfterGame: forkAfterGame,
+      importedSeries,
     })
     setRestoredDraft(null)
     dispatchPool({ type: 'reset' })
@@ -462,6 +478,46 @@ export function App() {
           )
         : new Map<string, Champion>(),
     [catalogState],
+  )
+  const championResolver = useMemo(
+    () =>
+      catalogState.status === 'ready'
+        ? createChampionNameResolver(catalogState.champions)
+        : null,
+    [catalogState],
+  )
+  const linkedScoutingContext = useMemo(
+    () =>
+      buildLinkedScoutingContext(
+        importedSeriesState.importedSeries,
+        importSource?.importedSeries ?? null,
+        {
+          resolver: championResolver,
+          championsById,
+        },
+      ),
+    [
+      importedSeriesState.importedSeries,
+      importSource,
+      championResolver,
+      championsById,
+    ],
+  )
+
+  const handleScoutingWindowChange = useCallback(
+    (window: TendencyTimeWindow) => {
+      dispatchScoutingFilter({ type: 'setWindow', window })
+    },
+    [],
+  )
+  const handleScoutingCurrentRosterChange = useCallback(
+    (currentRosterOnly: boolean) => {
+      dispatchScoutingFilter({
+        type: 'setCurrentRosterOnly',
+        currentRosterOnly,
+      })
+    },
+    [],
   )
 
   const importSourceLabel =
@@ -666,6 +722,12 @@ export function App() {
                   champions={catalogState.champions}
                   lockGameMap={lockGameMap}
                   poolState={poolState}
+                  scoutingContext={linkedScoutingContext}
+                  scoutingFilter={scoutingFilter}
+                  onScoutingWindowChange={handleScoutingWindowChange}
+                  onScoutingCurrentRosterChange={
+                    handleScoutingCurrentRosterChange
+                  }
                   onPoolAction={handlePoolAction}
                 />
               )}
@@ -683,6 +745,10 @@ export function App() {
           <RealSeriesView
             catalogState={catalogState}
             championsById={championsById}
+            importedSeriesState={importedSeriesState}
+            scoutingFilter={scoutingFilter}
+            onScoutingWindowChange={handleScoutingWindowChange}
+            onScoutingCurrentRosterChange={handleScoutingCurrentRosterChange}
             hasActiveSeries={series !== null}
             onForkSeries={handleForkSeries}
           />

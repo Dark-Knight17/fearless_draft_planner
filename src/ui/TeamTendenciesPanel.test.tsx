@@ -881,5 +881,22 @@ describe('TeamTendenciesPanel', () => {
       'Based on 5 games, 1 Sept 2026 · Overall 0–5 · 0%',
     )
     expect(team2RosterOnHtml).not.toContain('secret-opp-')
+
+    // Controlled app-level window and currentRosterOnly props override internal defaults
+    const controlledHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={selectedSeries}
+        allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+        selectedWindow="same-patch"
+        onWindowChange={vi.fn()}
+        currentRosterOnly={false}
+        onCurrentRosterOnlyChange={vi.fn()}
+      />,
+    )
+    expect(controlledHtml).toContain(
+      'Based on 2 games, 4 Oct 2026 · Overall 1–1 · 50%',
+    )
   })
 })

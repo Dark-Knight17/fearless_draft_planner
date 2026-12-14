@@ -2,6 +2,7 @@ import { useId, useRef } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import type { ImportedSeries } from '../data/seriesImport'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import { DialogShell } from './DialogShell'
 import { IconButton } from './IconButton'
 import { RealSeriesDetail } from './RealSeriesDetail'
@@ -10,6 +11,7 @@ import {
   formatSeriesSheetSubtitle,
   formatSeriesSheetTitle,
 } from './realSeries'
+import type { ScoutingFilterState } from './scoutingFilter'
 import type { CatalogLoadState } from './useChampionCatalog'
 
 const SERIES_SHEET_DIALOG_CLASSES =
@@ -24,6 +26,9 @@ export interface SeriesDetailSheetProps {
   catalogState: CatalogLoadState
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
+  scoutingFilter?: ScoutingFilterState
+  onScoutingWindowChange?: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   hasActiveSeries: boolean
   onClose: () => void
   onForkSeries: (request: ForkSeriesRequest) => ForkAttemptResult
@@ -38,6 +43,9 @@ export function SeriesDetailSheet({
   catalogState,
   championsById,
   resolver,
+  scoutingFilter,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
   hasActiveSeries,
   onClose,
   onForkSeries,
@@ -97,6 +105,9 @@ export function SeriesDetailSheet({
               catalogState={catalogState}
               championsById={championsById}
               resolver={resolver}
+              scoutingFilter={scoutingFilter}
+              onScoutingWindowChange={onScoutingWindowChange}
+              onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
               hasActiveSeries={hasActiveSeries}
               onForkSeries={onForkSeries}
               onForkSuccess={() => closeDialogRef.current?.()}

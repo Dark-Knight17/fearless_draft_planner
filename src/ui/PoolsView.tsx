@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Dispatch } from 'react'
 import type { Champion } from '../data/championParser'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import type { ChampionTileStatus } from './ChampionTile'
@@ -14,12 +15,20 @@ import {
   formatPoolAlreadyAddedAnnouncement,
   formatPoolRemovedAnnouncement,
 } from './poolSheet'
+import type {
+  LinkedScoutingContext,
+  ScoutingFilterState,
+} from './scoutingFilter'
 
 export interface PoolsViewProps {
   series: Series
   champions: readonly Champion[]
   lockGameMap: ReadonlyMap<string, number>
   poolState: PoolState
+  scoutingContext?: LinkedScoutingContext | null
+  scoutingFilter?: ScoutingFilterState
+  onScoutingWindowChange?: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   onPoolAction: Dispatch<PoolAction>
 }
 

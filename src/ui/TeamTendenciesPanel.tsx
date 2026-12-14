@@ -107,6 +107,10 @@ export interface TeamTendenciesPanelProps {
   hasDraftActions?: boolean
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
+  selectedWindow?: TendencyTimeWindow
+  onWindowChange?: (window: TendencyTimeWindow) => void
+  currentRosterOnly?: boolean
+  onCurrentRosterOnlyChange?: (currentRosterOnly: boolean) => void
   initialActiveTeam?: Team
   initialSelectedGame?: number
   initialWindow?: TendencyTimeWindow
@@ -852,6 +856,10 @@ export function TeamTendenciesPanel({
   hasDraftActions,
   championsById,
   resolver,
+  selectedWindow: controlledWindow,
+  onWindowChange,
+  currentRosterOnly: controlledCurrentRosterOnly,
+  onCurrentRosterOnlyChange,
   initialActiveTeam = 'team1',
   initialSelectedGame = 1,
   initialWindow = 'all',
@@ -899,19 +907,39 @@ export function TeamTendenciesPanel({
       ? initialSelectedGame
       : (gameNumbers[0] ?? 1),
   )
-  const [selectedWindow, setSelectedWindow] = useState<TendencyTimeWindow>(
-    () =>
+  const [uncontrolledWindow, setUncontrolledWindow] =
+    useState<TendencyTimeWindow>(() =>
       windowOptions.some((option) => option.value === initialWindow)
         ? initialWindow
         : 'all',
-  )
+    )
   const [selectedSort, setSelectedSort] =
     useState<TendencySortMode>(initialSort)
   const [selectedRole, setSelectedRole] =
     useState<TendencyRoleFilter>(initialRole)
-  const [currentRosterOnly, setCurrentRosterOnly] = useState<boolean>(
-    initialCurrentRosterOnly,
-  )
+  const [uncontrolledCurrentRosterOnly, setUncontrolledCurrentRosterOnly] =
+    useState<boolean>(initialCurrentRosterOnly)
+
+  const selectedWindow = controlledWindow ?? uncontrolledWindow
+  const currentRosterOnly =
+    controlledCurrentRosterOnly ?? uncontrolledCurrentRosterOnly
+
+  function handleWindowChange(nextWindow: TendencyTimeWindow) {
+    if (onWindowChange !== undefined) {
+      onWindowChange(nextWindow)
+    } else {
+      setUncontrolledWindow(nextWindow)
+    }
+  }
+
+  function handleToggleCurrentRoster() {
+    const nextValue = !currentRosterOnly
+    if (onCurrentRosterOnlyChange !== undefined) {
+      onCurrentRosterOnlyChange(nextValue)
+    } else {
+      setUncontrolledCurrentRosterOnly(nextValue)
+    }
+  }
   const [infoOpen, setInfoOpen] = useState<boolean>(initialInfoOpen)
   const [showRoleFade, setShowRoleFade] = useState<boolean>(false)
   const [visiblePickCountByTeamId, setVisiblePickCountByTeamId] = useState<
@@ -1434,7 +1462,7 @@ export function TeamTendenciesPanel({
                 key={option.value}
                 selected={effectiveWindow === option.value}
                 ariaLabel={option.ariaLabel}
-                onClick={() => setSelectedWindow(option.value)}
+                onClick={() => handleWindowChange(option.value)}
               >
                 {option.label}
               </FilterChip>
@@ -1457,7 +1485,7 @@ export function TeamTendenciesPanel({
             >
               <FilterChip
                 selected={currentRosterOnly}
-                onClick={() => setCurrentRosterOnly((current) => !current)}
+                onClick={() => handleToggleCurrentRoster()}
               >
                 Current roster only
               </FilterChip>
