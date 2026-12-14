@@ -3,6 +3,11 @@ import type { Game, Series } from '../engine/types'
 import { normalizeChampionName } from './championName'
 import type { Champion } from './championParser'
 import type { ChampionNameResolver } from './championResolver'
+import {
+  CHAMPION_ROLES,
+  getApproximateChampionRoles,
+  type ChampionRole,
+} from './championRoles'
 import type { ImportedSeries } from './seriesImport'
 
 export const MIN_GAMES_FOR_WIN_RATE = 5
@@ -24,12 +29,14 @@ export interface TeamTendencyRow {
   wins: number
   lastPlayedIso: string
   lastPlayedMs: number
+  roles: readonly ChampionRole[]
 }
 
 export interface TeamTendenciesResult {
   teamId: string
   rows: readonly TeamTendencyRow[]
   gameCount: number
+  teamWins: number
   dateRange: TendencyDateRange | null
 }
 
@@ -55,11 +62,19 @@ export type TendencyTimeWindow =
   | 'last-3-months'
   | 'last-6-months'
 
+export type TendencySortMode = 'most-played' | 'win-rate' | 'most-recent'
+
+export type TendencyRoleFilter = 'All' | ChampionRole
+
 export interface AggregateTeamTendenciesOptions {
   resolver?: ChampionNameResolver | null
   championsById?: ReadonlyMap<string, Champion>
   window?: TendencyTimeWindow
   selectedPatch?: string | null
+  roleResolver?: (
+    championId: string | null,
+    championName: string,
+  ) => readonly ChampionRole[]
 }
 
 const DAY_MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('en-GB', {
@@ -255,6 +270,7 @@ interface ChampionAccumulator {
   wins: number
   lastPlayedMs: number
   lastPlayedIso: string
+  roles: readonly ChampionRole[]
 }
 
 export function aggregateTeamTendencies(
@@ -268,12 +284,14 @@ export function aggregateTeamTendencies(
   const resolver = options.resolver ?? null
   const championsById = options.championsById
   const window: TendencyTimeWindow = options.window ?? 'all'
+  const roleResolver = options.roleResolver ?? getApproximateChampionRoles
 
   if (normalizedTeamId.length === 0 || cutoffMs === null) {
     return {
       teamId: normalizedTeamId,
       rows: [],
       gameCount: 0,
+      teamWins: 0,
       dateRange: null,
     }
   }
@@ -293,6 +311,7 @@ export function aggregateTeamTendencies(
         teamId: normalizedTeamId,
         rows: [],
         gameCount: 0,
+        teamWins: 0,
         dateRange: null,
       }
     }
@@ -306,6 +325,7 @@ export function aggregateTeamTendencies(
 
   const byChampionKey = new Map<string, ChampionAccumulator>()
   let gameCount = 0
+  let teamWins = 0
   let earliestMs: number | null = null
   let latestMs: number | null = null
 
@@ -378,6 +398,9 @@ export function aggregateTeamTendencies(
       }
 
       const teamWon = game.winnerTeamId === normalizedTeamId
+      if (teamWon) {
+        teamWins += 1
+      }
 
       for (const pick of uniquePicks) {
         const existing = byChampionKey.get(pick.key)
@@ -390,6 +413,7 @@ export function aggregateTeamTendencies(
             wins: teamWon ? 1 : 0,
             lastPlayedMs: seriesMs,
             lastPlayedIso: seriesIso,
+            roles: roleResolver(pick.championId, pick.championName),
           })
         } else {
           existing.games += 1
@@ -405,16 +429,9 @@ export function aggregateTeamTendencies(
     }
   }
 
-  const rows: TeamTendencyRow[] = [...byChampionKey.values()].sort(
-    (left, right) => {
-      if (right.games !== left.games) {
-        return right.games - left.games
-      }
-      if (right.wins !== left.wins) {
-        return right.wins - left.wins
-      }
-      return left.championName.localeCompare(right.championName, 'en')
-    },
+  const rows: TeamTendencyRow[] = sortTendencyRows(
+    [...byChampionKey.values()],
+    'most-played',
   )
 
   const dateRange: TendencyDateRange | null =
@@ -431,6 +448,7 @@ export function aggregateTeamTendencies(
     teamId: normalizedTeamId,
     rows,
     gameCount,
+    teamWins,
     dateRange,
   }
 }
@@ -610,6 +628,130 @@ export function formatTendencyRecord(games: number, wins: number): string {
 
   const winRatePct = Math.round((safeWins / safeGames) * 100)
   return `${safeWins}–${losses} · ${winRatePct}%`
+}
+
+export function formatTeamBaseline(
+  gameCount: number,
+  teamWins: number,
+): string | null {
+  if (gameCount <= 0) {
+    return null
+  }
+
+  const safeWins = Math.min(gameCount, Math.max(0, teamWins))
+  const losses = gameCount - safeWins
+  const winRatePct = Math.round((safeWins / gameCount) * 100)
+  return `Overall ${safeWins}–${losses} · ${winRatePct}%`
+}
+
+export function formatVsTeamDelta(
+  champGames: number,
+  champWins: number,
+  teamGames: number,
+  teamWins: number,
+): string | null {
+  if (champGames < MIN_GAMES_FOR_WIN_RATE || teamGames <= 0) {
+    return null
+  }
+
+  const champPct = (champWins / champGames) * 100
+  const teamPct = (teamWins / teamGames) * 100
+  const diff = champPct - teamPct
+
+  if (Math.abs(diff) < 1) {
+    return '±0'
+  }
+
+  const rounded = Math.round(diff)
+  if (rounded > 0) {
+    return `+${rounded} vs team`
+  }
+
+  return `−${Math.abs(rounded)} vs team`
+}
+
+export function sortTendencyRows(
+  rows: readonly TeamTendencyRow[],
+  sortMode: TendencySortMode,
+): TeamTendencyRow[] {
+  return [...rows].sort((left, right) => {
+    if (sortMode === 'win-rate') {
+      const leftQualified = left.games >= MIN_GAMES_FOR_WIN_RATE
+      const rightQualified = right.games >= MIN_GAMES_FOR_WIN_RATE
+      if (leftQualified !== rightQualified) {
+        return leftQualified ? -1 : 1
+      }
+      if (leftQualified && rightQualified) {
+        const rateDiff = right.wins * left.games - left.wins * right.games
+        if (rateDiff !== 0) {
+          return rateDiff
+        }
+      }
+      if (right.games !== left.games) {
+        return right.games - left.games
+      }
+      if (right.wins !== left.wins) {
+        return right.wins - left.wins
+      }
+      return left.championName.localeCompare(right.championName, 'en')
+    }
+
+    if (sortMode === 'most-recent') {
+      if (right.lastPlayedMs !== left.lastPlayedMs) {
+        return right.lastPlayedMs - left.lastPlayedMs
+      }
+      if (right.games !== left.games) {
+        return right.games - left.games
+      }
+      return left.championName.localeCompare(right.championName, 'en')
+    }
+
+    if (right.games !== left.games) {
+      return right.games - left.games
+    }
+    if (right.wins !== left.wins) {
+      return right.wins - left.wins
+    }
+    return left.championName.localeCompare(right.championName, 'en')
+  })
+}
+
+export function filterTendencyRowsByRole(
+  rows: readonly TeamTendencyRow[],
+  roleFilter: TendencyRoleFilter,
+): TeamTendencyRow[] {
+  if (roleFilter === 'All') {
+    return [...rows]
+  }
+
+  return rows.filter((row) => row.roles.includes(roleFilter))
+}
+
+export function countAvailableChampionsByRole(
+  availableRows: readonly TeamTendencyRow[],
+): Record<ChampionRole, number> {
+  const counts: Record<ChampionRole, number> = {
+    Top: 0,
+    Jungle: 0,
+    Mid: 0,
+    Bot: 0,
+    Support: 0,
+  }
+
+  for (const row of availableRows) {
+    for (const role of row.roles) {
+      counts[role] += 1
+    }
+  }
+
+  return counts
+}
+
+export function formatAvailableRoleCountsLine(
+  counts: Readonly<Record<ChampionRole, number>>,
+): string {
+  const parts = CHAMPION_ROLES.map((role) => `${role} ${counts[role]}`)
+  return `Available (approx.): ${parts.join(' · ')}`
 }
 
 export function isLowSample(gameCount: number): boolean {

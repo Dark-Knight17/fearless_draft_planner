@@ -5,10 +5,15 @@ import type { ImportedGame, ImportedSeries, ImportedTeam } from './seriesImport'
 import {
   aggregateTeamTendencies,
   comparePatchVersions,
+  countAvailableChampionsByRole,
+  filterTendencyRowsByRole,
+  formatAvailableRoleCountsLine,
   formatChampionLockLabel,
+  formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
   formatTendencySampleLine,
+  formatVsTeamDelta,
   getChampionLockStatus,
   getLockedChampionsForImportedSeries,
   getLockInfoByChampionForImportedSeries,
@@ -16,6 +21,7 @@ import {
   getSharedAvailableTopChampions,
   getTendencyWindowMode,
   isLowSample,
+  sortTendencyRows,
   splitTendencyRowsByLock,
   subtractUtcMonths,
   type TeamTendencyRow,
@@ -134,6 +140,7 @@ describe('aggregateTeamTendencies', () => {
     )
 
     expect(result.gameCount).toBe(3)
+    expect(result.teamWins).toBe(2)
     expect(result.rows).toEqual([
       {
         championKey: 'Ashblade',
@@ -143,6 +150,7 @@ describe('aggregateTeamTendencies', () => {
         wins: 2,
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
+        roles: [],
       },
       {
         championKey: 'Bramble',
@@ -152,6 +160,7 @@ describe('aggregateTeamTendencies', () => {
         wins: 2,
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
+        roles: [],
       },
       {
         championKey: 'Cinderwing',
@@ -161,6 +170,7 @@ describe('aggregateTeamTendencies', () => {
         wins: 1,
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
+        roles: [],
       },
       {
         championKey: 'Dawncrest',
@@ -170,6 +180,7 @@ describe('aggregateTeamTendencies', () => {
         wins: 0,
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
+        roles: [],
       },
     ])
   })
@@ -348,6 +359,7 @@ describe('aggregateTeamTendencies', () => {
       teamId: TEAM_ALPHA.id,
       rows: [],
       gameCount: 0,
+      teamWins: 0,
       dateRange: null,
     })
     expect(formatTendencySampleLine(result.gameCount, result.dateRange)).toBe(
@@ -524,6 +536,7 @@ describe('Fearless lock status and lock source attribution', () => {
         wins: 7,
         lastPlayedIso: '2026-10-04T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T00:00:00Z'),
+        roles: ['Top'],
       },
       {
         championKey: 'Bramble',
@@ -533,6 +546,7 @@ describe('Fearless lock status and lock source attribution', () => {
         wins: 4,
         lastPlayedIso: '2026-10-03T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
+        roles: ['Mid'],
       },
       {
         championKey: 'Cinderwing',
@@ -542,6 +556,7 @@ describe('Fearless lock status and lock source attribution', () => {
         wins: 3,
         lastPlayedIso: '2026-10-02T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
+        roles: ['Bot'],
       },
     ]
 
@@ -768,6 +783,7 @@ describe('getSharedAvailableTopChampions', () => {
         wins: 10,
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
+        roles: [],
       }))
 
     const team1Available = makeRows([
@@ -799,5 +815,187 @@ describe('getSharedAvailableTopChampions', () => {
 
     const shared = getSharedAvailableTopChampions(team1Available, team2Available)
     expect([...shared]).toEqual(['Champ03'])
+  })
+})
+
+describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
+  it('computes team overall record and vs-team delta including ±0 under 1 point, null under 5 games, and window filtering', () => {
+    expect(formatTeamBaseline(82, 30)).toBe('Overall 30–52 · 37%')
+    expect(formatTeamBaseline(0, 0)).toBeNull()
+
+    // +9 vs team (45.5% vs 36.6% = +8.9 -> +9)
+    expect(formatVsTeamDelta(11, 5, 82, 30)).toBe('+9 vs team')
+    // −4 vs team (33.3% vs 37.0% = -3.7 -> −4)
+    expect(formatVsTeamDelta(6, 2, 27, 10)).toBe('−4 vs team')
+    // Under 1 percentage point difference -> ±0
+    expect(formatVsTeamDelta(5, 3, 100, 60)).toBe('±0')
+    expect(formatVsTeamDelta(5, 3, 100, 59)).toBe('+1 vs team')
+    expect(formatVsTeamDelta(10, 5, 100, 50.8)).toBe('±0')
+    // Fewer than 5 games -> null
+    expect(formatVsTeamDelta(4, 4, 20, 10)).toBeNull()
+
+    // Baseline follows the window filter
+    const oldLoss = makeSeries(
+      's-old',
+      '2026-01-10T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_BETA.id, { [TEAM_ALPHA.id]: ['Ashblade'] }, true, '14.8')],
+    )
+    const recentWin = makeSeries(
+      's-new',
+      '2026-05-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_ALPHA.id, { [TEAM_ALPHA.id]: ['Ashblade'] }, true, '14.10')],
+    )
+
+    const allWindow = aggregateTeamTendencies(
+      [oldLoss, recentWin],
+      TEAM_ALPHA.id,
+      '2026-05-10T12:00:00Z',
+      { window: 'all' },
+    )
+    expect(formatTeamBaseline(allWindow.gameCount, allWindow.teamWins)).toBe(
+      'Overall 1–1 · 50%',
+    )
+
+    const samePatchWindow = aggregateTeamTendencies(
+      [oldLoss, recentWin],
+      TEAM_ALPHA.id,
+      '2026-05-10T12:00:00Z',
+      { window: 'same-patch', selectedPatch: '14.10' },
+    )
+    expect(
+      formatTeamBaseline(samePatchWindow.gameCount, samePatchWindow.teamWins),
+    ).toBe('Overall 1–0 · 100%')
+  })
+
+  it('sorts by Win rate (under-5-game rows last, tie-breaks by games then name) and Most recent (date then games)', () => {
+    const rows: TeamTendencyRow[] = [
+      {
+        championKey: 'OneAndOh',
+        championId: 'OneAndOh',
+        championName: 'OneAndOh',
+        games: 1,
+        wins: 1, // 100% but <5 games -> must go to end in Win rate sort
+        lastPlayedIso: '2026-10-09T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-09T00:00:00Z'),
+        roles: ['Top'],
+      },
+      {
+        championKey: 'Alpha60',
+        championId: 'Alpha60',
+        championName: 'Alpha60',
+        games: 5,
+        wins: 3, // 60%
+        lastPlayedIso: '2026-10-01T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
+        roles: ['Mid'],
+      },
+      {
+        championKey: 'Beta60MoreGames',
+        championId: 'Beta60MoreGames',
+        championName: 'Beta60MoreGames',
+        games: 10,
+        wins: 6, // 60%, more games -> ahead of Alpha60 on tie
+        lastPlayedIso: '2026-10-05T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
+        roles: ['Jungle'],
+      },
+      {
+        championKey: 'Zeta60SameGames',
+        championId: 'Zeta60SameGames',
+        championName: 'Zeta60SameGames',
+        games: 5,
+        wins: 3, // 60%, same games as Alpha60 -> Alpha60 first alphabetically
+        lastPlayedIso: '2026-10-05T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
+        roles: ['Bot'],
+      },
+      {
+        championKey: 'TopRate',
+        championId: 'TopRate',
+        championName: 'TopRate',
+        games: 5,
+        wins: 4, // 80%
+        lastPlayedIso: '2026-09-20T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-09-20T00:00:00Z'),
+        roles: ['Support'],
+      },
+    ]
+
+    expect(sortTendencyRows(rows, 'win-rate').map((r) => r.championName)).toEqual([
+      'TopRate',
+      'Beta60MoreGames',
+      'Alpha60',
+      'Zeta60SameGames',
+      'OneAndOh',
+    ])
+
+    expect(
+      sortTendencyRows(rows, 'most-recent').map((r) => r.championName),
+    ).toEqual([
+      'OneAndOh',
+      'Beta60MoreGames', // Oct 5, 10 games ahead of Zeta60SameGames (Oct 5, 5 games)
+      'Zeta60SameGames',
+      'Alpha60',
+      'TopRate',
+    ])
+  })
+
+  it('filters by role and counts available champions by role including flex picks', () => {
+    const rows: TeamTendencyRow[] = [
+      {
+        championKey: 'Ornn',
+        championId: 'Ornn',
+        championName: 'Ornn',
+        games: 6,
+        wins: 4,
+        lastPlayedIso: '2026-10-01T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
+        roles: ['Top'],
+      },
+      {
+        championKey: 'Gragas',
+        championId: 'Gragas',
+        championName: 'Gragas',
+        games: 5,
+        wins: 3,
+        lastPlayedIso: '2026-10-02T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
+        roles: ['Top', 'Jungle'],
+      },
+      {
+        championKey: 'Ahri',
+        championId: 'Ahri',
+        championName: 'Ahri',
+        games: 4,
+        wins: 2,
+        lastPlayedIso: '2026-10-03T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
+        roles: ['Mid'],
+      },
+    ]
+
+    expect(filterTendencyRowsByRole(rows, 'Top').map((r) => r.championName)).toEqual([
+      'Ornn',
+      'Gragas',
+    ])
+    expect(filterTendencyRowsByRole(rows, 'Jungle').map((r) => r.championName)).toEqual([
+      'Gragas',
+    ])
+
+    // Only available rows are counted (e.g. if Ornn is locked, exclude it first)
+    const availableOnly = rows.slice(1)
+    const counts = countAvailableChampionsByRole(availableOnly)
+    expect(counts).toEqual({
+      Top: 1,
+      Jungle: 1,
+      Mid: 1,
+      Bot: 0,
+      Support: 0,
+    })
+    expect(formatAvailableRoleCountsLine(counts)).toBe(
+      'Available (approx.): Top 1 · Jungle 1 · Mid 1 · Bot 0 · Support 0',
+    )
   })
 })

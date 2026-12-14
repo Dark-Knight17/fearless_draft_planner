@@ -293,6 +293,7 @@ describe('TeamTendenciesPanel', () => {
       teamId: TEAM_1.id,
       rows: [],
       gameCount: 0,
+      teamWins: 0,
       dateRange: null,
     }
 

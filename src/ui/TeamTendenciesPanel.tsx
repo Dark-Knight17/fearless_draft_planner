@@ -445,6 +445,7 @@ export function TeamTendenciesPanel({
             teamId: team1?.id ?? '',
             rows: [],
             gameCount: 0,
+            teamWins: 0,
             dateRange: null,
           },
     [
@@ -471,6 +472,7 @@ export function TeamTendenciesPanel({
             teamId: team2?.id ?? '',
             rows: [],
             gameCount: 0,
+            teamWins: 0,
             dateRange: null,
           },
     [
