@@ -5,6 +5,7 @@ export interface FilterChipProps {
   selected: boolean
   onClick: () => void
   children: ReactNode
+  ariaLabel?: string
   className?: string
 }
 
@@ -15,6 +16,7 @@ export function FilterChip({
   selected,
   onClick,
   children,
+  ariaLabel,
   className,
 }: FilterChipProps) {
   const stateClasses = selected
@@ -29,6 +31,7 @@ export function FilterChip({
     <button
       type="button"
       aria-pressed={selected}
+      aria-label={ariaLabel}
       onClick={onClick}
       className={combinedClassName}
     >
