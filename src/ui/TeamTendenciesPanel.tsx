@@ -1,24 +1,36 @@
 import { useId, useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
+import {
+  CHAMPION_ROLES,
+  formatApproxRolesLabel,
+} from '../data/championRoles'
 import type { ImportedSeries, ImportedTeam } from '../data/seriesImport'
 import {
   aggregateTeamTendencies,
+  countAvailableChampionsByRole,
   DEFAULT_TENDENCY_TOP_LIMIT,
+  filterTendencyRowsByRole,
+  formatAvailableRoleCountsLine,
   formatChampionLockLabel,
+  formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
   formatTendencySampleLine,
+  formatVsTeamDelta,
   getLockInfoByChampionForImportedSeries,
   getSelectedSeriesPatch,
   getSeriesCutoffMs,
   getSharedAvailableTopChampions,
   getTendencyWindowMode,
   isLowSample,
+  sortTendencyRows,
   splitTendencyRowsByLock,
   type ChampionLockInfo,
   type TeamTendenciesResult,
   type TeamTendencyRow,
+  type TendencyRoleFilter,
+  type TendencySortMode,
   type TendencyTimeWindow,
   type TendencyWindowMode,
 } from '../data/teamTendencies'
@@ -46,6 +58,20 @@ const DATE_WINDOW_OPTIONS: readonly {
   { value: 'all', label: 'All' },
 ]
 
+const SORT_OPTIONS: readonly {
+  value: TendencySortMode
+  label: string
+}[] = [
+  { value: 'most-played', label: 'Most played' },
+  { value: 'win-rate', label: 'Win rate' },
+  { value: 'most-recent', label: 'Most recent' },
+]
+
+const ROLE_FILTER_OPTIONS: readonly TendencyRoleFilter[] = [
+  'All',
+  ...CHAMPION_ROLES,
+]
+
 export interface TeamTendenciesPanelProps {
   series: ImportedSeries
   allSeries: readonly ImportedSeries[]
@@ -53,6 +79,8 @@ export interface TeamTendenciesPanelProps {
   resolver: ChampionNameResolver | null
   initialSelectedGame?: number
   initialWindow?: TendencyTimeWindow
+  initialSort?: TendencySortMode
+  initialRoleByTeamId?: Readonly<Record<string, TendencyRoleFilter>>
   initialExpandedTeamIds?: readonly string[]
   initialExpandedLockedTeamIds?: readonly string[]
 }
@@ -61,13 +89,16 @@ export interface TeamTendencyCardProps {
   team: ImportedTeam
   accent: 'team1' | 'team2'
   result: TeamTendenciesResult
+  allAvailableRows: readonly TeamTendencyRow[]
   availableRows: readonly TeamTendencyRow[]
   lockedRows: readonly TeamTendencyRow[]
+  selectedRole: TendencyRoleFilter
   lockInfoByKey: ReadonlyMap<string, ChampionLockInfo>
   sharedAvailableTopKeys: ReadonlySet<string>
   championsById: ReadonlyMap<string, Champion>
   expanded: boolean
   lockedExpanded: boolean
+  onSelectRole: (role: TendencyRoleFilter) => void
   onToggleExpand: () => void
   onToggleLocked: () => void
 }
@@ -78,17 +109,32 @@ function getWindowOptions(
   return mode === 'patch' ? PATCH_WINDOW_OPTIONS : DATE_WINDOW_OPTIONS
 }
 
+function formatChampionMetaLine(
+  row: TeamTendencyRow,
+  lastPlayedLabel: string,
+): string {
+  const rolesLabel = formatApproxRolesLabel(row.roles)
+  if (rolesLabel.length === 0) {
+    return `Last played ${lastPlayedLabel}`
+  }
+
+  return `${rolesLabel} · Last played ${lastPlayedLabel}`
+}
+
 export function TeamTendencyCard({
   team,
   accent,
   result,
+  allAvailableRows,
   availableRows,
   lockedRows,
+  selectedRole,
   lockInfoByKey,
   sharedAvailableTopKeys,
   championsById,
   expanded,
   lockedExpanded,
+  onSelectRole,
   onToggleExpand,
   onToggleLocked,
 }: TeamTendencyCardProps) {
@@ -102,7 +148,15 @@ export function TeamTendencyCard({
     result.gameCount,
     result.dateRange,
   )
+  const baselineText = formatTeamBaseline(result.gameCount, result.teamWins)
+  const fullSampleText =
+    baselineText !== null ? `${sampleLine} · ${baselineText}` : sampleLine
   const showLowSample = isLowSample(result.gameCount)
+
+  const availableRoleCounts = countAvailableChampionsByRole(allAvailableRows)
+  const availableRoleCountsLine =
+    formatAvailableRoleCountsLine(availableRoleCounts)
+
   const hasMoreAvailable = availableRows.length > DEFAULT_VISIBLE_TENDENCY_ROWS
   const visibleAvailableRows = expanded
     ? availableRows
@@ -129,7 +183,7 @@ export function TeamTendencyCard({
         id={sampleId}
         className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-small text-on-surface-variant"
       >
-        <span>{sampleLine}</span>
+        <span>{fullSampleText}</span>
         {showLowSample && (
           <span className="inline-flex items-center rounded-small border border-outline-variant bg-surface-container-highest px-1.5 py-0.5 text-label-small text-on-surface-variant">
             Low sample
@@ -138,7 +192,33 @@ export function TeamTendencyCard({
       </p>
 
       {result.gameCount > 0 && result.rows.length > 0 && (
-        <div className="mt-3 min-w-0 space-y-3">
+        <div className="mt-2.5 min-w-0 space-y-3">
+          <div className="space-y-1.5">
+            <p className="text-label-small text-on-surface-variant">
+              {availableRoleCountsLine}
+            </p>
+
+            <div
+              role="group"
+              aria-label={`Filter ${team.name} by approximate role`}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {ROLE_FILTER_OPTIONS.map((role) => (
+                <FilterChip
+                  key={role}
+                  selected={selectedRole === role}
+                  onClick={() => onSelectRole(role)}
+                >
+                  {role}
+                </FilterChip>
+              ))}
+            </div>
+
+            <p className="text-label-small text-on-surface-variant">
+              Roles are approximate (typical champion role).
+            </p>
+          </div>
+
           {availableRows.length > 0 ? (
             <div className="min-w-0">
               <table
@@ -172,8 +252,19 @@ export function TeamTendencyCard({
                         ? championsById.get(row.championId)
                         : undefined
                     const lastPlayedLabel = formatTendencyDate(row.lastPlayedMs)
+                    const metaLine = formatChampionMetaLine(
+                      row,
+                      lastPlayedLabel,
+                    )
                     const inBothPools = sharedAvailableTopKeys.has(
                       row.championKey,
+                    )
+                    const isFlex = row.roles.length > 1
+                    const vsTeamDelta = formatVsTeamDelta(
+                      row.games,
+                      row.wins,
+                      result.gameCount,
+                      result.teamWins,
                     )
 
                     return (
@@ -201,6 +292,11 @@ export function TeamTendencyCard({
                                 <span className="truncate font-medium">
                                   {row.championName}
                                 </span>
+                                {isFlex && (
+                                  <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
+                                    Flex
+                                  </span>
+                                )}
                                 {inBothPools && (
                                   <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
                                     In both pools
@@ -208,7 +304,7 @@ export function TeamTendencyCard({
                                 )}
                               </div>
                               <span className="block text-label-small text-on-surface-variant">
-                                Last played {lastPlayedLabel}
+                                {metaLine}
                               </span>
                             </div>
                           </div>
@@ -217,7 +313,14 @@ export function TeamTendencyCard({
                           {row.games}
                         </td>
                         <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
-                          {formatTendencyRecord(row.games, row.wins)}
+                          <span className="block">
+                            {formatTendencyRecord(row.games, row.wins)}
+                          </span>
+                          {vsTeamDelta !== null && (
+                            <span className="block text-label-small text-on-surface-variant">
+                              {vsTeamDelta}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     )
@@ -243,9 +346,15 @@ export function TeamTendencyCard({
                 </div>
               )}
             </div>
+          ) : lockedRows.length > 0 ? (
+            <p className="text-body-small text-on-surface-variant">
+              {selectedRole === 'All'
+                ? 'All champions from this window are locked in this series.'
+                : 'All champions for this role in this window are locked in this series.'}
+            </p>
           ) : (
             <p className="text-body-small text-on-surface-variant">
-              All champions from this window are locked in this series.
+              No champions match this role in this window.
             </p>
           )}
 
@@ -307,7 +416,18 @@ export function TeamTendencyCard({
                         const lastPlayedLabel = formatTendencyDate(
                           row.lastPlayedMs,
                         )
+                        const metaLine = formatChampionMetaLine(
+                          row,
+                          lastPlayedLabel,
+                        )
+                        const isFlex = row.roles.length > 1
                         const lockInfo = lockInfoByKey.get(row.championKey)
+                        const vsTeamDelta = formatVsTeamDelta(
+                          row.games,
+                          row.wins,
+                          result.gameCount,
+                          result.teamWins,
+                        )
 
                         return (
                           <tr
@@ -330,9 +450,16 @@ export function TeamTendencyCard({
                                   />
                                 )}
                                 <div className="min-w-0">
-                                  <span className="block truncate font-medium">
-                                    {row.championName}
-                                  </span>
+                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                    <span className="truncate font-medium">
+                                      {row.championName}
+                                    </span>
+                                    {isFlex && (
+                                      <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
+                                        Flex
+                                      </span>
+                                    )}
+                                  </div>
                                   {lockInfo !== undefined && (
                                     <span className="mt-0.5 flex items-start gap-1 text-label-small text-on-surface-variant">
                                       <Icon
@@ -346,7 +473,7 @@ export function TeamTendencyCard({
                                     </span>
                                   )}
                                   <span className="block text-label-small text-on-surface-variant">
-                                    Last played {lastPlayedLabel}
+                                    {metaLine}
                                   </span>
                                 </div>
                               </div>
@@ -355,7 +482,14 @@ export function TeamTendencyCard({
                               {row.games}
                             </td>
                             <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
-                              {formatTendencyRecord(row.games, row.wins)}
+                              <span className="block">
+                                {formatTendencyRecord(row.games, row.wins)}
+                              </span>
+                              {vsTeamDelta !== null && (
+                                <span className="block text-label-small text-on-surface-variant">
+                                  {vsTeamDelta}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         )
@@ -379,6 +513,8 @@ export function TeamTendenciesPanel({
   resolver,
   initialSelectedGame = 1,
   initialWindow = 'all',
+  initialSort = 'most-played',
+  initialRoleByTeamId = {},
   initialExpandedTeamIds = [],
   initialExpandedLockedTeamIds = [],
 }: TeamTendenciesPanelProps) {
@@ -412,6 +548,11 @@ export function TeamTendenciesPanel({
         ? initialWindow
         : 'all',
   )
+  const [selectedSort, setSelectedSort] =
+    useState<TendencySortMode>(initialSort)
+  const [roleByTeamId, setRoleByTeamId] = useState<
+    Readonly<Record<string, TendencyRoleFilter>>
+  >(() => ({ ...initialRoleByTeamId }))
   const [expandedTeamIds, setExpandedTeamIds] = useState<ReadonlySet<string>>(
     () => new Set(initialExpandedTeamIds),
   )
@@ -515,8 +656,50 @@ export function TeamTendenciesPanel({
     [team1Split.available, team2Split.available],
   )
 
+  const team1Role: TendencyRoleFilter =
+    team1 !== null ? (roleByTeamId[team1.id] ?? 'All') : 'All'
+  const team2Role: TendencyRoleFilter =
+    team2 !== null ? (roleByTeamId[team2.id] ?? 'All') : 'All'
+
+  const team1AvailableSorted = useMemo(
+    () =>
+      sortTendencyRows(
+        filterTendencyRowsByRole(team1Split.available, team1Role),
+        selectedSort,
+      ),
+    [team1Split.available, team1Role, selectedSort],
+  )
+  const team1LockedSorted = useMemo(
+    () =>
+      sortTendencyRows(
+        filterTendencyRowsByRole(team1Split.locked, team1Role),
+        selectedSort,
+      ),
+    [team1Split.locked, team1Role, selectedSort],
+  )
+  const team2AvailableSorted = useMemo(
+    () =>
+      sortTendencyRows(
+        filterTendencyRowsByRole(team2Split.available, team2Role),
+        selectedSort,
+      ),
+    [team2Split.available, team2Role, selectedSort],
+  )
+  const team2LockedSorted = useMemo(
+    () =>
+      sortTendencyRows(
+        filterTendencyRowsByRole(team2Split.locked, team2Role),
+        selectedSort,
+      ),
+    [team2Split.locked, team2Role, selectedSort],
+  )
+
   if (team1 === null || team2 === null) {
     return null
+  }
+
+  function handleSelectRole(teamId: string, role: TendencyRoleFilter) {
+    setRoleByTeamId((current) => ({ ...current, [teamId]: role }))
   }
 
   function handleToggleExpand(teamId: string) {
@@ -593,6 +776,22 @@ export function TeamTendenciesPanel({
             </FilterChip>
           ))}
         </div>
+
+        <div
+          role="group"
+          aria-label="Sort champions"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {SORT_OPTIONS.map((option) => (
+            <FilterChip
+              key={option.value}
+              selected={selectedSort === option.value}
+              onClick={() => setSelectedSort(option.value)}
+            >
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4 @[42rem]:grid-cols-2">
@@ -600,13 +799,16 @@ export function TeamTendenciesPanel({
           team={team1}
           accent="team1"
           result={team1Tendencies}
-          availableRows={team1Split.available}
-          lockedRows={team1Split.locked}
+          allAvailableRows={team1Split.available}
+          availableRows={team1AvailableSorted}
+          lockedRows={team1LockedSorted}
+          selectedRole={team1Role}
           lockInfoByKey={lockInfoByKey}
           sharedAvailableTopKeys={sharedAvailableTopKeys}
           championsById={championsById}
           expanded={expandedTeamIds.has(team1.id)}
           lockedExpanded={expandedLockedTeamIds.has(team1.id)}
+          onSelectRole={(role) => handleSelectRole(team1.id, role)}
           onToggleExpand={() => handleToggleExpand(team1.id)}
           onToggleLocked={() => handleToggleLocked(team1.id)}
         />
@@ -614,13 +816,16 @@ export function TeamTendenciesPanel({
           team={team2}
           accent="team2"
           result={team2Tendencies}
-          availableRows={team2Split.available}
-          lockedRows={team2Split.locked}
+          allAvailableRows={team2Split.available}
+          availableRows={team2AvailableSorted}
+          lockedRows={team2LockedSorted}
+          selectedRole={team2Role}
           lockInfoByKey={lockInfoByKey}
           sharedAvailableTopKeys={sharedAvailableTopKeys}
           championsById={championsById}
           expanded={expandedTeamIds.has(team2.id)}
           lockedExpanded={expandedLockedTeamIds.has(team2.id)}
+          onSelectRole={(role) => handleSelectRole(team2.id, role)}
           onToggleExpand={() => handleToggleExpand(team2.id)}
           onToggleLocked={() => handleToggleLocked(team2.id)}
         />
