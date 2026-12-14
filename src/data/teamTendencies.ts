@@ -1004,6 +1004,10 @@ export function formatChampionLockLabel(info: ChampionLockInfo): string {
   return `Locked · G${info.gameNumber} · picked by ${info.pickedByTeamName}`
 }
 
+export function formatBanLockTag(info: ChampionLockInfo): string {
+  return `Locked · G${info.gameNumber}`
+}
+
 export function getChampionLockStatus(
   championKey: string,
   lockedChampions: ReadonlySet<string>,
@@ -1076,12 +1080,21 @@ export function formatTeamBaseline(
   return `Overall ${safeWins}–${losses} · ${winRatePct}%`
 }
 
-export function formatVsTeamDelta(
+export type VsTeamDeltaKind = 'positive' | 'negative' | 'neutral'
+
+export interface VsTeamDelta {
+  kind: VsTeamDeltaKind
+  points: number
+  display: string
+  srText: string
+}
+
+export function getVsTeamDelta(
   champGames: number,
   champWins: number,
   teamGames: number,
   teamWins: number,
-): string | null {
+): VsTeamDelta | null {
   if (champGames < MIN_GAMES_FOR_WIN_RATE || teamGames <= 0) {
     return null
   }
@@ -1091,15 +1104,49 @@ export function formatVsTeamDelta(
   const diff = champPct - teamPct
 
   if (Math.abs(diff) < 1) {
-    return '±0'
+    return {
+      kind: 'neutral',
+      points: 0,
+      display: '±0',
+      srText: 'Within 1 point of team average',
+    }
   }
 
   const rounded = Math.round(diff)
   if (rounded > 0) {
-    return `+${rounded} vs team`
+    const unit = rounded === 1 ? 'point' : 'points'
+    return {
+      kind: 'positive',
+      points: rounded,
+      display: `+${rounded}`,
+      srText: `${rounded} ${unit} above team average`,
+    }
   }
 
-  return `−${Math.abs(rounded)} vs team`
+  const magnitude = Math.abs(rounded)
+  const unit = magnitude === 1 ? 'point' : 'points'
+  return {
+    kind: 'negative',
+    points: rounded,
+    display: `−${magnitude}`,
+    srText: `${magnitude} ${unit} below team average`,
+  }
+}
+
+export function formatVsTeamDelta(
+  champGames: number,
+  champWins: number,
+  teamGames: number,
+  teamWins: number,
+): string | null {
+  const delta = getVsTeamDelta(champGames, champWins, teamGames, teamWins)
+  if (delta === null) {
+    return null
+  }
+  if (delta.kind === 'neutral') {
+    return delta.display
+  }
+  return `${delta.display} vs team`
 }
 
 export function sortTendencyRows(

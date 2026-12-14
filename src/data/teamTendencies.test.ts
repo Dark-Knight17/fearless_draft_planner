@@ -11,6 +11,7 @@ import {
   filterTendencyRowsByRole,
   formatAvailableRoleCountsLine,
   formatBanCountLabel,
+  formatBanLockTag,
   formatChampionLockLabel,
   formatPresenceLabel,
   formatRowRolesLabel,
@@ -26,6 +27,7 @@ import {
   getSharedAvailableTopChampions,
   getStartingPlayerIdsForTeam,
   getTendencyWindowMode,
+  getVsTeamDelta,
   inferPlayerRoles,
   isLowSample,
   matchesCurrentRoster,
@@ -868,6 +870,47 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
     expect(formatVsTeamDelta(10, 5, 100, 50.8)).toBe('±0')
     // Fewer than 5 games -> null
     expect(formatVsTeamDelta(4, 4, 20, 10)).toBeNull()
+
+    // Structured vs-team delta with display value and screen-reader text
+    expect(getVsTeamDelta(10, 7, 100, 59)).toEqual({
+      kind: 'positive',
+      points: 11,
+      display: '+11',
+      srText: '11 points above team average',
+    })
+    expect(getVsTeamDelta(5, 3, 100, 59)).toEqual({
+      kind: 'positive',
+      points: 1,
+      display: '+1',
+      srText: '1 point above team average',
+    })
+    expect(getVsTeamDelta(10, 4, 100, 54)).toEqual({
+      kind: 'negative',
+      points: -14,
+      display: '−14',
+      srText: '14 points below team average',
+    })
+    expect(getVsTeamDelta(5, 3, 100, 61)).toEqual({
+      kind: 'negative',
+      points: -1,
+      display: '−1',
+      srText: '1 point below team average',
+    })
+    expect(getVsTeamDelta(10, 5, 100, 50.8)).toEqual({
+      kind: 'neutral',
+      points: 0,
+      display: '±0',
+      srText: 'Within 1 point of team average',
+    })
+    expect(getVsTeamDelta(4, 4, 20, 10)).toBeNull()
+
+    expect(
+      formatBanLockTag({
+        gameNumber: 1,
+        pickedByTeamId: TEAM_ALPHA.id,
+        pickedByTeamName: TEAM_ALPHA.name,
+      }),
+    ).toBe('Locked · G1')
 
     // Baseline follows the window filter
     const oldLoss = makeSeries(
