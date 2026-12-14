@@ -205,6 +205,7 @@ export function RealSeriesView({
 
       <SeriesDetailSheet
         series={openSeries}
+        allSeries={importedSeries}
         seriesKey={openSeriesKey}
         triggerElement={sheetTriggerElement}
         catalogState={catalogState}

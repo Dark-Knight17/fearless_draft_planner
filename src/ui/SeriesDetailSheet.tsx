@@ -17,6 +17,7 @@ const SERIES_SHEET_DIALOG_CLASSES =
 
 export interface SeriesDetailSheetProps {
   series: ImportedSeries | null
+  allSeries: readonly ImportedSeries[]
   seriesKey: string
   triggerElement?: HTMLElement | null
   catalogState: CatalogLoadState
@@ -29,6 +30,7 @@ export interface SeriesDetailSheetProps {
 
 export function SeriesDetailSheet({
   series,
+  allSeries,
   seriesKey,
   triggerElement,
   catalogState,
@@ -88,6 +90,7 @@ export function SeriesDetailSheet({
             <RealSeriesDetail
               key={seriesKey}
               series={series}
+              allSeries={allSeries}
               catalogState={catalogState}
               championsById={championsById}
               resolver={resolver}

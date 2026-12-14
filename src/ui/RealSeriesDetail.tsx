@@ -9,6 +9,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
 import { SelectField } from './SelectField'
+import { TeamTendenciesPanel } from './TeamTendenciesPanel'
 import { getGameRowHeaderMeta } from './realSeries'
 import type { CatalogLoadState } from './useChampionCatalog'
 
@@ -23,6 +24,7 @@ export type ForkAttemptResult = { ok: true } | { ok: false; message: string }
 
 export interface RealSeriesDetailProps {
   series: ImportedSeries
+  allSeries: readonly ImportedSeries[]
   catalogState: CatalogLoadState
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
@@ -166,6 +168,7 @@ function getForkDisabledReason(
 
 export function RealSeriesDetail({
   series,
+  allSeries,
   catalogState,
   championsById,
   resolver,
@@ -467,6 +470,12 @@ export function RealSeriesDetail({
           )}
         </p>
       </div>
+      <TeamTendenciesPanel
+        series={series}
+        allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+      />
     </div>
   )
 }
