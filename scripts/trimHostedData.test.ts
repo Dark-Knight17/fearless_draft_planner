@@ -101,13 +101,16 @@ describe('trimHostedData', () => {
       'utf8',
     )
 
-    // Exact required headers only
+    // Exact required headers plus optional opaque player_id on rosters
     expect(parseCsvTable(outSeries).headers).toEqual(REQUIRED_HEADERS.series)
     expect(parseCsvTable(outGames).headers).toEqual(REQUIRED_HEADERS.games)
-    expect(parseCsvTable(outRosters).headers).toEqual(REQUIRED_HEADERS.rosters)
+    expect(parseCsvTable(outRosters).headers).toEqual([
+      ...REQUIRED_HEADERS.rosters,
+      'player_id',
+    ])
 
-    // Player columns and non-lol data completely removed
-    expect(outRosters).not.toContain('player_id')
+    // Player names and non-lol data completely removed; opaque player_id kept for internal role/roster logic
+    expect(outRosters).toContain('player_id')
     expect(outRosters).not.toContain('player_name')
     expect(outRosters).not.toContain('SecretPlayer')
     expect(outRosters).not.toContain('SecretOpp')

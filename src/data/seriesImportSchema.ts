@@ -37,7 +37,7 @@ export const OPTIONAL_HEADERS: Readonly<
 > = {
   series: [],
   games: ['patch', 'game_id'],
-  rosters: [],
+  rosters: ['player_id'],
 }
 
 export const DRAFT_ACTION_HEADERS: readonly string[] = [

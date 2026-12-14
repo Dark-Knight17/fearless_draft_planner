@@ -44,11 +44,19 @@ export interface ImportedDraftAction {
   champion: string
 }
 
+export interface ImportedRosterPick {
+  champion: string
+  playerId: string
+}
+
 export interface ImportedGame {
   gameNumber: number
   finished: boolean
   winnerTeamId: string | null
   picksByTeamId: Readonly<Record<string, readonly string[]>>
+  playerPicksByTeamId?: Readonly<
+    Record<string, readonly ImportedRosterPick[]>
+  >
   patch?: string
   gameId?: string
   draftActions?: readonly ImportedDraftAction[]
@@ -134,7 +142,8 @@ export function importSeriesFromCsvFiles(
   const gamesRows = recognizedTables.get('games') ?? []
   const rostersRows = recognizedTables.get('rosters') ?? []
 
-  const rosterPicksByGameKey = indexLolRosterPicks(rostersRows)
+  const { picksByGameKey: rosterPicksByGameKey, playerPicksByGameKey } =
+    indexLolRosterPicks(rostersRows)
   const gamesBySeriesId = indexLolGames(gamesRows)
   const draftActionsIndex =
     draftActionRows !== null ? indexDraftActions(draftActionRows) : null
@@ -174,6 +183,19 @@ export function importSeriesFromCsvFiles(
         }
       }
 
+      const gamePlayerPicks = playerPicksByGameKey.get(
+        makeGameLookupKey(id, rawGame.gameNumber),
+      )
+      let playerPicksByTeamId:
+        | Record<string, readonly ImportedRosterPick[]>
+        | undefined
+      if (gamePlayerPicks !== undefined && gamePlayerPicks.size > 0) {
+        playerPicksByTeamId = {}
+        for (const [teamId, entries] of gamePlayerPicks.entries()) {
+          playerPicksByTeamId[teamId] = [...entries]
+        }
+      }
+
       const matchedDraftActions =
         draftActionsIndex !== null
           ? matchDraftActionsForGame(
@@ -189,6 +211,7 @@ export function importSeriesFromCsvFiles(
         finished: rawGame.finished,
         winnerTeamId: rawGame.winnerTeamId,
         picksByTeamId,
+        ...(playerPicksByTeamId !== undefined ? { playerPicksByTeamId } : {}),
         ...(rawGame.patch !== null ? { patch: rawGame.patch } : {}),
         ...(rawGame.gameId !== null ? { gameId: rawGame.gameId } : {}),
         ...(matchedDraftActions !== undefined
@@ -239,10 +262,15 @@ export function importSeriesFromCsvFiles(
   }
 }
 
-function indexLolRosterPicks(
-  rows: readonly CsvRecord[],
-): Map<string, Map<string, string[]>> {
-  const byGameKey = new Map<string, Map<string, string[]>>()
+function indexLolRosterPicks(rows: readonly CsvRecord[]): {
+  picksByGameKey: Map<string, Map<string, string[]>>
+  playerPicksByGameKey: Map<string, Map<string, ImportedRosterPick[]>>
+} {
+  const picksByGameKey = new Map<string, Map<string, string[]>>()
+  const playerPicksByGameKey = new Map<
+    string,
+    Map<string, ImportedRosterPick[]>
+  >()
 
   for (const row of rows) {
     if (!isLolRow(row)) continue
@@ -261,10 +289,10 @@ function indexLolRosterPicks(
     }
 
     const gameKey = makeGameLookupKey(seriesId, gameNumber)
-    let byTeamId = byGameKey.get(gameKey)
+    let byTeamId = picksByGameKey.get(gameKey)
     if (byTeamId === undefined) {
       byTeamId = new Map<string, string[]>()
-      byGameKey.set(gameKey, byTeamId)
+      picksByGameKey.set(gameKey, byTeamId)
     }
 
     let teamPicks = byTeamId.get(teamId)
@@ -274,9 +302,24 @@ function indexLolRosterPicks(
     }
 
     teamPicks.push(characterName)
+
+    const playerId = (row.player_id ?? '').trim()
+    if (playerId.length > 0) {
+      let playerByTeam = playerPicksByGameKey.get(gameKey)
+      if (playerByTeam === undefined) {
+        playerByTeam = new Map<string, ImportedRosterPick[]>()
+        playerPicksByGameKey.set(gameKey, playerByTeam)
+      }
+      let teamPlayerPicks = playerByTeam.get(teamId)
+      if (teamPlayerPicks === undefined) {
+        teamPlayerPicks = []
+        playerByTeam.set(teamId, teamPlayerPicks)
+      }
+      teamPlayerPicks.push({ champion: characterName, playerId })
+    }
   }
 
-  return byGameKey
+  return { picksByGameKey, playerPicksByGameKey }
 }
 
 function indexLolGames(rows: readonly CsvRecord[]): Map<string, RawLolGame[]> {

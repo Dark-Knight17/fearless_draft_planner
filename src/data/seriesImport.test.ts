@@ -462,4 +462,40 @@ describe('importSeriesFromCsvFiles', () => {
       expect(resultFallback.value[0]?.games[0]?.draftActions).toHaveLength(11)
     }
   })
+
+  it('parses optional opaque player_id onto playerPicksByTeamId without storing player names', () => {
+    const seriesCsv = [
+      SERIES_HEADER,
+      'series-p,Aurora Cup,Finals,2026-06-10T18:00:00Z,Emerald Wolves vs Amber Hawks',
+    ].join('\n')
+    const gamesCsv = [
+      GAMES_HEADER,
+      'lol,series-p,1,True,team-ew,team-ew,Emerald Wolves,team-ah,Amber Hawks',
+    ].join('\n')
+    const rostersCsv = [
+      `${ROSTERS_HEADER},player_id,player_name`,
+      'lol,series-p,1,team-ew,Emerald Wolves,Ashpaw,active,1001,HiddenNameOne',
+      'lol,series-p,1,team-ew,Emerald Wolves,Brineblade,active,1002,HiddenNameTwo',
+      'lol,series-p,1,team-ah,Amber Hawks,Frostveil,active,2001,HiddenNameThree',
+    ].join('\n')
+
+    const result = importSeriesFromCsvFiles([
+      { name: 'series.csv', text: seriesCsv },
+      { name: 'games.csv', text: gamesCsv },
+      { name: 'rosters.csv', text: rostersCsv },
+    ])
+
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+
+    const game = result.value[0]?.games[0]
+    expect(game?.playerPicksByTeamId?.['team-ew']).toEqual([
+      { champion: 'Ashpaw', playerId: '1001' },
+      { champion: 'Brineblade', playerId: '1002' },
+    ])
+    expect(game?.playerPicksByTeamId?.['team-ah']).toEqual([
+      { champion: 'Frostveil', playerId: '2001' },
+    ])
+    expect(JSON.stringify(game)).not.toContain('HiddenName')
+  })
 })
