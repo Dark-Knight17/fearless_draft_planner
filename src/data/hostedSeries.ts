@@ -72,6 +72,19 @@ export function formatHostedFetchError(error: HostedFetchError): string {
   }
 }
 
+export const HOSTED_DRAFT_ACTIONS_FILE_NAME = 'draft_actions.csv'
+
+export function buildOptionalHostedDraftActionsUrl(
+  rawBaseUrl: string | undefined,
+): string | null {
+  const normalizedBase = normalizeHostedDataBaseUrl(rawBaseUrl)
+  if (normalizedBase === null) {
+    return null
+  }
+
+  return `${normalizedBase}/${HOSTED_DRAFT_ACTIONS_FILE_NAME}`
+}
+
 export async function fetchHostedSeriesCsvFiles(
   rawBaseUrl: string | undefined,
   fetchImpl: typeof fetch = fetch,
@@ -81,13 +94,20 @@ export async function fetchHostedSeriesCsvFiles(
     return { ok: false, error: { code: 'NotConfigured' } }
   }
 
+  const optionalDraftUrl = buildOptionalHostedDraftActionsUrl(rawBaseUrl)
+
   try {
-    const responses = await Promise.all(
-      targets.map(async (target) => {
-        const response = await fetchImpl(target.url, { cache: 'no-store' })
-        return { target, response }
-      }),
-    )
+    const [responses, optionalDraftResponse] = await Promise.all([
+      Promise.all(
+        targets.map(async (target) => {
+          const response = await fetchImpl(target.url, { cache: 'no-store' })
+          return { target, response }
+        }),
+      ),
+      optionalDraftUrl !== null
+        ? fetchImpl(optionalDraftUrl, { cache: 'no-store' }).catch(() => null)
+        : Promise.resolve(null),
+    ])
 
     for (const { target, response } of responses) {
       if (response.status !== 200) {
@@ -108,6 +128,16 @@ export async function fetchHostedSeriesCsvFiles(
         text: await response.text(),
       })),
     )
+
+    if (
+      optionalDraftResponse !== null &&
+      optionalDraftResponse.status === 200
+    ) {
+      csvFiles.push({
+        name: HOSTED_DRAFT_ACTIONS_FILE_NAME,
+        text: await optionalDraftResponse.text(),
+      })
+    }
 
     return { ok: true, value: csvFiles }
   } catch {

@@ -39,6 +39,7 @@ export function RealSeriesView({
 }: RealSeriesViewProps) {
   const {
     importedSeries,
+    hasDraftActions,
     foundTables,
     fileCount,
     isLoading,
@@ -206,6 +207,7 @@ export function RealSeriesView({
       <SeriesDetailSheet
         series={openSeries}
         allSeries={importedSeries}
+        hasDraftActions={hasDraftActions}
         seriesKey={openSeriesKey}
         triggerElement={sheetTriggerElement}
         catalogState={catalogState}

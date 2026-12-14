@@ -18,6 +18,7 @@ const SERIES_SHEET_DIALOG_CLASSES =
 export interface SeriesDetailSheetProps {
   series: ImportedSeries | null
   allSeries: readonly ImportedSeries[]
+  hasDraftActions?: boolean
   seriesKey: string
   triggerElement?: HTMLElement | null
   catalogState: CatalogLoadState
@@ -31,6 +32,7 @@ export interface SeriesDetailSheetProps {
 export function SeriesDetailSheet({
   series,
   allSeries,
+  hasDraftActions = false,
   seriesKey,
   triggerElement,
   catalogState,
@@ -91,6 +93,7 @@ export function SeriesDetailSheet({
               key={seriesKey}
               series={series}
               allSeries={allSeries}
+              hasDraftActions={hasDraftActions}
               catalogState={catalogState}
               championsById={championsById}
               resolver={resolver}

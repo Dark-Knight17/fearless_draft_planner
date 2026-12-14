@@ -75,6 +75,7 @@ const ROLE_FILTER_OPTIONS: readonly TendencyRoleFilter[] = [
 export interface TeamTendenciesPanelProps {
   series: ImportedSeries
   allSeries: readonly ImportedSeries[]
+  hasDraftActions?: boolean
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
   initialSelectedGame?: number

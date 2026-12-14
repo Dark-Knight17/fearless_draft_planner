@@ -1,5 +1,7 @@
 import { parseCsvTable, type CsvRecord } from './csvParser'
+import { normalizeChampionName } from './championName'
 import {
+  DRAFT_ACTION_HEADERS,
   OPTIONAL_HEADERS,
   REQUIRED_HEADERS,
   REQUIRED_TABLE_KINDS,
@@ -7,6 +9,7 @@ import {
 } from './seriesImportSchema'
 
 export {
+  DRAFT_ACTION_HEADERS,
   OPTIONAL_HEADERS,
   REQUIRED_HEADERS,
   REQUIRED_TABLE_KINDS,
@@ -32,6 +35,15 @@ export interface ImportedTeam {
   name: string
 }
 
+export type ImportedDraftActionType = 'pick' | 'ban'
+
+export interface ImportedDraftAction {
+  sequence: number
+  teamId: string
+  action: ImportedDraftActionType
+  champion: string
+}
+
 export interface ImportedGame {
   gameNumber: number
   finished: boolean
@@ -39,6 +51,7 @@ export interface ImportedGame {
   picksByTeamId: Readonly<Record<string, readonly string[]>>
   patch?: string
   gameId?: string
+  draftActions?: readonly ImportedDraftAction[]
 }
 
 export interface ImportedSeries {
@@ -64,10 +77,24 @@ interface RawLolGame {
   gameId: string | null
 }
 
+export function hasDraftActionsTable(
+  files: readonly SelectedCsvFile[],
+): boolean {
+  for (const file of files) {
+    const table = parseCsvTable(file.text)
+    const headerSet = new Set(table.headers.map((header) => header.trim()))
+    if (DRAFT_ACTION_HEADERS.every((column) => headerSet.has(column))) {
+      return true
+    }
+  }
+  return false
+}
+
 export function importSeriesFromCsvFiles(
   files: readonly SelectedCsvFile[],
 ): ImportResult<ImportedSeries[]> {
   const recognizedTables = new Map<RequiredTableKind, CsvRecord[]>()
+  let draftActionRows: CsvRecord[] | null = null
 
   for (const file of files) {
     const table = parseCsvTable(file.text)
@@ -80,6 +107,13 @@ export function importSeriesFromCsvFiles(
       ) {
         recognizedTables.set(kind, table.rows)
       }
+    }
+
+    if (
+      draftActionRows === null &&
+      DRAFT_ACTION_HEADERS.every((column) => headerSet.has(column))
+    ) {
+      draftActionRows = table.rows
     }
   }
 
@@ -102,6 +136,8 @@ export function importSeriesFromCsvFiles(
 
   const rosterPicksByGameKey = indexLolRosterPicks(rostersRows)
   const gamesBySeriesId = indexLolGames(gamesRows)
+  const draftActionsIndex =
+    draftActionRows !== null ? indexDraftActions(draftActionRows) : null
 
   const indexedSeries = seriesRows.map((row, rowIndex) => {
     const id = (row.series_id ?? '').trim()
@@ -138,6 +174,16 @@ export function importSeriesFromCsvFiles(
         }
       }
 
+      const matchedDraftActions =
+        draftActionsIndex !== null
+          ? matchDraftActionsForGame(
+              draftActionsIndex,
+              id,
+              rawGame.gameId,
+              picksByTeamId,
+            )
+          : undefined
+
       return {
         gameNumber: rawGame.gameNumber,
         finished: rawGame.finished,
@@ -145,6 +191,9 @@ export function importSeriesFromCsvFiles(
         picksByTeamId,
         ...(rawGame.patch !== null ? { patch: rawGame.patch } : {}),
         ...(rawGame.gameId !== null ? { gameId: rawGame.gameId } : {}),
+        ...(matchedDraftActions !== undefined
+          ? { draftActions: matchedDraftActions }
+          : {}),
       }
     })
 
@@ -356,4 +405,125 @@ function parseTimestampMs(raw: string): number | null {
 
   const parsed = Date.parse(raw)
   return Number.isNaN(parsed) ? null : parsed
+}
+
+interface DraftActionsIndex {
+  bySeriesAndGameId: Map<string, ImportedDraftAction[]>
+  bySeriesId: Map<string, ImportedDraftAction[][]>
+}
+
+function indexDraftActions(rows: readonly CsvRecord[]): DraftActionsIndex {
+  const bySeriesAndGameId = new Map<string, ImportedDraftAction[]>()
+
+  for (const row of rows) {
+    const seriesId = (row.series_id ?? '').trim()
+    const gameId = (row.game_id ?? '').trim()
+    const sequence = parseInteger(row.sequence ?? '')
+    const teamId = (row.team_id ?? '').trim()
+    const rawAction = (row.action ?? '').trim().toLowerCase()
+    const champion = (row.champion ?? '').trim()
+
+    if (
+      seriesId.length === 0 ||
+      gameId.length === 0 ||
+      sequence === null ||
+      teamId.length === 0 ||
+      (rawAction !== 'pick' && rawAction !== 'ban') ||
+      champion.length === 0
+    ) {
+      continue
+    }
+
+    const key = `${seriesId}\u0000${gameId}`
+    let list = bySeriesAndGameId.get(key)
+    if (list === undefined) {
+      list = []
+      bySeriesAndGameId.set(key, list)
+    }
+
+    list.push({
+      sequence,
+      teamId,
+      action: rawAction,
+      champion,
+    })
+  }
+
+  const bySeriesId = new Map<string, ImportedDraftAction[][]>()
+  for (const [key, actions] of bySeriesAndGameId.entries()) {
+    actions.sort((left, right) => left.sequence - right.sequence)
+    const seriesId = key.split('\u0000')[0] ?? ''
+    let seriesGames = bySeriesId.get(seriesId)
+    if (seriesGames === undefined) {
+      seriesGames = []
+      bySeriesId.set(seriesId, seriesGames)
+    }
+    seriesGames.push(actions)
+  }
+
+  return { bySeriesAndGameId, bySeriesId }
+}
+
+function matchDraftActionsForGame(
+  index: DraftActionsIndex,
+  seriesId: string,
+  gameId: string | null,
+  picksByTeamId: Readonly<Record<string, readonly string[]>>,
+): ImportedDraftAction[] | undefined {
+  if (gameId !== null) {
+    const direct = index.bySeriesAndGameId.get(`${seriesId}\u0000${gameId}`)
+    if (direct !== undefined) {
+      return direct
+    }
+  }
+
+  const candidates = index.bySeriesId.get(seriesId)
+  if (candidates === undefined || candidates.length === 0) {
+    return undefined
+  }
+
+  for (const actions of candidates) {
+    if (draftActionsMatchGamePicks(actions, picksByTeamId)) {
+      return actions
+    }
+  }
+
+  return undefined
+}
+
+function draftActionsMatchGamePicks(
+  actions: readonly ImportedDraftAction[],
+  picksByTeamId: Readonly<Record<string, readonly string[]>>,
+): boolean {
+  const actionPicksByTeam = new Map<string, string[]>()
+
+  for (const entry of actions) {
+    if (entry.action !== 'pick') continue
+    let picks = actionPicksByTeam.get(entry.teamId)
+    if (picks === undefined) {
+      picks = []
+      actionPicksByTeam.set(entry.teamId, picks)
+    }
+    picks.push(normalizeChampionName(entry.champion))
+  }
+
+  if (actionPicksByTeam.size === 0) {
+    return false
+  }
+
+  for (const [teamId, actionPicks] of actionPicksByTeam.entries()) {
+    const gamePicks = (picksByTeamId[teamId] ?? []).map(normalizeChampionName)
+    if (gamePicks.length !== actionPicks.length) {
+      return false
+    }
+    const sortedAction = [...actionPicks].sort()
+    const sortedGame = [...gamePicks].sort()
+    for (let i = 0; i < sortedAction.length; i += 1) {
+      if (sortedAction[i] !== sortedGame[i]) {
+        return false
+      }
+    }
+  }
+
+  return true
 }

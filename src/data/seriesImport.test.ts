@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { importSeriesFromCsvFiles } from './seriesImport'
+import {
+  hasDraftActionsTable,
+  importSeriesFromCsvFiles,
+} from './seriesImport'
 
 const SERIES_HEADER = 'series_id,event,stage,scheduled_start,teams'
 const GAMES_HEADER =
@@ -375,5 +378,88 @@ describe('importSeriesFromCsvFiles', () => {
       'Stormcall',
       'Thornbark',
     ])
+  })
+
+  it('recognizes optional draft_actions CSV by headers and attaches draftActions via game_id or pick fallback', () => {
+    const seriesCsv = [
+      SERIES_HEADER,
+      'series-1,Aurora Cup,Finals,2026-06-10T18:00:00Z,Emerald Wolves vs Amber Hawks',
+    ].join('\n')
+
+    const gamesCsvWithId = [
+      `${GAMES_HEADER},game_id`,
+      'lol,series-1,1,True,team-ew,team-ew,Emerald Wolves,team-ah,Amber Hawks,game-100',
+    ].join('\n')
+
+    const rostersCsv = [
+      ROSTERS_HEADER,
+      ...makeRosterRows('series-1', 1, 'team-ew', 'Emerald Wolves', [
+        'Ashpaw',
+        'Brineblade',
+        'Cinderwing',
+        'Dr. Quill',
+        'Emberhorn',
+      ]),
+      ...makeRosterRows('series-1', 1, 'team-ah', 'Amber Hawks', [
+        'Frostveil',
+        'Gloomfang',
+        'Hollowreed',
+        'Ironbloom',
+        'Jadeclaw',
+      ]),
+    ].join('\n')
+
+    const draftCsv = [
+      'series_id,game_id,sequence,team_id,action,champion',
+      'series-1,game-100,1,team-ew,ban,BanAlpha',
+      'series-1,game-100,7,team-ew,pick,Ashpaw',
+      'series-1,game-100,8,team-ah,pick,Frostveil',
+      'series-1,game-100,9,team-ah,pick,Gloomfang',
+      'series-1,game-100,10,team-ew,pick,Brineblade',
+      'series-1,game-100,11,team-ew,pick,Cinderwing',
+      'series-1,game-100,12,team-ah,pick,Hollowreed',
+      'series-1,game-100,17,team-ah,pick,Ironbloom',
+      'series-1,game-100,18,team-ew,pick,Dr. Quill',
+      'series-1,game-100,19,team-ew,pick,Emberhorn',
+      'series-1,game-100,20,team-ah,pick,Jadeclaw',
+    ].join('\n')
+
+    const filesWithDraft = [
+      { name: 'series.csv', text: seriesCsv },
+      { name: 'games.csv', text: gamesCsvWithId },
+      { name: 'rosters.csv', text: rostersCsv },
+      { name: 'custom_drafts.csv', text: draftCsv },
+    ]
+    expect(hasDraftActionsTable(filesWithDraft)).toBe(true)
+    expect(hasDraftActionsTable(filesWithDraft.slice(0, 3))).toBe(false)
+
+    const resultWithId = importSeriesFromCsvFiles(filesWithDraft)
+    expect(resultWithId.ok).toBe(true)
+    if (resultWithId.ok) {
+      const actions = resultWithId.value[0]?.games[0]?.draftActions ?? []
+      expect(actions).toHaveLength(11)
+      expect(actions[0]).toEqual({
+        sequence: 1,
+        teamId: 'team-ew',
+        action: 'ban',
+        champion: 'BanAlpha',
+      })
+    }
+
+    // Fallback match by picks when games.csv lacks game_id
+    const gamesCsvNoId = [
+      GAMES_HEADER,
+      'lol,series-1,1,True,team-ew,team-ew,Emerald Wolves,team-ah,Amber Hawks',
+    ].join('\n')
+    const resultFallback = importSeriesFromCsvFiles([
+      { name: 'series.csv', text: seriesCsv },
+      { name: 'games.csv', text: gamesCsvNoId },
+      { name: 'rosters.csv', text: rostersCsv },
+      { name: 'draft_actions.csv', text: draftCsv },
+    ])
+    expect(resultFallback.ok).toBe(true)
+    if (resultFallback.ok) {
+      expect(resultFallback.value[0]?.games[0]?.draftActions).toHaveLength(11)
+    }
   })
 })

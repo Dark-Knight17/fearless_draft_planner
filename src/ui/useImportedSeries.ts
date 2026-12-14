@@ -4,6 +4,7 @@ import {
   formatHostedFetchError,
 } from '../data/hostedSeries'
 import {
+  hasDraftActionsTable,
   importSeriesFromCsvFiles,
   type ImportedSeries,
   type RequiredTableKind,
@@ -20,6 +21,7 @@ export type ImportLoadingSource = 'local' | 'hosted' | null
 
 export interface ImportedSeriesState {
   importedSeries: readonly ImportedSeries[]
+  hasDraftActions: boolean
   foundTables: ReadonlySet<RequiredTableKind>
   fileCount: number
   isLoading: boolean
@@ -107,6 +109,7 @@ export function useImportedSeries(): ImportedSeriesState {
   const [importedSeries, setImportedSeries] = useState<
     readonly ImportedSeries[]
   >([])
+  const [hasDraftActions, setHasDraftActions] = useState(false)
   const [foundTables, setFoundTables] =
     useState<ReadonlySet<RequiredTableKind>>(EMPTY_TABLES)
   const [fileCount, setFileCount] = useState(0)
@@ -130,6 +133,7 @@ export function useImportedSeries(): ImportedSeriesState {
       )
       setFoundTables(nextFoundTables)
       setImportedSeries([])
+      setHasDraftActions(false)
       setErrorMessage(
         formatMissingTablesMessage(importResult.error.missingTables, source),
       )
@@ -138,6 +142,7 @@ export function useImportedSeries(): ImportedSeriesState {
 
     setFoundTables(new Set(REQUIRED_CSV_TABLES))
     setImportedSeries(importResult.value)
+    setHasDraftActions(hasDraftActionsTable(csvFiles))
     setErrorMessage(null)
   }
 
@@ -205,6 +210,7 @@ export function useImportedSeries(): ImportedSeriesState {
     loadRequestIdRef.current += 1
     accumulatedFilesRef.current = []
     setImportedSeries([])
+    setHasDraftActions(false)
     setFoundTables(EMPTY_TABLES)
     setFileCount(0)
     setIsLoading(false)
@@ -214,6 +220,7 @@ export function useImportedSeries(): ImportedSeriesState {
 
   return {
     importedSeries,
+    hasDraftActions,
     foundTables,
     fileCount,
     isLoading,

@@ -25,6 +25,7 @@ export type ForkAttemptResult = { ok: true } | { ok: false; message: string }
 export interface RealSeriesDetailProps {
   series: ImportedSeries
   allSeries: readonly ImportedSeries[]
+  hasDraftActions?: boolean
   catalogState: CatalogLoadState
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
@@ -169,6 +170,7 @@ function getForkDisabledReason(
 export function RealSeriesDetail({
   series,
   allSeries,
+  hasDraftActions = false,
   catalogState,
   championsById,
   resolver,
@@ -473,6 +475,7 @@ export function RealSeriesDetail({
       <TeamTendenciesPanel
         series={series}
         allSeries={allSeries}
+        hasDraftActions={hasDraftActions}
         championsById={championsById}
         resolver={resolver}
       />

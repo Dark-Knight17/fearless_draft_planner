@@ -79,7 +79,7 @@ describe('fetchHostedSeriesCsvFiles', () => {
       fetchMock as unknown as typeof fetch,
     )
 
-    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock).toHaveBeenCalledTimes(4)
     expect(result).toEqual({
       ok: true,
       value: [
@@ -91,6 +91,37 @@ describe('fetchHostedSeriesCsvFiles', () => {
         { name: 'rosters.csv', text: 'title,series_id\n' },
       ],
     })
+  })
+
+  it('includes optional draft_actions.csv when present and treats 404 as absent without error', async () => {
+    const fetchWithDraft = vi.fn(
+      async (input: string | URL | Request, init?: RequestInit) => {
+        const url = String(input)
+        expect(init?.cache).toBe('no-store')
+        if (url.endsWith('/draft_actions.csv')) {
+          return new Response(
+            'series_id,game_id,sequence,team_id,action,champion\n',
+            { status: 200 },
+          )
+        }
+        return new Response('header\n', { status: 200 })
+      },
+    )
+
+    const resultWithDraft = await fetchHostedSeriesCsvFiles(
+      'https://data.example.test/hosted/',
+      fetchWithDraft as unknown as typeof fetch,
+    )
+
+    expect(resultWithDraft.ok).toBe(true)
+    if (resultWithDraft.ok) {
+      expect(resultWithDraft.value.map((f) => f.name)).toEqual([
+        'series.csv',
+        'games.csv',
+        'rosters.csv',
+        'draft_actions.csv',
+      ])
+    }
   })
 
   it('returns an HttpError without exposing the URL on non-200 responses', async () => {
