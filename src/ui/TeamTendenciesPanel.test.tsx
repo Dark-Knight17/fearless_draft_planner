@@ -395,6 +395,8 @@ describe('TeamTendenciesPanel', () => {
         accent="team1"
         result={emptyResult}
         hasDraftData={false}
+        canFilterCurrentRoster={false}
+        currentRosterOnly={false}
         allAvailableRows={[]}
         availableRows={[]}
         lockedRows={[]}
@@ -407,6 +409,7 @@ describe('TeamTendenciesPanel', () => {
         theirBansExpanded={false}
         bannedAgainstExpanded={false}
         onSelectRole={vi.fn()}
+        onToggleCurrentRoster={vi.fn()}
         onToggleExpand={vi.fn()}
         onToggleLocked={vi.fn()}
         onToggleTheirBans={vi.fn()}
@@ -491,5 +494,247 @@ describe('TeamTendenciesPanel', () => {
     const pickRows =
       html.match(/<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/g) ?? []
     expect(pickRows.some((row) => row.includes('Hero 10'))).toBe(false)
+  })
+
+  it('shows inferred player roles, approx. fallback rows, Flex across player roles, and Current roster only toggle without ever rendering player IDs', () => {
+    const roleCatalog: Champion[] = [
+      { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
+      { id: 'Sion', name: 'Sion', iconUrl: 'https://example.test/Sion.png', tags: ['Tank'] },
+      { id: 'Vi', name: 'Vi', iconUrl: 'https://example.test/Vi.png', tags: ['Fighter'] },
+      { id: 'Ahri', name: 'Ahri', iconUrl: 'https://example.test/Ahri.png', tags: ['Mage'] },
+      { id: 'Orianna', name: 'Orianna', iconUrl: 'https://example.test/Orianna.png', tags: ['Mage'] },
+      { id: 'Jinx', name: 'Jinx', iconUrl: 'https://example.test/Jinx.png', tags: ['Marksman'] },
+      { id: 'Nautilus', name: 'Nautilus', iconUrl: 'https://example.test/Nautilus.png', tags: ['Tank'] },
+      { id: 'Kennen', name: 'Kennen', iconUrl: 'https://example.test/Kennen.png', tags: ['Mage'] },
+    ]
+    const roleChampionsById = new Map(roleCatalog.map((c) => [c.id, c]))
+    const roleResolver = createChampionNameResolver(roleCatalog)
+
+    const makeRosterGame = (
+      gameNumber: number,
+      winnerTeamId: string,
+      team1Picks: readonly { champion: string; playerId: string }[],
+      team2Picks: readonly { champion: string; playerId: string }[],
+      team1Ban: string,
+    ): ImportedGame => ({
+      gameNumber,
+      finished: true,
+      winnerTeamId,
+      picksByTeamId: {
+        [TEAM_1.id]: team1Picks.map((p) => p.champion),
+        [TEAM_2.id]: team2Picks.map((p) => p.champion),
+      },
+      playerPicksByTeamId: {
+        [TEAM_1.id]: team1Picks,
+        [TEAM_2.id]: team2Picks,
+      },
+      draftActions: [
+        { sequence: 1, teamId: TEAM_1.id, action: 'ban', champion: team1Ban },
+        { sequence: 2, teamId: TEAM_2.id, action: 'ban', champion: 'Sion' },
+        {
+          sequence: 7,
+          teamId: TEAM_1.id,
+          action: 'pick',
+          champion: team1Picks[0]?.champion ?? 'Ornn',
+        },
+      ],
+    })
+
+    // 5 earlier games with starting players p-top, p-jg, p-mid, p-bot, p-sup (establishes >=5 games & 100% roles)
+    // Game 5 swaps Ahri onto p-top and Ornn onto p-mid -> Ahri is Top · Mid (inferred) + Flex.
+    // Game 6 has only 2 of the 5 starters + sub p-sub (1 game -> approx. fallback on Kennen) and loses.
+    const histGames: ImportedGame[] = [
+      makeRosterGame(
+        1,
+        TEAM_1.id,
+        [
+          { champion: 'Ornn', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Ahri', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Orianna', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Orianna',
+      ),
+      makeRosterGame(
+        2,
+        TEAM_1.id,
+        [
+          { champion: 'Ornn', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Ahri', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Orianna', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Orianna',
+      ),
+      makeRosterGame(
+        3,
+        TEAM_1.id,
+        [
+          { champion: 'Ornn', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Ahri', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Orianna', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Orianna',
+      ),
+      makeRosterGame(
+        4,
+        TEAM_1.id,
+        [
+          { champion: 'Ornn', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Ahri', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Orianna', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Orianna',
+      ),
+      makeRosterGame(
+        5,
+        TEAM_1.id,
+        [
+          { champion: 'Ahri', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Orianna', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Ahri', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Orianna',
+      ),
+      // Only 2 of 5 starting players + sub p-sub (1 game -> approx. fallback on Kennen)
+      makeRosterGame(
+        6,
+        TEAM_2.id,
+        [
+          { champion: 'Kennen', playerId: 'secret-pid-sub' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Orianna', playerId: 'secret-pid-old-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-old-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Sion', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Ahri', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Kennen',
+      ),
+    ]
+
+    const histSeries = makeSeries('s-p3-hist', '2026-09-01T12:00:00Z', histGames)
+    const currentSeries = makeSeries('s-p3-cur', '2026-10-10T12:00:00Z', [
+      makeRosterGame(
+        1,
+        TEAM_1.id,
+        [
+          { champion: 'Sion', playerId: 'secret-pid-top' },
+          { champion: 'Vi', playerId: 'secret-pid-jg' },
+          { champion: 'Orianna', playerId: 'secret-pid-mid' },
+          { champion: 'Jinx', playerId: 'secret-pid-bot' },
+          { champion: 'Nautilus', playerId: 'secret-pid-sup' },
+        ],
+        [
+          { champion: 'Ornn', playerId: 'secret-opp-1' },
+          { champion: 'Vi', playerId: 'secret-opp-2' },
+          { champion: 'Ahri', playerId: 'secret-opp-3' },
+          { champion: 'Jinx', playerId: 'secret-opp-4' },
+          { champion: 'Nautilus', playerId: 'secret-opp-5' },
+        ],
+        'Kennen',
+      ),
+    ])
+
+    const allOffHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={currentSeries}
+        allSeries={[histSeries, currentSeries]}
+        hasDraftActions
+        championsById={roleChampionsById}
+        resolver={roleResolver}
+        initialSelectedGame={1}
+        initialExpandedBanSectionKeys={[`${TEAM_1.id}:their`]}
+      />,
+    )
+
+    // Toggle and exact helper text visible; no per-role "New player" line; zero player IDs leaked
+    expect(allOffHtml).toContain('>Current roster only<')
+    expect(allOffHtml).toContain(
+      'Games with at least 3 of this series&#x27; starting players',
+    )
+    expect(allOffHtml).not.toContain('New player')
+    expect(allOffHtml).not.toContain('secret-pid-')
+    expect(allOffHtml).not.toContain('secret-opp-')
+
+    // All 6 games counted when toggle is off (5-1 -> 83%)
+    expect(allOffHtml).toContain(
+      'Based on 6 games, 1 Sept 2026 · Overall 5–1 · 83%',
+    )
+    // Inferred role labels, Flex across Top+Mid players, and approx. fallback for sub (<5 games)
+    expect(allOffHtml).toContain('Available (inferred):')
+    expect(allOffHtml).toContain('Top · Mid (inferred) · Last played 1 Sept 2026')
+    expect(allOffHtml).toContain('>Flex<')
+    expect(allOffHtml).toContain('Top (approx.) · Last played 1 Sept 2026')
+    expect(allOffHtml).toContain('Banned in 5 of 6')
+
+    // With Current roster only ON for TEAM_1: game 6 (2/5 starters + Kennen) is excluded
+    const rosterOnHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={currentSeries}
+        allSeries={[histSeries, currentSeries]}
+        hasDraftActions
+        championsById={roleChampionsById}
+        resolver={roleResolver}
+        initialSelectedGame={1}
+        initialCurrentRosterTeamIds={[TEAM_1.id]}
+        initialExpandedBanSectionKeys={[`${TEAM_1.id}:their`]}
+      />,
+    )
+
+    expect(rosterOnHtml).toContain(
+      'Based on 5 games, 1 Sept 2026 · Overall 5–0 · 100%',
+    )
+    expect(rosterOnHtml).toContain('Banned in 5 of 5')
+    expect(rosterOnHtml).not.toContain('Kennen')
+    expect(rosterOnHtml).not.toContain('secret-pid-')
   })
 })

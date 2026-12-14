@@ -1,10 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
-import {
-  CHAMPION_ROLES,
-  formatApproxRolesLabel,
-} from '../data/championRoles'
+import { CHAMPION_ROLES } from '../data/championRoles'
 import type { ImportedSeries, ImportedTeam } from '../data/seriesImport'
 import {
   aggregateTeamTendencies,
@@ -15,6 +12,7 @@ import {
   formatBanCountLabel,
   formatChampionLockLabel,
   formatPresenceLabel,
+  formatRowRolesLabel,
   formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
@@ -24,12 +22,16 @@ import {
   getSelectedSeriesPatch,
   getSeriesCutoffMs,
   getSharedAvailableTopChampions,
+  getStartingPlayerIdsForTeam,
   getTendencyWindowMode,
   hasImportedDraftActions,
+  inferPlayerRoles,
   isLowSample,
+  MIN_SHARED_STARTING_PLAYERS,
   sortTendencyRows,
   splitTendencyRowsByLock,
   type ChampionLockInfo,
+  type RoleSource,
   type TeamBanRow,
   type TeamTendenciesResult,
   type TeamTendencyRow,
@@ -86,6 +88,7 @@ export interface TeamTendenciesPanelProps {
   initialWindow?: TendencyTimeWindow
   initialSort?: TendencySortMode
   initialRoleByTeamId?: Readonly<Record<string, TendencyRoleFilter>>
+  initialCurrentRosterTeamIds?: readonly string[]
   initialExpandedTeamIds?: readonly string[]
   initialExpandedLockedTeamIds?: readonly string[]
   initialExpandedBanSectionKeys?: readonly string[]
@@ -96,6 +99,8 @@ export interface TeamTendencyCardProps {
   accent: 'team1' | 'team2'
   result: TeamTendenciesResult
   hasDraftData: boolean
+  canFilterCurrentRoster: boolean
+  currentRosterOnly: boolean
   allAvailableRows: readonly TeamTendencyRow[]
   availableRows: readonly TeamTendencyRow[]
   lockedRows: readonly TeamTendencyRow[]
@@ -108,6 +113,7 @@ export interface TeamTendencyCardProps {
   theirBansExpanded: boolean
   bannedAgainstExpanded: boolean
   onSelectRole: (role: TendencyRoleFilter) => void
+  onToggleCurrentRoster: () => void
   onToggleExpand: () => void
   onToggleLocked: () => void
   onToggleTheirBans: () => void
@@ -124,7 +130,7 @@ function formatChampionMetaLine(
   row: TeamTendencyRow,
   lastPlayedLabel: string,
 ): string {
-  const rolesLabel = formatApproxRolesLabel(row.roles)
+  const rolesLabel = formatRowRolesLabel(row.roles, row.roleSource)
   if (rolesLabel.length === 0) {
     return `Last played ${lastPlayedLabel}`
   }
@@ -313,6 +319,8 @@ export function TeamTendencyCard({
   accent,
   result,
   hasDraftData,
+  canFilterCurrentRoster,
+  currentRosterOnly,
   allAvailableRows,
   availableRows,
   lockedRows,
@@ -325,6 +333,7 @@ export function TeamTendencyCard({
   theirBansExpanded,
   bannedAgainstExpanded,
   onSelectRole,
+  onToggleCurrentRoster,
   onToggleExpand,
   onToggleLocked,
   onToggleTheirBans,
@@ -345,9 +354,16 @@ export function TeamTendencyCard({
     baselineText !== null ? `${sampleLine} · ${baselineText}` : sampleLine
   const showLowSample = isLowSample(result.gameCount)
 
+  const cardRoleSource: RoleSource = result.rows.some(
+    (row) => row.roleSource === 'inferred',
+  )
+    ? 'inferred'
+    : 'approx'
   const availableRoleCounts = countAvailableChampionsByRole(allAvailableRows)
-  const availableRoleCountsLine =
-    formatAvailableRoleCountsLine(availableRoleCounts)
+  const availableRoleCountsLine = formatAvailableRoleCountsLine(
+    availableRoleCounts,
+    cardRoleSource,
+  )
 
   const hasMoreAvailable = availableRows.length > DEFAULT_VISIBLE_TENDENCY_ROWS
   const visibleAvailableRows = expanded
@@ -383,6 +399,24 @@ export function TeamTendencyCard({
         )}
       </p>
 
+      {canFilterCurrentRoster && (
+        <div
+          role="group"
+          aria-label={`Roster filter for ${team.name}`}
+          className="mt-2.5 space-y-1"
+        >
+          <FilterChip
+            selected={currentRosterOnly}
+            onClick={() => onToggleCurrentRoster()}
+          >
+            Current roster only
+          </FilterChip>
+          <p className="text-label-small text-on-surface-variant">
+            Games with at least 3 of this series&apos; starting players
+          </p>
+        </div>
+      )}
+
       {result.gameCount > 0 && result.rows.length > 0 && (
         <div className="mt-2.5 min-w-0 space-y-3">
           <div className="space-y-1.5">
@@ -392,7 +426,9 @@ export function TeamTendencyCard({
 
             <div
               role="group"
-              aria-label={`Filter ${team.name} by approximate role`}
+              aria-label={`Filter ${team.name} by ${
+                cardRoleSource === 'inferred' ? 'inferred' : 'approximate'
+              } role`}
               className="flex flex-wrap items-center gap-1.5"
             >
               {ROLE_FILTER_OPTIONS.map((role) => (
@@ -407,7 +443,9 @@ export function TeamTendencyCard({
             </div>
 
             <p className="text-label-small text-on-surface-variant">
-              Roles are approximate (typical champion role).
+              {cardRoleSource === 'inferred'
+                ? "Roles are inferred from each player's picks (approx. fallback under 5 games or 60%)."
+                : 'Roles are approximate (typical champion role).'}
             </p>
           </div>
 
@@ -749,6 +787,7 @@ export function TeamTendenciesPanel({
   initialWindow = 'all',
   initialSort = 'most-played',
   initialRoleByTeamId = {},
+  initialCurrentRosterTeamIds = [],
   initialExpandedTeamIds = [],
   initialExpandedLockedTeamIds = [],
   initialExpandedBanSectionKeys = [],
@@ -788,6 +827,9 @@ export function TeamTendenciesPanel({
   const [roleByTeamId, setRoleByTeamId] = useState<
     Readonly<Record<string, TendencyRoleFilter>>
   >(() => ({ ...initialRoleByTeamId }))
+  const [currentRosterTeamIds, setCurrentRosterTeamIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set(initialCurrentRosterTeamIds))
   const [expandedTeamIds, setExpandedTeamIds] = useState<ReadonlySet<string>>(
     () => new Set(initialExpandedTeamIds),
   )
@@ -814,6 +856,32 @@ export function TeamTendenciesPanel({
   const team1 = series.teams?.[0] ?? null
   const team2 = series.teams?.[1] ?? null
 
+  const inferredPlayerRoles = useMemo(
+    () => inferPlayerRoles(allSeries, { resolver, championsById }),
+    [allSeries, resolver, championsById],
+  )
+
+  const team1StartingPlayerIds = useMemo(
+    () => (team1 !== null ? getStartingPlayerIdsForTeam(series, team1.id) : []),
+    [series, team1],
+  )
+  const team2StartingPlayerIds = useMemo(
+    () => (team2 !== null ? getStartingPlayerIdsForTeam(series, team2.id) : []),
+    [series, team2],
+  )
+  const team1CanFilterCurrentRoster =
+    team1StartingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
+  const team2CanFilterCurrentRoster =
+    team2StartingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
+  const team1CurrentRosterOnly =
+    team1 !== null &&
+    team1CanFilterCurrentRoster &&
+    currentRosterTeamIds.has(team1.id)
+  const team2CurrentRosterOnly =
+    team2 !== null &&
+    team2CanFilterCurrentRoster &&
+    currentRosterTeamIds.has(team2.id)
+
   const team1Tendencies = useMemo(
     () =>
       team1 !== null && cutoffMs !== null
@@ -822,6 +890,9 @@ export function TeamTendenciesPanel({
             championsById,
             window: effectiveWindow,
             selectedPatch: selectedSeriesPatch,
+            playerRoles: inferredPlayerRoles,
+            currentRosterOnly: team1CurrentRosterOnly,
+            startingPlayerIds: team1StartingPlayerIds,
           })
         : {
             teamId: team1?.id ?? '',
@@ -841,6 +912,9 @@ export function TeamTendenciesPanel({
       championsById,
       effectiveWindow,
       selectedSeriesPatch,
+      inferredPlayerRoles,
+      team1CurrentRosterOnly,
+      team1StartingPlayerIds,
     ],
   )
 
@@ -852,6 +926,9 @@ export function TeamTendenciesPanel({
             championsById,
             window: effectiveWindow,
             selectedPatch: selectedSeriesPatch,
+            playerRoles: inferredPlayerRoles,
+            currentRosterOnly: team2CurrentRosterOnly,
+            startingPlayerIds: team2StartingPlayerIds,
           })
         : {
             teamId: team2?.id ?? '',
@@ -871,6 +948,9 @@ export function TeamTendenciesPanel({
       championsById,
       effectiveWindow,
       selectedSeriesPatch,
+      inferredPlayerRoles,
+      team2CurrentRosterOnly,
+      team2StartingPlayerIds,
     ],
   )
 
@@ -947,6 +1027,18 @@ export function TeamTendenciesPanel({
 
   function handleSelectRole(teamId: string, role: TendencyRoleFilter) {
     setRoleByTeamId((current) => ({ ...current, [teamId]: role }))
+  }
+
+  function handleToggleCurrentRoster(teamId: string) {
+    setCurrentRosterTeamIds((current) => {
+      const next = new Set(current)
+      if (next.has(teamId)) {
+        next.delete(teamId)
+      } else {
+        next.add(teamId)
+      }
+      return next
+    })
   }
 
   function handleToggleExpand(teamId: string) {
@@ -1059,6 +1151,8 @@ export function TeamTendenciesPanel({
           accent="team1"
           result={team1Tendencies}
           hasDraftData={effectiveHasDraftActions}
+          canFilterCurrentRoster={team1CanFilterCurrentRoster}
+          currentRosterOnly={team1CurrentRosterOnly}
           allAvailableRows={team1Split.available}
           availableRows={team1AvailableSorted}
           lockedRows={team1LockedSorted}
@@ -1071,6 +1165,7 @@ export function TeamTendenciesPanel({
           theirBansExpanded={expandedBanSections.has(`${team1.id}:their`)}
           bannedAgainstExpanded={expandedBanSections.has(`${team1.id}:against`)}
           onSelectRole={(role) => handleSelectRole(team1.id, role)}
+          onToggleCurrentRoster={() => handleToggleCurrentRoster(team1.id)}
           onToggleExpand={() => handleToggleExpand(team1.id)}
           onToggleLocked={() => handleToggleLocked(team1.id)}
           onToggleTheirBans={() => handleToggleBanSection(`${team1.id}:their`)}
@@ -1083,6 +1178,8 @@ export function TeamTendenciesPanel({
           accent="team2"
           result={team2Tendencies}
           hasDraftData={effectiveHasDraftActions}
+          canFilterCurrentRoster={team2CanFilterCurrentRoster}
+          currentRosterOnly={team2CurrentRosterOnly}
           allAvailableRows={team2Split.available}
           availableRows={team2AvailableSorted}
           lockedRows={team2LockedSorted}
@@ -1095,6 +1192,7 @@ export function TeamTendenciesPanel({
           theirBansExpanded={expandedBanSections.has(`${team2.id}:their`)}
           bannedAgainstExpanded={expandedBanSections.has(`${team2.id}:against`)}
           onSelectRole={(role) => handleSelectRole(team2.id, role)}
+          onToggleCurrentRoster={() => handleToggleCurrentRoster(team2.id)}
           onToggleExpand={() => handleToggleExpand(team2.id)}
           onToggleLocked={() => handleToggleLocked(team2.id)}
           onToggleTheirBans={() => handleToggleBanSection(`${team2.id}:their`)}
