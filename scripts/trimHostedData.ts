@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseCsvTable, type CsvTable } from '../src/data/csvParser.ts'
 import {
+  OPTIONAL_HEADERS,
   REQUIRED_HEADERS,
   REQUIRED_TABLE_KINDS,
   type RequiredTableKind,
@@ -119,6 +120,11 @@ export function trimCsvTableForKind(
     }
   }
 
+  const keptColumns = [
+    ...requiredColumns,
+    ...OPTIONAL_HEADERS[kind].filter((column) => headerByTrimmedName.has(column)),
+  ]
+
   const titleHeader = headerByTrimmedName.get('title')
   const outputRows: string[][] = []
 
@@ -131,7 +137,7 @@ export function trimCsvTableForKind(
     }
 
     outputRows.push(
-      requiredColumns.map((column) => {
+      keptColumns.map((column) => {
         const sourceHeader = headerByTrimmedName.get(column)
         return sourceHeader === undefined ? '' : (row[sourceHeader] ?? '')
       }),
@@ -141,7 +147,7 @@ export function trimCsvTableForKind(
   return {
     kind,
     fileName: OUTPUT_FILE_NAMES[kind],
-    csvText: serializeCsvTable(requiredColumns, outputRows),
+    csvText: serializeCsvTable(keptColumns, outputRows),
     rowCount: outputRows.length,
   }
 }

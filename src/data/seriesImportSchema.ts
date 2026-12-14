@@ -31,3 +31,11 @@ export const REQUIRED_HEADERS: Readonly<
     'participation_status',
   ],
 }
+
+export const OPTIONAL_HEADERS: Readonly<
+  Record<RequiredTableKind, readonly string[]>
+> = {
+  series: [],
+  games: ['patch'],
+  rosters: [],
+}

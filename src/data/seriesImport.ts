@@ -1,11 +1,17 @@
 import { parseCsvTable, type CsvRecord } from './csvParser'
 import {
+  OPTIONAL_HEADERS,
   REQUIRED_HEADERS,
   REQUIRED_TABLE_KINDS,
   type RequiredTableKind,
 } from './seriesImportSchema'
 
-export { REQUIRED_HEADERS, REQUIRED_TABLE_KINDS, type RequiredTableKind }
+export {
+  OPTIONAL_HEADERS,
+  REQUIRED_HEADERS,
+  REQUIRED_TABLE_KINDS,
+  type RequiredTableKind,
+}
 
 export interface SelectedCsvFile {
   name: string
@@ -31,6 +37,7 @@ export interface ImportedGame {
   finished: boolean
   winnerTeamId: string | null
   picksByTeamId: Readonly<Record<string, readonly string[]>>
+  patch?: string
 }
 
 export interface ImportedSeries {
@@ -52,6 +59,7 @@ interface RawLolGame {
   team1Name: string
   team2Id: string
   team2Name: string
+  patch: string | null
 }
 
 export function importSeriesFromCsvFiles(
@@ -133,6 +141,7 @@ export function importSeriesFromCsvFiles(
         finished: rawGame.finished,
         winnerTeamId: rawGame.winnerTeamId,
         picksByTeamId,
+        ...(rawGame.patch !== null ? { patch: rawGame.patch } : {}),
       }
     })
 
@@ -231,6 +240,7 @@ function indexLolGames(rows: readonly CsvRecord[]): Map<string, RawLolGame[]> {
     }
 
     const rawWinner = (row.winner_team_id ?? '').trim()
+    const rawPatch = (row.patch ?? '').trim()
     const rawGame: RawLolGame = {
       gameNumber,
       finished: (row.finished ?? '').trim().toLowerCase() === 'true',
@@ -239,6 +249,7 @@ function indexLolGames(rows: readonly CsvRecord[]): Map<string, RawLolGame[]> {
       team1Name: (row.team1_name ?? '').trim(),
       team2Id: (row.team2_id ?? '').trim(),
       team2Name: (row.team2_name ?? '').trim(),
+      patch: rawPatch.length > 0 ? rawPatch : null,
     }
 
     let seriesGames = bySeriesId.get(seriesId)

@@ -222,4 +222,64 @@ describe('trimHostedData', () => {
     expect(stdout).not.toContain('SecretPlayerX')
     expect(stdout).not.toContain('Aatrox')
   })
+
+  it('preserves the optional patch column on games.csv and round-trips it through the importer', () => {
+    const workspace = makeTempDir('fdp-trim-patch-')
+    const metaDir = path.join(workspace, 'meta')
+    const lolDir = path.join(workspace, 'lol')
+    const outputDir = path.join(workspace, 'out')
+
+    fs.mkdirSync(metaDir, { recursive: true })
+    fs.mkdirSync(lolDir, { recursive: true })
+
+    fs.writeFileSync(
+      path.join(lolDir, 'series.csv'),
+      [
+        'series_id,event,stage,scheduled_start,teams',
+        's-patch,Lantern Cup,Finals,2026-06-01T12:00:00Z,Cinder Hawks vs Glass Harbor',
+      ].join('\n'),
+      'utf8',
+    )
+    fs.writeFileSync(
+      path.join(metaDir, 'games.csv'),
+      [
+        'title,series_id,game_number,patch,finished,winner_team_id,team1_id,team1_name,team2_id,team2_name,extra_col',
+        'lol,s-patch,1,14.10,True,t1,t1,Cinder Hawks,t2,Glass Harbor,drop-me',
+      ].join('\n'),
+      'utf8',
+    )
+    fs.writeFileSync(
+      path.join(metaDir, 'rosters.csv'),
+      [
+        'title,series_id,game_number,team_id,team_name,character_name,participation_status',
+        'lol,s-patch,1,t1,Cinder Hawks,Aatrox,active',
+      ].join('\n'),
+      'utf8',
+    )
+
+    trimHostedDataDirectory(metaDir, outputDir)
+
+    const outSeries = fs.readFileSync(path.join(outputDir, 'series.csv'), 'utf8')
+    const outGames = fs.readFileSync(path.join(outputDir, 'games.csv'), 'utf8')
+    const outRosters = fs.readFileSync(
+      path.join(outputDir, 'rosters.csv'),
+      'utf8',
+    )
+
+    expect(parseCsvTable(outGames).headers).toEqual([
+      ...REQUIRED_HEADERS.games,
+      'patch',
+    ])
+    expect(outGames).not.toContain('extra_col')
+
+    const imported = importSeriesFromCsvFiles([
+      { name: 'series.csv', text: outSeries },
+      { name: 'games.csv', text: outGames },
+      { name: 'rosters.csv', text: outRosters },
+    ])
+    expect(imported.ok).toBe(true)
+    if (imported.ok) {
+      expect(imported.value[0]?.games[0]?.patch).toBe('14.10')
+    }
+  })
 })
