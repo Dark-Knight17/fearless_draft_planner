@@ -28,6 +28,7 @@ import {
   getStartingPlayerIdsForTeam,
   getTendencyWindowMode,
   getVsTeamDelta,
+  hasAnyVsTeamDelta,
   inferPlayerRoles,
   isLowSample,
   matchesCurrentRoster,
@@ -911,6 +912,36 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         pickedByTeamName: TEAM_ALPHA.name,
       }),
     ).toBe('Locked · G1')
+
+    const lowSampleRows: TeamTendencyRow[] = [
+      {
+        championKey: 'Ashblade',
+        championId: 'Ashblade',
+        championName: 'Ashblade',
+        games: 4,
+        wins: 3,
+        lastPlayedIso: '2026-09-01T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-09-01T00:00:00Z'),
+        roles: ['Top'],
+        roleSource: 'inferred',
+        presencePct: null,
+        pickPhase: null,
+      },
+    ]
+    const mixedRows: TeamTendencyRow[] = [
+      ...lowSampleRows,
+      {
+        ...lowSampleRows[0]!,
+        championKey: 'Bramble',
+        championId: 'Bramble',
+        championName: 'Bramble',
+        games: 5,
+        wins: 4,
+      },
+    ]
+    expect(hasAnyVsTeamDelta(lowSampleRows, 10, 5)).toBe(false)
+    expect(hasAnyVsTeamDelta(mixedRows, 10, 5)).toBe(true)
+    expect(hasAnyVsTeamDelta(mixedRows, 0, 0)).toBe(false)
 
     // Baseline follows the window filter
     const oldLoss = makeSeries(

@@ -229,12 +229,37 @@ describe('TeamTendenciesPanel', () => {
     expect(team1Html).toContain('>vs team (pts)<')
     expect(team1Html).not.toContain('>Wins<')
 
-    // Record formatting and neutral ±0 delta with sr-only text; under 5 games shows nothing
+    // Record formatting, neutral ±0 delta on Hero 01 (5 games), and "—" + "fewer than 5 games" on mixed rows (< 5 games)
     expect(team1Html).toContain('3–2 · 60%')
     expect(team1Html).toContain('>±0<')
     expect(team1Html).toContain('Within 1 point of team average')
+    expect(team1Html).toContain(
+      '<span aria-hidden="true">—</span><span class="sr-only">fewer than 5 games</span>',
+    )
     expect(team1Html).toContain('2–1')
     expect(team1Html).not.toContain('2–1 ·')
+
+    // When filtering to a window where no champion has >= 5 games, hide vs team (pts) column completely
+    const under5OnlyHtml = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={selectedSeries}
+        allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+        initialActiveTeam="team1"
+        initialSelectedGame={1}
+        initialWindow="same-patch"
+      />,
+    )
+    expect(under5OnlyHtml).not.toContain('>vs team (pts)<')
+    expect(under5OnlyHtml).not.toContain('fewer than 5 games')
+    const under5Rows =
+      under5OnlyHtml.match(/<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/g) ??
+      []
+    expect(under5Rows.length).toBeGreaterThan(0)
+    for (const rowHtml of under5Rows) {
+      expect(rowHtml.match(/<td\b/g) ?? []).toHaveLength(3)
+    }
 
     // Compact "Last: 4 Oct 2026" visible with sr-only "Last played 4 Oct 2026"
     expect(team1Html).toContain(

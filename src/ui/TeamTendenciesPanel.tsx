@@ -32,6 +32,7 @@ import {
   getStartingPlayerIdsForTeam,
   getTendencyWindowMode,
   getVsTeamDelta,
+  hasAnyVsTeamDelta,
   hasImportedDraftActions,
   inferPlayerRoles,
   isLowSample,
@@ -443,6 +444,16 @@ export function TeamTendencyCard({
   const pickSlice = getTendencyListSlice(availableRows.length, visiblePickLimit)
   const visibleAvailableRows = availableRows.slice(0, pickSlice.visibleCount)
   const showMorePicksLabel = formatShowMoreLabel(pickSlice.remainingCount)
+  const showAvailableVsTeam = hasAnyVsTeamDelta(
+    availableRows,
+    result.gameCount,
+    result.teamWins,
+  )
+  const showLockedVsTeam = hasAnyVsTeamDelta(
+    lockedRows,
+    result.gameCount,
+    result.teamWins,
+  )
 
   function handleCollapsePicks() {
     onCollapsePicks()
@@ -505,12 +516,14 @@ export function TeamTendencyCard({
                     >
                       Record
                     </th>
-                    <th
-                      scope="col"
-                      className="pb-2 pl-1 text-right font-medium"
-                    >
-                      vs team (pts)
-                    </th>
+                    {showAvailableVsTeam && (
+                      <th
+                        scope="col"
+                        className="pb-2 pl-1 text-right font-medium"
+                      >
+                        vs team (pts)
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-outline-variant">
@@ -573,14 +586,23 @@ export function TeamTendencyCard({
                         <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                           {formatTendencyRecord(row.games, row.wins)}
                         </td>
-                        <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
-                          {delta !== null && (
-                            <span className={getVsTeamDeltaColorClass(delta)}>
-                              <span aria-hidden="true">{delta.display}</span>
-                              <span className="sr-only">{delta.srText}</span>
-                            </span>
-                          )}
-                        </td>
+                        {showAvailableVsTeam && (
+                          <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
+                            {delta !== null ? (
+                              <span className={getVsTeamDeltaColorClass(delta)}>
+                                <span aria-hidden="true">{delta.display}</span>
+                                <span className="sr-only">{delta.srText}</span>
+                              </span>
+                            ) : (
+                              <span className="text-on-surface-variant">
+                                <span aria-hidden="true">—</span>
+                                <span className="sr-only">
+                                  fewer than 5 games
+                                </span>
+                              </span>
+                            )}
+                          </td>
+                        )}
                       </tr>
                     )
                   })}
@@ -669,12 +691,14 @@ export function TeamTendencyCard({
                         >
                           Record
                         </th>
-                        <th
-                          scope="col"
-                          className="pb-2 pl-1 text-right font-medium"
-                        >
-                          vs team (pts)
-                        </th>
+                        {showLockedVsTeam && (
+                          <th
+                            scope="col"
+                            className="pb-2 pl-1 text-right font-medium"
+                          >
+                            vs team (pts)
+                          </th>
+                        )}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-outline-variant">
@@ -749,20 +773,29 @@ export function TeamTendencyCard({
                             <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                               {formatTendencyRecord(row.games, row.wins)}
                             </td>
-                            <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
-                              {delta !== null && (
-                                <span
-                                  className={getVsTeamDeltaColorClass(delta)}
-                                >
-                                  <span aria-hidden="true">
-                                    {delta.display}
+                            {showLockedVsTeam && (
+                              <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
+                                {delta !== null ? (
+                                  <span
+                                    className={getVsTeamDeltaColorClass(delta)}
+                                  >
+                                    <span aria-hidden="true">
+                                      {delta.display}
+                                    </span>
+                                    <span className="sr-only">
+                                      {delta.srText}
+                                    </span>
                                   </span>
-                                  <span className="sr-only">
-                                    {delta.srText}
+                                ) : (
+                                  <span className="text-on-surface-variant">
+                                    <span aria-hidden="true">—</span>
+                                    <span className="sr-only">
+                                      fewer than 5 games
+                                    </span>
                                   </span>
-                                </span>
-                              )}
-                            </td>
+                                )}
+                              </td>
+                            )}
                           </tr>
                         )
                       })}

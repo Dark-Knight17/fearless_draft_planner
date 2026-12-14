@@ -1144,6 +1144,19 @@ export function formatVsTeamDelta(
   )
 }
 
+export function hasAnyVsTeamDelta(
+  rows: readonly TeamTendencyRow[],
+  teamGames: number,
+  teamWins: number,
+): boolean {
+  if (teamGames <= 0) {
+    return false
+  }
+  return rows.some(
+    (row) => getVsTeamDelta(row.games, row.wins, teamGames, teamWins) !== null,
+  )
+}
+
 export function sortTendencyRows(
   rows: readonly TeamTendencyRow[],
   sortMode: TendencySortMode,
