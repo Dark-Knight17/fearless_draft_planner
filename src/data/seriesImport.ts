@@ -38,6 +38,7 @@ export interface ImportedGame {
   winnerTeamId: string | null
   picksByTeamId: Readonly<Record<string, readonly string[]>>
   patch?: string
+  gameId?: string
 }
 
 export interface ImportedSeries {
@@ -60,6 +61,7 @@ interface RawLolGame {
   team2Id: string
   team2Name: string
   patch: string | null
+  gameId: string | null
 }
 
 export function importSeriesFromCsvFiles(
@@ -142,6 +144,7 @@ export function importSeriesFromCsvFiles(
         winnerTeamId: rawGame.winnerTeamId,
         picksByTeamId,
         ...(rawGame.patch !== null ? { patch: rawGame.patch } : {}),
+        ...(rawGame.gameId !== null ? { gameId: rawGame.gameId } : {}),
       }
     })
 
@@ -241,6 +244,7 @@ function indexLolGames(rows: readonly CsvRecord[]): Map<string, RawLolGame[]> {
 
     const rawWinner = (row.winner_team_id ?? '').trim()
     const rawPatch = (row.patch ?? '').trim()
+    const rawGameId = (row.game_id ?? '').trim()
     const rawGame: RawLolGame = {
       gameNumber,
       finished: (row.finished ?? '').trim().toLowerCase() === 'true',
@@ -250,6 +254,7 @@ function indexLolGames(rows: readonly CsvRecord[]): Map<string, RawLolGame[]> {
       team2Id: (row.team2_id ?? '').trim(),
       team2Name: (row.team2_name ?? '').trim(),
       patch: rawPatch.length > 0 ? rawPatch : null,
+      gameId: rawGameId.length > 0 ? rawGameId : null,
     }
 
     let seriesGames = bySeriesId.get(seriesId)

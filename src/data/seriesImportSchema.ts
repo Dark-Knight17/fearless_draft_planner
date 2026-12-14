@@ -36,6 +36,15 @@ export const OPTIONAL_HEADERS: Readonly<
   Record<RequiredTableKind, readonly string[]>
 > = {
   series: [],
-  games: ['patch'],
+  games: ['patch', 'game_id'],
   rosters: [],
 }
+
+export const DRAFT_ACTION_HEADERS: readonly string[] = [
+  'series_id',
+  'game_id',
+  'sequence',
+  'team_id',
+  'action',
+  'champion',
+]
