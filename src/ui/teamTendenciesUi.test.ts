@@ -4,8 +4,10 @@ import {
   DEFAULT_VISIBLE_TENDENCY_ROWS,
   formatRoleChipAriaLabel,
   formatRoleChipLabel,
+  formatShowMoreLabel,
   getTendencyListSlice,
   reduceInfoToggletip,
+  shouldShowHorizontalFade,
   showMoreTendencyRows,
   TENDENCY_PAGE_STEP,
 } from './teamTendenciesUi'
@@ -74,6 +76,25 @@ describe('teamTendenciesUi pagination', () => {
       canCollapse: false,
     })
   })
+  it('formats exact remainder counts for Show more labels', () => {
+    expect(formatShowMoreLabel(45)).toBe('Show 20 more')
+    expect(formatShowMoreLabel(20)).toBe('Show 20 more')
+    expect(formatShowMoreLabel(19)).toBe('Show 19 more')
+    expect(formatShowMoreLabel(4)).toBe('Show 4 more')
+    expect(formatShowMoreLabel(1)).toBe('Show 1 more')
+  })
+
+  it('shows horizontal fade only when more content exists past the right edge', () => {
+    // Fits completely -> no fade
+    expect(shouldShowHorizontalFade(0, 431, 410)).toBe(false)
+    expect(shouldShowHorizontalFade(0, 431, 431)).toBe(false)
+    // Overflows and not at end -> show fade
+    expect(shouldShowHorizontalFade(0, 328, 460)).toBe(true)
+    expect(shouldShowHorizontalFade(50, 328, 460)).toBe(true)
+    // Scrolled to end -> hide fade so last chip text is never covered
+    expect(shouldShowHorizontalFade(132, 328, 460)).toBe(false)
+    expect(shouldShowHorizontalFade(131.5, 328, 460)).toBe(false)
+  })
 })
 
 describe('reduceInfoToggletip', () => {
@@ -115,7 +136,7 @@ describe('role chip labels and accessible names', () => {
   it('embeds counts into role chips and includes visible text in aria-label', () => {
     const counts = { Top: 21, Jungle: 16, Mid: 12, Bot: 8, Support: 0 }
 
-    expect(formatRoleChipLabel('All', counts)).toBe('All')
+    expect(formatRoleChipLabel('All', counts)).toBe('All roles')
     expect(formatRoleChipAriaLabel('All', counts)).toBeUndefined()
 
     expect(formatRoleChipLabel('Top', counts)).toBe('Top 21')

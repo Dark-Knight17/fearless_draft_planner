@@ -44,6 +44,22 @@ export function collapseTendencyRows(): number {
   return DEFAULT_VISIBLE_TENDENCY_ROWS
 }
 
+export function formatShowMoreLabel(remainingCount: number): string {
+  const stepCount = Math.min(TENDENCY_PAGE_STEP, Math.max(0, remainingCount))
+  return `Show ${stepCount} more`
+}
+
+export function shouldShowHorizontalFade(
+  scrollLeft: number,
+  clientWidth: number,
+  scrollWidth: number,
+): boolean {
+  if (scrollWidth <= clientWidth + 1) {
+    return false
+  }
+  return scrollLeft + clientWidth < scrollWidth - 1
+}
+
 export type InfoToggletipAction =
   | { type: 'toggle' }
   | { type: 'close' }
@@ -82,7 +98,7 @@ export function formatRoleChipLabel(
   counts: Readonly<Record<ChampionRole, number>>,
 ): string {
   if (role === 'All') {
-    return 'All'
+    return 'All roles'
   }
   return `${role} ${counts[role]}`
 }
