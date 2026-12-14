@@ -8,11 +8,16 @@ import {
   getApproximateChampionRoles,
   type ChampionRole,
 } from './championRoles'
-import type { ImportedSeries } from './seriesImport'
+import type { ImportedGame, ImportedSeries } from './seriesImport'
 
 export const MIN_GAMES_FOR_WIN_RATE = 5
 export const LOW_SAMPLE_GAME_THRESHOLD = 20
 export const DEFAULT_TENDENCY_TOP_LIMIT = 10
+export const MIN_GAMES_FOR_PLAYER_ROLE = 5
+export const MIN_SHARED_STARTING_PLAYERS = 3
+
+export type RoleSource = 'inferred' | 'approx'
+export type InferredPlayerRoles = ReadonlyMap<string, ChampionRole>
 
 export interface TendencyDateRange {
   earliestIso: string
@@ -40,6 +45,7 @@ export interface TeamTendencyRow {
   lastPlayedIso: string
   lastPlayedMs: number
   roles: readonly ChampionRole[]
+  roleSource: RoleSource
   presencePct: number | null
   pickPhase: PickPhaseLabel | null
 }
@@ -81,6 +87,15 @@ export type TendencySortMode = 'most-played' | 'win-rate' | 'most-recent'
 
 export type TendencyRoleFilter = 'All' | ChampionRole
 
+export interface InferPlayerRolesOptions {
+  resolver?: ChampionNameResolver | null
+  championsById?: ReadonlyMap<string, Champion>
+  roleResolver?: (
+    championId: string | null,
+    championName: string,
+  ) => readonly ChampionRole[]
+}
+
 export interface AggregateTeamTendenciesOptions {
   resolver?: ChampionNameResolver | null
   championsById?: ReadonlyMap<string, Champion>
@@ -90,6 +105,9 @@ export interface AggregateTeamTendenciesOptions {
     championId: string | null,
     championName: string,
   ) => readonly ChampionRole[]
+  playerRoles?: InferredPlayerRoles
+  currentRosterOnly?: boolean
+  startingPlayerIds?: readonly string[]
 }
 
 const DAY_MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat('en-GB', {
@@ -285,7 +303,9 @@ interface ChampionAccumulator {
   wins: number
   lastPlayedMs: number
   lastPlayedIso: string
-  roles: readonly ChampionRole[]
+  roleSet: Set<ChampionRole>
+  usedInferredRole: boolean
+  usedApproxFallback: boolean
   draftPickedGames: number
   firstPhasePicks: number
   secondPhasePicks: number
@@ -349,6 +369,164 @@ export function formatBanCountLabel(
   return `Banned in ${banCount} of ${totalGames}`
 }
 
+export function inferPlayerRoles(
+  allSeries: readonly ImportedSeries[],
+  options: InferPlayerRolesOptions = {},
+): Map<string, ChampionRole> {
+  const resolver = options.resolver ?? null
+  const championsById = options.championsById
+  const roleResolver = options.roleResolver ?? getApproximateChampionRoles
+
+  const statsByPlayerId = new Map<
+    string,
+    { games: number; roleCounts: Record<ChampionRole, number> }
+  >()
+
+  for (const series of allSeries) {
+    for (const game of series.games) {
+      if (!game.finished || game.playerPicksByTeamId === undefined) {
+        continue
+      }
+
+      const seenPlayerInGame = new Set<string>()
+      for (const teamEntries of Object.values(game.playerPicksByTeamId)) {
+        for (const entry of teamEntries) {
+          const playerId = entry.playerId.trim()
+          const rawChampion = entry.champion.trim()
+          if (
+            playerId.length === 0 ||
+            rawChampion.length === 0 ||
+            seenPlayerInGame.has(playerId)
+          ) {
+            continue
+          }
+          seenPlayerInGame.add(playerId)
+
+          const { championId } = toChampionKey(rawChampion, resolver)
+          const championName =
+            (championId !== null
+              ? championsById?.get(championId)?.name
+              : undefined) ?? rawChampion
+          const usualRoles = roleResolver(championId, championName)
+
+          let playerStats = statsByPlayerId.get(playerId)
+          if (playerStats === undefined) {
+            playerStats = {
+              games: 0,
+              roleCounts: {
+                Top: 0,
+                Jungle: 0,
+                Mid: 0,
+                Bot: 0,
+                Support: 0,
+              },
+            }
+            statsByPlayerId.set(playerId, playerStats)
+          }
+
+          playerStats.games += 1
+          for (const role of usualRoles) {
+            playerStats.roleCounts[role] += 1
+          }
+        }
+      }
+    }
+  }
+
+  const inferred = new Map<string, ChampionRole>()
+  for (const [playerId, stats] of statsByPlayerId.entries()) {
+    if (stats.games < MIN_GAMES_FOR_PLAYER_ROLE) {
+      continue
+    }
+
+    let topRole: ChampionRole | null = null
+    let topCount = 0
+    let tieCount = 0
+
+    for (const role of CHAMPION_ROLES) {
+      const count = stats.roleCounts[role]
+      if (count > topCount) {
+        topCount = count
+        topRole = role
+        tieCount = 1
+      } else if (count === topCount && count > 0) {
+        tieCount += 1
+      }
+    }
+
+    // Require unique majority role reaching at least 60% (topCount * 5 >= games * 3)
+    if (
+      topRole !== null &&
+      tieCount === 1 &&
+      topCount * 5 >= stats.games * 3
+    ) {
+      inferred.set(playerId, topRole)
+    }
+  }
+
+  return inferred
+}
+
+export function getStartingPlayerIdsForTeam(
+  selectedSeries: ImportedSeries,
+  teamId: string,
+): string[] {
+  const normalizedTeamId = teamId.trim()
+  if (normalizedTeamId.length === 0) {
+    return []
+  }
+
+  const game1 =
+    selectedSeries.games.find((game) => game.gameNumber === 1) ??
+    selectedSeries.games[0]
+  const entries = game1?.playerPicksByTeamId?.[normalizedTeamId]
+  if (entries === undefined || entries.length === 0) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const ids: string[] = []
+  for (const entry of entries) {
+    const id = entry.playerId.trim()
+    if (id.length > 0 && !seen.has(id)) {
+      seen.add(id)
+      ids.push(id)
+    }
+  }
+
+  return ids
+}
+
+export function matchesCurrentRoster(
+  game: ImportedGame,
+  teamId: string,
+  startingPlayerIds: readonly string[],
+  minShared = MIN_SHARED_STARTING_PLAYERS,
+): boolean {
+  if (startingPlayerIds.length < minShared) {
+    return false
+  }
+
+  const entries = game.playerPicksByTeamId?.[teamId]
+  if (entries === undefined || entries.length === 0) {
+    return false
+  }
+
+  const startingSet = new Set(startingPlayerIds)
+  const matched = new Set<string>()
+  for (const entry of entries) {
+    const id = entry.playerId.trim()
+    if (startingSet.has(id)) {
+      matched.add(id)
+      if (matched.size >= minShared) {
+        return true
+      }
+    }
+  }
+
+  return false
+}
+
 export function aggregateTeamTendencies(
   allSeries: readonly ImportedSeries[],
   teamId: string,
@@ -361,6 +539,11 @@ export function aggregateTeamTendencies(
   const championsById = options.championsById
   const window: TendencyTimeWindow = options.window ?? 'all'
   const roleResolver = options.roleResolver ?? getApproximateChampionRoles
+  const currentRosterOnly = options.currentRosterOnly ?? false
+  const startingPlayerIds = options.startingPlayerIds ?? []
+  const effectivePlayerRoles: InferredPlayerRoles =
+    options.playerRoles ??
+    inferPlayerRoles(allSeries, { resolver, championsById, roleResolver })
 
   const emptyResult: TeamTendenciesResult = {
     teamId: normalizedTeamId,
@@ -430,9 +613,30 @@ export function aggregateTeamTendencies(
         }
       }
 
+      if (
+        currentRosterOnly &&
+        !matchesCurrentRoster(game, normalizedTeamId, startingPlayerIds)
+      ) {
+        continue
+      }
+
       const rawPicks = game.picksByTeamId[normalizedTeamId]
       if (rawPicks === undefined || rawPicks.length === 0) {
         continue
+      }
+
+      const playerIdByChampionKey = new Map<string, string>()
+      const teamPlayerPicks = game.playerPicksByTeamId?.[normalizedTeamId]
+      if (teamPlayerPicks !== undefined) {
+        for (const entry of teamPlayerPicks) {
+          const trimmedChamp = entry.champion.trim()
+          const trimmedPid = entry.playerId.trim()
+          if (trimmedChamp.length === 0 || trimmedPid.length === 0) continue
+          const { key } = toChampionKey(trimmedChamp, resolver)
+          if (!playerIdByChampionKey.has(key)) {
+            playerIdByChampionKey.set(key, trimmedPid)
+          }
+        }
       }
 
       const seenInGame = new Set<string>()
@@ -481,8 +685,27 @@ export function aggregateTeamTendencies(
       }
 
       for (const pick of uniquePicks) {
+        const pickingPlayerId = playerIdByChampionKey.get(pick.key)
+        const inferredRole =
+          pickingPlayerId !== undefined
+            ? effectivePlayerRoles.get(pickingPlayerId)
+            : undefined
+        const fallbackRoles =
+          inferredRole === undefined
+            ? roleResolver(pick.championId, pick.championName)
+            : []
+
         const existing = byChampionKey.get(pick.key)
         if (existing === undefined) {
+          const roleSet = new Set<ChampionRole>()
+          if (inferredRole !== undefined) {
+            roleSet.add(inferredRole)
+          } else {
+            for (const role of fallbackRoles) {
+              roleSet.add(role)
+            }
+          }
+
           byChampionKey.set(pick.key, {
             championKey: pick.key,
             championId: pick.championId,
@@ -491,7 +714,9 @@ export function aggregateTeamTendencies(
             wins: teamWon ? 1 : 0,
             lastPlayedMs: seriesMs,
             lastPlayedIso: seriesIso,
-            roles: roleResolver(pick.championId, pick.championName),
+            roleSet,
+            usedInferredRole: inferredRole !== undefined,
+            usedApproxFallback: inferredRole === undefined,
             draftPickedGames: 0,
             firstPhasePicks: 0,
             secondPhasePicks: 0,
@@ -505,6 +730,15 @@ export function aggregateTeamTendencies(
           if (seriesMs > existing.lastPlayedMs) {
             existing.lastPlayedMs = seriesMs
             existing.lastPlayedIso = seriesIso
+          }
+          if (inferredRole !== undefined) {
+            existing.roleSet.add(inferredRole)
+            existing.usedInferredRole = true
+          } else {
+            for (const role of fallbackRoles) {
+              existing.roleSet.add(role)
+            }
+            existing.usedApproxFallback = true
           }
         }
       }
@@ -599,6 +833,10 @@ export function aggregateTeamTendencies(
         acc.phasedPicks,
       )
 
+      const roles = CHAMPION_ROLES.filter((role) => acc.roleSet.has(role))
+      const roleSource: RoleSource =
+        acc.usedInferredRole && !acc.usedApproxFallback ? 'inferred' : 'approx'
+
       return {
         championKey: acc.championKey,
         championId: acc.championId,
@@ -607,7 +845,8 @@ export function aggregateTeamTendencies(
         wins: acc.wins,
         lastPlayedIso: acc.lastPlayedIso,
         lastPlayedMs: acc.lastPlayedMs,
-        roles: acc.roles,
+        roles,
+        roleSource,
         presencePct,
         pickPhase,
       }
@@ -940,11 +1179,26 @@ export function countAvailableChampionsByRole(
   return counts
 }
 
+export function formatRowRolesLabel(
+  roles: readonly ChampionRole[],
+  roleSource: RoleSource,
+): string {
+  if (roles.length === 0) {
+    return ''
+  }
+
+  return roleSource === 'inferred'
+    ? `${roles.join(' · ')} (inferred)`
+    : `${roles.join(' · ')} (approx.)`
+}
+
 export function formatAvailableRoleCountsLine(
   counts: Readonly<Record<ChampionRole, number>>,
+  roleSource: RoleSource = 'approx',
 ): string {
   const parts = CHAMPION_ROLES.map((role) => `${role} ${counts[role]}`)
-  return `Available (approx.): ${parts.join(' · ')}`
+  const tag = roleSource === 'inferred' ? 'inferred' : 'approx.'
+  return `Available (${tag}): ${parts.join(' · ')}`
 }
 
 export function isLowSample(gameCount: number): boolean {

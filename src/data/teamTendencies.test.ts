@@ -13,6 +13,7 @@ import {
   formatBanCountLabel,
   formatChampionLockLabel,
   formatPresenceLabel,
+  formatRowRolesLabel,
   formatTeamBaseline,
   formatTendencyDate,
   formatTendencyRecord,
@@ -23,8 +24,11 @@ import {
   getLockInfoByChampionForImportedSeries,
   getSelectedSeriesPatch,
   getSharedAvailableTopChampions,
+  getStartingPlayerIdsForTeam,
   getTendencyWindowMode,
+  inferPlayerRoles,
   isLowSample,
+  matchesCurrentRoster,
   sortTendencyRows,
   splitTendencyRowsByLock,
   subtractUtcMonths,
@@ -155,6 +159,7 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
         roles: [],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -167,6 +172,7 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-10-04T19:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T19:00:00Z'),
         roles: [],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -179,6 +185,7 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
         roles: [],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -191,6 +198,7 @@ describe('aggregateTeamTendencies', () => {
         lastPlayedIso: '2026-03-12T17:00:00.000Z',
         lastPlayedMs: Date.parse('2026-03-12T17:00:00Z'),
         roles: [],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -552,6 +560,7 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-04T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-04T00:00:00Z'),
         roles: ['Top'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -564,6 +573,7 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-03T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
         roles: ['Mid'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -576,6 +586,7 @@ describe('Fearless lock status and lock source attribution', () => {
         lastPlayedIso: '2026-10-02T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
         roles: ['Bot'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -805,6 +816,7 @@ describe('getSharedAvailableTopChampions', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: [],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       }))
@@ -903,6 +915,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-09T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-09T00:00:00Z'),
         roles: ['Top'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -915,6 +928,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: ['Mid'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -927,6 +941,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-05T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
         roles: ['Jungle'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -939,6 +954,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-05T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-05T00:00:00Z'),
         roles: ['Bot'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -951,6 +967,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-09-20T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-09-20T00:00:00Z'),
         roles: ['Support'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -986,6 +1003,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-01T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
         roles: ['Top'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -998,6 +1016,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-02T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
         roles: ['Top', 'Jungle'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -1010,6 +1029,7 @@ describe('team baseline, vs-team delta, sorting, and approximate roles', () => {
         lastPlayedIso: '2026-10-03T00:00:00.000Z',
         lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
         roles: ['Mid'],
+        roleSource: 'approx',
         presencePct: null,
         pickPhase: null,
       },
@@ -1150,6 +1170,266 @@ describe('presence, pick phase, and bans aggregation', () => {
     ).toEqual([
       { name: 'OppBanChamp', count: 2 },
       { name: 'Ashblade', count: 1 },
+    ])
+  })
+})
+
+describe('player role inference and Current roster only filter', () => {
+  function makePlayerGame(
+    gameNumber: number,
+    winnerTeamId: string,
+    alphaRoster: readonly { champion: string; playerId: string }[],
+    betaRoster: readonly { champion: string; playerId: string }[],
+    draftActions?: ImportedGame['draftActions'],
+  ): ImportedGame {
+    return {
+      gameNumber,
+      finished: true,
+      winnerTeamId,
+      picksByTeamId: {
+        [TEAM_ALPHA.id]: alphaRoster.map((e) => e.champion),
+        [TEAM_BETA.id]: betaRoster.map((e) => e.champion),
+      },
+      playerPicksByTeamId: {
+        [TEAM_ALPHA.id]: alphaRoster,
+        [TEAM_BETA.id]: betaRoster,
+      },
+      ...(draftActions !== undefined ? { draftActions } : {}),
+    }
+  }
+
+  it('infers a player majority role (>=5 games and >=60%), falls back under 5 games or under 60%, and marks Top+Mid picks as Flex', () => {
+    // Player p-top: 5 games (4 Ornn [Top], 1 Ahri [Mid] = 80% Top -> inferred Top)
+    // Player p-mid: 5 games (3 Orianna [Mid], 1 Ornn [Top], 1 Jinx [Bot] = 60% Mid -> inferred Mid)
+    // Player p-short: 4 games (4 Vi [Jungle] -> <5 games -> NOT inferred -> approx fallback)
+    // Player p-split: 5 games (2 Ornn [Top], 2 Ahri [Mid], 1 Jinx [Bot] -> max 40% < 60% -> NOT inferred -> approx fallback)
+    const histGames: ImportedGame[] = [
+      makePlayerGame(
+        1,
+        TEAM_ALPHA.id,
+        [
+          { champion: 'Ornn', playerId: 'p-top' },
+          { champion: 'Orianna', playerId: 'p-mid' },
+          { champion: 'Vi', playerId: 'p-short' },
+          { champion: 'Ornn', playerId: 'p-split' },
+        ],
+        [{ champion: 'Jinx', playerId: 'p-opp' }],
+      ),
+      makePlayerGame(
+        2,
+        TEAM_ALPHA.id,
+        [
+          { champion: 'Ornn', playerId: 'p-top' },
+          { champion: 'Orianna', playerId: 'p-mid' },
+          { champion: 'Vi', playerId: 'p-short' },
+          { champion: 'Ornn', playerId: 'p-split' },
+        ],
+        [{ champion: 'Jinx', playerId: 'p-opp' }],
+      ),
+      makePlayerGame(
+        3,
+        TEAM_ALPHA.id,
+        [
+          { champion: 'Ornn', playerId: 'p-top' },
+          { champion: 'Orianna', playerId: 'p-mid' },
+          { champion: 'Vi', playerId: 'p-short' },
+          { champion: 'Ahri', playerId: 'p-split' },
+        ],
+        [{ champion: 'Jinx', playerId: 'p-opp' }],
+      ),
+      makePlayerGame(
+        4,
+        TEAM_BETA.id,
+        [
+          { champion: 'Ornn', playerId: 'p-top' },
+          { champion: 'Ornn', playerId: 'p-mid' }, // Top laner and Mid laner both picked Ornn -> Flex!
+          { champion: 'Vi', playerId: 'p-short' },
+          { champion: 'Ahri', playerId: 'p-split' },
+        ],
+        [{ champion: 'Jinx', playerId: 'p-opp' }],
+      ),
+      makePlayerGame(
+        5,
+        TEAM_BETA.id,
+        [
+          { champion: 'Ahri', playerId: 'p-top' }, // Top laner picks Ahri
+          { champion: 'Jinx', playerId: 'p-mid' },
+          { champion: 'Nautilus', playerId: 'p-split' },
+        ],
+        [{ champion: 'Jinx', playerId: 'p-opp' }],
+      ),
+    ]
+
+    const series = makeSeries('s-inferred', '2026-08-01T12:00:00Z', [TEAM_ALPHA, TEAM_BETA], histGames)
+
+    const inferred = inferPlayerRoles([series])
+    expect(inferred.get('p-top')).toBe('Top')
+    expect(inferred.get('p-mid')).toBe('Mid')
+    expect(inferred.has('p-short')).toBe(false)
+    expect(inferred.has('p-split')).toBe(false)
+
+    // Test a clean window where only p-top and p-mid pick Syndra (pure Mid in champion map, but picked by Top and Mid players!)
+    const flexGame1 = makePlayerGame(
+      1,
+      TEAM_ALPHA.id,
+      [
+        { champion: 'Syndra', playerId: 'p-top' },
+        { champion: 'Vi', playerId: 'p-short' }, // <5 games -> approx fallback
+      ],
+      [{ champion: 'Jinx', playerId: 'p-opp' }],
+    )
+    const flexGame2 = makePlayerGame(
+      2,
+      TEAM_ALPHA.id,
+      [
+        { champion: 'Syndra', playerId: 'p-mid' },
+        { champion: 'Nautilus', playerId: 'p-split' }, // <60% -> approx fallback
+      ],
+      [{ champion: 'Jinx', playerId: 'p-opp' }],
+    )
+    const flexSeries = makeSeries('s-flex', '2026-09-10T12:00:00Z', [TEAM_ALPHA, TEAM_BETA], [flexGame1, flexGame2])
+
+    const agg = aggregateTeamTendencies(
+      [series, flexSeries],
+      TEAM_ALPHA.id,
+      '2026-10-01T12:00:00Z',
+      { window: 'last-3-months', playerRoles: inferred },
+    )
+    // Actually filter just flexSeries with a tighter date window so only flexGame1 & flexGame2 count
+    const aggFlexOnly = aggregateTeamTendencies(
+      [flexSeries],
+      TEAM_ALPHA.id,
+      '2026-10-01T12:00:00Z',
+      { playerRoles: inferred },
+    )
+
+    const syndraRow = aggFlexOnly.rows.find((r) => r.championName === 'Syndra')!
+    expect(syndraRow.roles).toEqual(['Top', 'Mid'])
+    expect(syndraRow.roleSource).toBe('inferred')
+    expect(formatRowRolesLabel(syndraRow.roles, syndraRow.roleSource)).toBe(
+      'Top · Mid (inferred)',
+    )
+
+    const viRow = aggFlexOnly.rows.find((r) => r.championName === 'Vi')!
+    expect(viRow.roles).toEqual(['Jungle'])
+    expect(viRow.roleSource).toBe('approx')
+    expect(formatRowRolesLabel(viRow.roles, viRow.roleSource)).toBe(
+      'Jungle (approx.)',
+    )
+
+    const nautRow = aggFlexOnly.rows.find((r) => r.championName === 'Nautilus')!
+    expect(nautRow.roles).toEqual(['Support'])
+    expect(nautRow.roleSource).toBe('approx')
+
+    expect(agg.gameCount).toBe(7)
+  })
+
+  it('filters by 3-of-5 starting players and updates picks, bans, presence, baseline, and sample line together', () => {
+    const selected = makeSeries(
+      's-cur',
+      '2026-10-10T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makePlayerGame(
+          1,
+          TEAM_ALPHA.id,
+          [
+            { champion: 'Ornn', playerId: 'p1' },
+            { champion: 'Vi', playerId: 'p2' },
+            { champion: 'Ahri', playerId: 'p3' },
+            { champion: 'Jinx', playerId: 'p4' },
+            { champion: 'Nautilus', playerId: 'p5' },
+          ],
+          [{ champion: 'Gnar', playerId: 'q1' }],
+        ),
+      ],
+    )
+
+    const startingIds = getStartingPlayerIdsForTeam(selected, TEAM_ALPHA.id)
+    expect(startingIds).toEqual(['p1', 'p2', 'p3', 'p4', 'p5'])
+
+    // Game with 3 current players (p1, p2, p3 + 2 old players) -> INCLUDED
+    const game3Shared = makePlayerGame(
+      1,
+      TEAM_ALPHA.id,
+      [
+        { champion: 'Ornn', playerId: 'p1' },
+        { champion: 'Vi', playerId: 'p2' },
+        { champion: 'Ahri', playerId: 'p3' },
+        { champion: 'Ezreal', playerId: 'old4' },
+        { champion: 'Rakan', playerId: 'old5' },
+      ],
+      [{ champion: 'Gnar', playerId: 'q1' }],
+      [
+        { sequence: 1, teamId: TEAM_ALPHA.id, action: 'ban', champion: 'CurrentBan' },
+        { sequence: 2, teamId: TEAM_BETA.id, action: 'ban', champion: 'OppCurrentBan' },
+        { sequence: 7, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Ornn' },
+      ],
+    )
+    // Game with only 2 current players (p1, p2 + 3 old players) -> EXCLUDED
+    const game2Shared = makePlayerGame(
+      1,
+      TEAM_BETA.id,
+      [
+        { champion: 'Gnar', playerId: 'p1' },
+        { champion: 'Lee Sin', playerId: 'p2' },
+        { champion: 'Azir', playerId: 'old3' },
+        { champion: 'Varus', playerId: 'old4' },
+        { champion: 'Alistar', playerId: 'old5' },
+      ],
+      [{ champion: 'Ornn', playerId: 'q1' }],
+      [
+        { sequence: 1, teamId: TEAM_ALPHA.id, action: 'ban', champion: 'OldRosterBan' },
+        { sequence: 2, teamId: TEAM_BETA.id, action: 'ban', champion: 'OppOldBan' },
+        { sequence: 7, teamId: TEAM_ALPHA.id, action: 'pick', champion: 'Gnar' },
+      ],
+    )
+
+    expect(matchesCurrentRoster(game3Shared, TEAM_ALPHA.id, startingIds)).toBe(true)
+    expect(matchesCurrentRoster(game2Shared, TEAM_ALPHA.id, startingIds)).toBe(false)
+
+    const sOld = makeSeries('s-old', '2026-03-01T12:00:00Z', [TEAM_ALPHA, TEAM_BETA], [game2Shared])
+    const sRecent = makeSeries('s-rec', '2026-09-15T12:00:00Z', [TEAM_ALPHA, TEAM_BETA], [game3Shared])
+
+    const allRoster = aggregateTeamTendencies(
+      [sOld, sRecent, selected],
+      TEAM_ALPHA.id,
+      selected.scheduledStart,
+    )
+    expect(allRoster.gameCount).toBe(2)
+    expect(allRoster.teamWins).toBe(1)
+    expect(allRoster.draftGameCount).toBe(2)
+    expect(allRoster.theirBans.map((b) => b.championName)).toEqual([
+      'CurrentBan',
+      'OldRosterBan',
+    ])
+
+    const currentOnly = aggregateTeamTendencies(
+      [sOld, sRecent, selected],
+      TEAM_ALPHA.id,
+      selected.scheduledStart,
+      { currentRosterOnly: true, startingPlayerIds: startingIds },
+    )
+    expect(currentOnly.gameCount).toBe(1)
+    expect(currentOnly.teamWins).toBe(1)
+    expect(currentOnly.draftGameCount).toBe(1)
+    expect(formatTendencySampleLine(currentOnly.gameCount, currentOnly.dateRange)).toBe(
+      'Based on 1 game, 15 Sept 2026',
+    )
+    expect(formatTeamBaseline(currentOnly.gameCount, currentOnly.teamWins)).toBe(
+      'Overall 1–0 · 100%',
+    )
+    expect(currentOnly.rows.map((r) => r.championName)).toEqual([
+      'Ahri',
+      'Ezreal',
+      'Ornn',
+      'Rakan',
+      'Vi',
+    ])
+    expect(currentOnly.rows.find((r) => r.championName === 'Ornn')?.presencePct).toBe(100)
+    expect(currentOnly.theirBans.map((b) => b.championName)).toEqual(['CurrentBan'])
+    expect(currentOnly.bannedAgainstThem.map((b) => b.championName)).toEqual([
+      'OppCurrentBan',
     ])
   })
 })
