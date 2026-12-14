@@ -1,0 +1,334 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import type { Champion } from '../data/championParser'
+import { createChampionNameResolver } from '../data/championResolver'
+import type {
+  ImportedGame,
+  ImportedSeries,
+  ImportedTeam,
+} from '../data/seriesImport'
+import { PoolCellSheet } from './PoolCellSheet'
+import {
+  buildLinkedScoutingContext,
+  DEFAULT_SCOUTING_FILTER,
+  scoutingFilterReducer,
+} from './scoutingFilter'
+import { TeamTendenciesPanel } from './TeamTendenciesPanel'
+
+const TEAM_1: ImportedTeam = { id: 'team-ch', name: 'Cinder Hawks' }
+const TEAM_2: ImportedTeam = { id: 'team-gh', name: 'Glass Harbor' }
+
+const CATALOG: readonly Champion[] = [
+  { id: 'Rumble', name: 'Rumble', iconUrl: 'https://example.test/Rumble.png', tags: ['Fighter'] },
+  { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
+  { id: 'Vi', name: 'Vi', iconUrl: 'https://example.test/Vi.png', tags: ['Fighter'] },
+  { id: 'Ahri', name: 'Ahri', iconUrl: 'https://example.test/Ahri.png', tags: ['Mage'] },
+  { id: 'Jinx', name: 'Jinx', iconUrl: 'https://example.test/Jinx.png', tags: ['Marksman'] },
+  { id: 'Nautilus', name: 'Nautilus', iconUrl: 'https://example.test/Nautilus.png', tags: ['Tank'] },
+  { id: 'Zed', name: 'Zed', iconUrl: 'https://example.test/Zed.png', tags: ['Assassin'] },
+]
+const CHAMPIONS_BY_ID = new Map(CATALOG.map((c) => [c.id, c]))
+const RESOLVER = createChampionNameResolver(CATALOG)
+const TEAM_NAMES = { team1: TEAM_1.name, team2: TEAM_2.name } as const
+
+function makeGame(
+  gameNumber: number,
+  winnerTeamId: string,
+  t1Picks: readonly { champion: string; playerId: string }[],
+  t2Picks: readonly { champion: string; playerId: string }[],
+  patch: string,
+): ImportedGame {
+  return {
+    gameNumber,
+    finished: true,
+    winnerTeamId,
+    picksByTeamId: {
+      [TEAM_1.id]: t1Picks.map((p) => p.champion),
+      [TEAM_2.id]: t2Picks.map((p) => p.champion),
+    },
+    playerPicksByTeamId: {
+      [TEAM_1.id]: t1Picks,
+      [TEAM_2.id]: t2Picks,
+    },
+    patch,
+  }
+}
+
+function makeSeries(
+  id: string,
+  scheduledStart: string,
+  games: readonly ImportedGame[],
+): ImportedSeries {
+  return {
+    id,
+    event: 'Lantern Cup',
+    stage: 'Playoffs',
+    scheduledStart,
+    teamsLabel: `${TEAM_1.name} vs ${TEAM_2.name}`,
+    teams: [TEAM_1, TEAM_2],
+    games,
+    validGameCount: games.length,
+  }
+}
+
+describe('PoolCellSheet scouting stats', () => {
+  // 5 games on 14.9: TEAM_1 p-top plays Rumble (4-1 = 80%), TEAM_1 overall across 8 games is 6-2 (75%)
+  // 3 games on 14.10: TEAM_1 p-top plays Ornn (2-1, <5 games); p-mid plays Ahri in all 8 games
+  const s14_9 = makeSeries(
+    's-14-9',
+    '2026-08-01T12:00:00Z',
+    Array.from({ length: 5 }, (_, i) =>
+      makeGame(
+        i + 1,
+        i < 4 ? TEAM_1.id : TEAM_2.id,
+        [
+          { champion: 'Rumble', playerId: 'p-top' },
+          { champion: 'Ahri', playerId: 'p-mid' },
+          { champion: 'Jinx', playerId: 'p-bot' },
+          { champion: 'Nautilus', playerId: 'p-sup' },
+          { champion: 'Vi', playerId: 'p-jg' },
+        ],
+        [
+          { champion: 'Ornn', playerId: 'q-top' },
+          { champion: 'Ahri', playerId: 'q-mid' },
+          { champion: 'Jinx', playerId: 'q-bot' },
+          { champion: 'Nautilus', playerId: 'q-sup' },
+          { champion: 'Vi', playerId: 'q-jg' },
+        ],
+        '14.9',
+      ),
+    ),
+  )
+
+  const s14_10 = makeSeries(
+    's-14-10',
+    '2026-09-15T12:00:00Z',
+    Array.from({ length: 3 }, (_, i) =>
+      makeGame(
+        i + 1,
+        i < 2 ? TEAM_1.id : TEAM_2.id,
+        [
+          { champion: 'Ornn', playerId: 'p-top' },
+          { champion: 'Ahri', playerId: 'p-mid' },
+          { champion: 'Jinx', playerId: 'p-bot' },
+          { champion: 'Nautilus', playerId: 'p-sup' },
+          { champion: 'Vi', playerId: 'p-jg' },
+        ],
+        [
+          { champion: 'Rumble', playerId: 'q-top' },
+          { champion: 'Ahri', playerId: 'q-mid' },
+          { champion: 'Jinx', playerId: 'q-bot' },
+          { champion: 'Nautilus', playerId: 'q-sup' },
+          { champion: 'Vi', playerId: 'q-jg' },
+        ],
+        '14.10',
+      ),
+    ),
+  )
+
+  const forked = makeSeries('s-fork', '2026-10-10T12:00:00Z', [
+    makeGame(
+      1,
+      TEAM_1.id,
+      [
+        { champion: 'Rumble', playerId: 'p-top' },
+        { champion: 'Ahri', playerId: 'p-mid' },
+        { champion: 'Jinx', playerId: 'p-bot' },
+        { champion: 'Nautilus', playerId: 'p-sup' },
+        { champion: 'Vi', playerId: 'p-jg' },
+      ],
+      [
+        { champion: 'Ornn', playerId: 'q-top' },
+        { champion: 'Ahri', playerId: 'q-mid' },
+        { champion: 'Jinx', playerId: 'q-bot' },
+        { champion: 'Nautilus', playerId: 'q-sup' },
+        { champion: 'Vi', playerId: 'q-jg' },
+      ],
+      '14.10',
+    ),
+  ])
+
+  const allSeries = [s14_9, s14_10, forked]
+  const scoutingContext = buildLinkedScoutingContext(allSeries, forked, {
+    resolver: RESOLVER,
+    championsById: CHAMPIONS_BY_ID,
+  })!
+
+  it('keeps the picker completely unchanged when the team is not linked', () => {
+    const html = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={null}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+
+    expect(html).not.toContain('Stats:')
+    expect(html).not.toContain('>Change<')
+    expect(html).not.toContain('>This role<')
+    expect(html).not.toContain('data-picker-stat-row')
+  })
+
+  it('shows role-scoped stats, widens with All roles, respects lock tags, and emits sr-only speech text', () => {
+    const htmlTop = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={['Ornn']}
+        count={{ total: 1, left: 1 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set(['Rumble'])}
+        lockGameMap={new Map([['Rumble', 1]])}
+        scoutingContext={scoutingContext}
+        scoutingFilter={DEFAULT_SCOUTING_FILTER}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+
+    // Summary line, Change button (aria-expanded=false), role scope & sort chips
+    expect(htmlTop).toContain('Stats: All patches · Top')
+    expect(htmlTop).toContain('aria-expanded="false"')
+    expect(htmlTop).toContain('>Change<')
+    expect(htmlTop).toContain('>This role<')
+    expect(htmlTop).toContain('>All roles<')
+    expect(htmlTop).toContain('>Most played<')
+    expect(htmlTop).toContain('>Win rate<')
+    expect(htmlTop).toContain('>Name<')
+
+    // Rumble (5 games, 4-1 -> 80% vs 75% team -> +5) is first, Ornn (3 games, 2-1) second, zero-game champs last with no stats
+    const rows =
+      htmlTop.match(/<li[^>]*data-picker-stat-row=""[^>]*>[\s\S]*?<\/li>/g) ??
+      []
+    expect(rows).toHaveLength(CATALOG.length)
+    expect(rows[0]).toContain('Rumble')
+    expect(rows[0]).toContain('Locked · G1')
+    expect(rows[0]).toContain('5 games')
+    expect(rows[0]).toContain('4–1 · 80%')
+    expect(rows[0]).toContain('>+5<')
+    expect(rows[0]).toContain(
+      ', 5 games, 4 wins 1 loss, 5 points above team average',
+    )
+
+    expect(rows[1]).toContain('Ornn')
+    expect(rows[1]).toContain('Added')
+    expect(rows[1]).toContain('3 games')
+    expect(rows[1]).toContain('2–1')
+
+    // Zero-game champion (Ahri in Top cell) appears at end with NO stats
+    const ahriTopRow = rows.find((row) => row.includes('Ahri'))!
+    expect(ahriTopRow).not.toContain('games')
+    expect(ahriTopRow).not.toContain('wins')
+
+    // "All roles" widens count: Ahri now shows 8 games, Rumble widens from 5 (Top) to 8 (5 Top + 3 Jungle)
+    const htmlAllRoles = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={DEFAULT_SCOUTING_FILTER}
+        initialRoleScope="all-roles"
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(htmlAllRoles).toContain('Stats: All patches · All roles')
+    const allRolesRows =
+      htmlAllRoles.match(
+        /<li[^>]*data-picker-stat-row=""[^>]*>[\s\S]*?<\/li>/g,
+      ) ?? []
+    const ahriAllRow = allRolesRows.find((row) => row.includes('Ahri'))!
+    expect(ahriAllRow).toContain('8 games')
+  })
+
+  it('syncs shared window and roster filter both ways between TeamTendenciesPanel and PoolCellSheet', () => {
+    // Start with default shared filter ("all"), update window to "same-patch" as if changed in the panel
+    let sharedFilter = DEFAULT_SCOUTING_FILTER
+    sharedFilter = scoutingFilterReducer(sharedFilter, {
+      type: 'setWindow',
+      window: 'same-patch',
+    })
+
+    const panelSamePatch = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={forked}
+        allSeries={allSeries}
+        championsById={CHAMPIONS_BY_ID}
+        resolver={RESOLVER}
+        selectedWindow={sharedFilter.window}
+        onWindowChange={vi.fn()}
+        currentRosterOnly={sharedFilter.currentRosterOnly}
+        onCurrentRosterOnlyChange={vi.fn()}
+      />,
+    )
+    const pickerSamePatch = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={sharedFilter}
+        initialChangeOpen
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+
+    // Both reflect Same patch (14.10 = 3 games; in Top only Ornn was played 3 times, Rumble 0 times)
+    expect(panelSamePatch).toContain('Based on 3 games, 15 Sept 2026')
+    expect(pickerSamePatch).toContain('Stats: Same patch · Top')
+    expect(pickerSamePatch).toContain('aria-expanded="true"')
+    expect(pickerSamePatch).toContain('aria-label="Last 3 patches"')
+    const samePatchRows =
+      pickerSamePatch.match(
+        /<li[^>]*data-picker-stat-row=""[^>]*>[\s\S]*?<\/li>/g,
+      ) ?? []
+    expect(samePatchRows[0]).toContain('Ornn')
+    expect(samePatchRows[0]).toContain('3 games')
+    const rumbleSamePatchRow = samePatchRows.find((r) => r.includes('Rumble'))!
+    expect(rumbleSamePatchRow).not.toContain('games')
+
+    // Change back via the shared reducer (as if changed in the picker's Change drawer) -> panel reflects All patches (8 games)
+    sharedFilter = scoutingFilterReducer(sharedFilter, {
+      type: 'setWindow',
+      window: 'all',
+    })
+    const panelAll = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={forked}
+        allSeries={allSeries}
+        championsById={CHAMPIONS_BY_ID}
+        resolver={RESOLVER}
+        selectedWindow={sharedFilter.window}
+        onWindowChange={vi.fn()}
+        currentRosterOnly={sharedFilter.currentRosterOnly}
+        onCurrentRosterOnlyChange={vi.fn()}
+      />,
+    )
+    expect(panelAll).toContain('Based on 8 games, 1 Aug – 15 Sept 2026')
+  })
+})

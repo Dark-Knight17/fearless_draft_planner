@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import type { Champion } from '../data/championParser'
+import {
+  formatTendencyRecord,
+  MIN_SHARED_STARTING_PLAYERS,
+  type TendencyTimeWindow,
+  type VsTeamDelta,
+} from '../data/teamTendencies'
 import type { Team } from '../engine/types'
 import { Button } from './Button'
 import { ChampionTile } from './ChampionTile'
@@ -17,10 +23,24 @@ import { TextField } from './TextField'
 import type { PoolCell, PoolCellCount } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
 import {
+  buildPickerTeamTendencies,
+  formatPickerStatsSrText,
+  formatPickerStatsSummary,
+  sortPickerChampions,
+  type PickerRoleScope,
+  type PickerSortMode,
+} from './poolScouting'
+import {
   formatPoolCountText,
   formatPoolSheetTitle,
   getPoolSheetInitialFocus,
 } from './poolSheet'
+import {
+  DEFAULT_SCOUTING_FILTER,
+  resolveEffectiveScoutingWindow,
+  type LinkedScoutingContext,
+  type ScoutingFilterState,
+} from './scoutingFilter'
 import {
   clampSheetDragOffset,
   computeSwipeVelocityPxPerMs,
@@ -28,6 +48,41 @@ import {
   shouldStartSheetDrag,
 } from './sheetSwipe'
 import type { SheetPointerSample } from './sheetSwipe'
+
+interface WindowChipOption {
+  value: TendencyTimeWindow
+  label: string
+  ariaLabel?: string
+}
+
+const PATCH_WINDOW_OPTIONS: readonly WindowChipOption[] = [
+  { value: 'same-patch', label: 'Same patch' },
+  { value: 'last-3-patches', label: 'Last 3', ariaLabel: 'Last 3 patches' },
+  { value: 'all', label: 'All patches' },
+]
+
+const DATE_WINDOW_OPTIONS: readonly WindowChipOption[] = [
+  { value: 'last-3-months', label: 'Last 3 months' },
+  { value: 'last-6-months', label: 'Last 6 months' },
+  { value: 'all', label: 'All dates' },
+]
+
+const PICKER_SORT_OPTIONS: readonly { value: PickerSortMode; label: string }[] =
+  [
+    { value: 'most-played', label: 'Most played' },
+    { value: 'win-rate', label: 'Win rate' },
+    { value: 'name', label: 'Name' },
+  ]
+
+function getDeltaColorClass(delta: VsTeamDelta): string {
+  if (delta.kind === 'positive') {
+    return 'text-semi-prio'
+  }
+  if (delta.kind === 'negative') {
+    return 'text-error'
+  }
+  return 'text-on-surface-variant'
+}
 
 interface ClassFilterOption {
   value: ChampionClass | null
@@ -55,6 +110,13 @@ export interface PoolCellSheetProps {
   championsById: ReadonlyMap<string, Champion>
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
+  scoutingContext?: LinkedScoutingContext | null
+  scoutingFilter?: ScoutingFilterState
+  onScoutingWindowChange?: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
+  initialRoleScope?: PickerRoleScope
+  initialSortMode?: PickerSortMode
+  initialChangeOpen?: boolean
   onClose: () => void
   onMissingTriggerFocus?: () => void
   onAddChampion: (
@@ -75,6 +137,13 @@ interface PoolCellSheetContentProps {
   championsById: ReadonlyMap<string, Champion>
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
+  scoutingContext: LinkedScoutingContext | null
+  scoutingFilter: ScoutingFilterState
+  onScoutingWindowChange?: (window: TendencyTimeWindow) => void
+  onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
+  initialRoleScope: PickerRoleScope
+  initialSortMode: PickerSortMode
+  initialChangeOpen: boolean
   onRequestClose: () => void
   onAddChampion: (
     cell: PoolCell,
@@ -123,13 +192,24 @@ function PoolCellSheetContent({
   championsById,
   lockedIds,
   lockGameMap,
+  scoutingContext,
+  scoutingFilter,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
+  initialRoleScope,
+  initialSortMode,
+  initialChangeOpen,
   onRequestClose,
   onAddChampion,
   onRemoveChampion,
 }: PoolCellSheetContentProps) {
   const [query, setQuery] = useState('')
   const [selectedClass, setSelectedClass] = useState<ChampionClass | null>(null)
+  const [roleScope, setRoleScope] = useState<PickerRoleScope>(initialRoleScope)
+  const [sortMode, setSortMode] = useState<PickerSortMode>(initialSortMode)
+  const [changeOpen, setChangeOpen] = useState<boolean>(initialChangeOpen)
   const classFilterLabelId = useId()
+  const changeControlsId = useId()
   const activeDragRef = useRef<ActiveSheetDrag | null>(null)
   const dialogElRef = useRef<HTMLDialogElement | null>(null)
   const isDismissingRef = useRef(false)
@@ -172,6 +252,65 @@ function PoolCellSheetContent({
     () => filterByClass(filterChampions(champions, query), selectedClass),
     [champions, query, selectedClass],
   )
+
+  const isLinked = scoutingContext !== null
+  const canFilterRoster =
+    scoutingContext !== null &&
+    scoutingContext.startingPlayerIds[cell.team].length >=
+      MIN_SHARED_STARTING_PLAYERS
+  const effectiveWindow =
+    scoutingContext !== null
+      ? resolveEffectiveScoutingWindow(
+          scoutingFilter.window,
+          scoutingContext.windowMode,
+        )
+      : 'all'
+  const windowOptions =
+    scoutingContext?.windowMode === 'patch'
+      ? PATCH_WINDOW_OPTIONS
+      : DATE_WINDOW_OPTIONS
+
+  const teamTendencies = useMemo(
+    () =>
+      scoutingContext !== null
+        ? buildPickerTeamTendencies(
+            scoutingContext,
+            cell.team,
+            scoutingFilter,
+            roleScope,
+            cell.role,
+            championsById,
+          )
+        : null,
+    [
+      scoutingContext,
+      cell.team,
+      cell.role,
+      scoutingFilter,
+      roleScope,
+      championsById,
+    ],
+  )
+
+  const sortedPickerEntries = useMemo(
+    () =>
+      teamTendencies !== null
+        ? sortPickerChampions(filteredChampions, teamTendencies, sortMode)
+        : null,
+    [filteredChampions, teamTendencies, sortMode],
+  )
+
+  const statsSummaryLine =
+    scoutingContext !== null
+      ? formatPickerStatsSummary({
+          window: scoutingFilter.window,
+          windowMode: scoutingContext.windowMode,
+          currentRosterActive:
+            canFilterRoster && scoutingFilter.currentRosterOnly,
+          roleScope,
+          cellRole: cell.role,
+        })
+      : null
 
   const trimmedQuery = query.trim()
   const emptyStateMessage =
@@ -494,6 +633,104 @@ function PoolCellSheetContent({
               ))}
             </div>
           </div>
+
+          {isLinked && statsSummaryLine !== null && (
+            <div className="space-y-2 border-t border-outline-variant pt-2 pb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-0 text-label-medium text-on-surface-variant">
+                  {statsSummaryLine}
+                </p>
+                <Button
+                  variant="text"
+                  aria-expanded={changeOpen}
+                  aria-controls={changeControlsId}
+                  onClick={() => setChangeOpen((current) => !current)}
+                  className="shrink-0"
+                >
+                  Change
+                </Button>
+              </div>
+
+              {changeOpen && (
+                <div
+                  id={changeControlsId}
+                  className="space-y-2 rounded-small border border-outline-variant bg-surface-container p-2.5"
+                >
+                  <div
+                    role="group"
+                    aria-label="Window"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {windowOptions.map((option) => (
+                      <FilterChip
+                        key={option.value}
+                        selected={effectiveWindow === option.value}
+                        ariaLabel={option.ariaLabel}
+                        onClick={() => onScoutingWindowChange?.(option.value)}
+                      >
+                        {option.label}
+                      </FilterChip>
+                    ))}
+                  </div>
+                  {canFilterRoster && (
+                    <div
+                      role="group"
+                      aria-label="Roster"
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <FilterChip
+                        selected={scoutingFilter.currentRosterOnly}
+                        onClick={() =>
+                          onScoutingCurrentRosterChange?.(
+                            !scoutingFilter.currentRosterOnly,
+                          )
+                        }
+                      >
+                        Current roster only
+                      </FilterChip>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div
+                  role="group"
+                  aria-label="Role scope"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  <FilterChip
+                    selected={roleScope === 'cell-role'}
+                    onClick={() => setRoleScope('cell-role')}
+                  >
+                    This role
+                  </FilterChip>
+                  <FilterChip
+                    selected={roleScope === 'all-roles'}
+                    onClick={() => setRoleScope('all-roles')}
+                  >
+                    All roles
+                  </FilterChip>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Sort champions"
+                  className="flex flex-wrap items-center gap-1.5"
+                >
+                  {PICKER_SORT_OPTIONS.map((option) => (
+                    <FilterChip
+                      key={option.value}
+                      selected={sortMode === option.value}
+                      onClick={() => setSortMode(option.value)}
+                    >
+                      {option.label}
+                    </FilterChip>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
@@ -505,6 +742,87 @@ function PoolCellSheetContent({
           <p className="rounded-medium bg-surface-container px-4 py-8 text-center text-body-medium text-on-surface-variant">
             {emptyStateMessage}
           </p>
+        ) : sortedPickerEntries !== null ? (
+          <section aria-label="Pool champion picker">
+            <ul className="divide-y divide-outline-variant">
+              {sortedPickerEntries.map(({ champion, stat, delta }) => {
+                const isAdded = cellChampionIds.has(champion.id)
+                const tileStatus: ChampionTileStatus = isAdded
+                  ? { kind: 'added', team: cell.team }
+                  : { kind: 'available' }
+                const lockedGameNumber = lockGameMap.get(champion.id)
+                const isLocked = lockedGameNumber !== undefined
+
+                return (
+                  <li key={champion.id} data-picker-stat-row="">
+                    <button
+                      type="button"
+                      onClick={() => handleTileClick(champion, tileStatus)}
+                      className="state-layer focus-ring-inset flex min-h-12 w-full cursor-pointer items-center gap-2.5 px-1.5 py-2 text-left"
+                    >
+                      <img
+                        src={champion.iconUrl}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        width={28}
+                        height={28}
+                        className={`h-7 w-7 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover ${
+                          isLocked ? 'opacity-65' : ''
+                        }`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                          <span
+                            className={`truncate text-body-medium font-medium ${
+                              isLocked
+                                ? 'text-on-surface-variant'
+                                : 'text-on-surface'
+                            }`}
+                          >
+                            {champion.name}
+                          </span>
+                          {isAdded && (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small bg-secondary-container px-1.5 py-0.5 text-label-small text-on-secondary-container">
+                              <Icon name="check" size={12} />
+                              <span>Added</span>
+                            </span>
+                          )}
+                          {isLocked && (
+                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
+                              <Icon name="lock" size={12} />
+                              <span>Locked · G{lockedGameNumber}</span>
+                            </span>
+                          )}
+                        </span>
+
+                        {stat !== null && (
+                          <span className="mt-0.5 block text-label-small tabular-nums text-on-surface-variant">
+                            <span aria-hidden="true">
+                              {stat.games} {stat.games === 1 ? 'game' : 'games'}
+                              {' · '}
+                              {formatTendencyRecord(stat.games, stat.wins)}
+                              {delta !== null && (
+                                <>
+                                  {' · '}
+                                  <span className={getDeltaColorClass(delta)}>
+                                    {delta.display}
+                                  </span>
+                                </>
+                              )}
+                            </span>
+                            <span className="sr-only">
+                              {formatPickerStatsSrText(stat, delta)}
+                            </span>
+                          </span>
+                        )}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         ) : (
           <section aria-label="Pool champion picker">
             <ul className={CHAMPION_GRID_LIST_CLASSES}>
@@ -548,6 +866,13 @@ export function PoolCellSheet({
   championsById,
   lockedIds,
   lockGameMap,
+  scoutingContext = null,
+  scoutingFilter = DEFAULT_SCOUTING_FILTER,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
+  initialRoleScope = 'cell-role',
+  initialSortMode = 'most-played',
+  initialChangeOpen = false,
   onClose,
   onMissingTriggerFocus,
   onAddChampion,
@@ -596,6 +921,13 @@ export function PoolCellSheet({
           championsById={championsById}
           lockedIds={lockedIds}
           lockGameMap={lockGameMap}
+          scoutingContext={scoutingContext}
+          scoutingFilter={scoutingFilter}
+          onScoutingWindowChange={onScoutingWindowChange}
+          onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
+          initialRoleScope={initialRoleScope}
+          initialSortMode={initialSortMode}
+          initialChangeOpen={initialChangeOpen}
           onRequestClose={() => closeDialogRef.current?.()}
           onAddChampion={onAddChampion}
           onRemoveChampion={onRemoveChampion}

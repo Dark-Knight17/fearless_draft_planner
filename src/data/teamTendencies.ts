@@ -106,6 +106,7 @@ export interface AggregateTeamTendenciesOptions {
     championName: string,
   ) => readonly ChampionRole[]
   playerRoles?: InferredPlayerRoles
+  pickRole?: ChampionRole
   currentRosterOnly?: boolean
   startingPlayerIds?: readonly string[]
 }
@@ -539,6 +540,7 @@ export function aggregateTeamTendencies(
   const championsById = options.championsById
   const window: TendencyTimeWindow = options.window ?? 'all'
   const roleResolver = options.roleResolver ?? getApproximateChampionRoles
+  const pickRole = options.pickRole
   const currentRosterOnly = options.currentRosterOnly ?? false
   const startingPlayerIds = options.startingPlayerIds ?? []
   const effectivePlayerRoles: InferredPlayerRoles =
@@ -694,6 +696,16 @@ export function aggregateTeamTendencies(
           inferredRole === undefined
             ? roleResolver(pick.championId, pick.championName)
             : []
+
+        if (pickRole !== undefined) {
+          const matchesPickRole =
+            inferredRole !== undefined
+              ? inferredRole === pickRole
+              : fallbackRoles.includes(pickRole)
+          if (!matchesPickRole) {
+            continue
+          }
+        }
 
         const existing = byChampionKey.get(pick.key)
         if (existing === undefined) {

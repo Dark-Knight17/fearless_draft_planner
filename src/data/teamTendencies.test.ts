@@ -1384,6 +1384,28 @@ describe('player role inference and Current roster only filter', () => {
       'Top · Mid',
     )
 
+    // Filtering by pickRole counts only picks attributed to that role while keeping team gameCount
+    const aggTopOnly = aggregateTeamTendencies(
+      [flexSeries],
+      TEAM_ALPHA.id,
+      '2026-10-01T12:00:00Z',
+      { playerRoles: inferred, pickRole: 'Top' },
+    )
+    expect(aggTopOnly.gameCount).toBe(2)
+    expect(aggTopOnly.rows.map((r) => [r.championName, r.games])).toEqual([
+      ['Syndra', 1],
+    ])
+
+    const aggMidOnly = aggregateTeamTendencies(
+      [flexSeries],
+      TEAM_ALPHA.id,
+      '2026-10-01T12:00:00Z',
+      { playerRoles: inferred, pickRole: 'Mid' },
+    )
+    expect(aggMidOnly.rows.map((r) => [r.championName, r.games])).toEqual([
+      ['Syndra', 1],
+    ])
+
     const viRow = aggFlexOnly.rows.find((r) => r.championName === 'Vi')!
     expect(viRow.roles).toEqual(['Jungle'])
     expect(viRow.roleSource).toBe('approx')

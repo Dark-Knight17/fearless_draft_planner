@@ -37,6 +37,10 @@ export function PoolsView({
   champions,
   lockGameMap,
   poolState,
+  scoutingContext = null,
+  scoutingFilter,
+  onScoutingWindowChange,
+  onScoutingCurrentRosterChange,
   onPoolAction,
 }: PoolsViewProps) {
   const [activeTeam, setActiveTeam] = useState<Team>('team1')
@@ -226,6 +230,10 @@ export function PoolsView({
         championsById={championsById}
         lockedIds={lockedIds}
         lockGameMap={lockGameMap}
+        scoutingContext={scoutingContext}
+        scoutingFilter={scoutingFilter}
+        onScoutingWindowChange={onScoutingWindowChange}
+        onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
         onClose={handleCloseSheet}
         onMissingTriggerFocus={() => poolsHeadingRef.current?.focus()}
         onAddChampion={handleAddChampion}
