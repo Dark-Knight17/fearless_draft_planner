@@ -3,6 +3,7 @@ import {
   PRIO_LEVELS,
   ROLES,
   createInitialPoolState,
+  getHighPrioStatus,
   getPoolSummary,
   isSamePoolCell,
   poolBoardReducer,
@@ -268,6 +269,7 @@ describe('poolBoard', () => {
     expect(summary.cells.Jungle['Semi Prio']).toEqual({ total: 2, left: 1 })
     expect(summary.cells.Jungle['Fearless Prio']).toEqual({ total: 0, left: 0 })
     expect(summary.highPrioLeft.Jungle).toBe(0)
+    expect(summary.highPrioStatus.Jungle).toBe('depleted')
 
     expect(summary.cells.Support['High Prio']).toEqual({ total: 3, left: 2 })
     expect(summary.cells.Support['Fearless Prio']).toEqual({
@@ -275,9 +277,15 @@ describe('poolBoard', () => {
       left: 1,
     })
     expect(summary.highPrioLeft.Support).toBe(2)
+    expect(summary.highPrioStatus.Support).toBe('available')
 
     expect(summary.cells.Top['High Prio']).toEqual({ total: 0, left: 0 })
     expect(summary.highPrioLeft.Top).toBe(0)
+    expect(summary.highPrioStatus.Top).toBe('not-set')
+
+    expect(getHighPrioStatus({ total: 0, left: 0 })).toBe('not-set')
+    expect(getHighPrioStatus({ total: 2, left: 0 })).toBe('depleted')
+    expect(getHighPrioStatus({ total: 2, left: 1 })).toBe('available')
   })
 
   it('resets pool entries and selectedCell cleanly', () => {

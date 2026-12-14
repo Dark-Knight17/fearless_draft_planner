@@ -101,7 +101,7 @@ export function PoolMatrix({
                   </span>
                 </th>
                 {ROLES.map((role) => {
-                  const noHighPrioLeft = summary.highPrioLeft[role] === 0
+                  const highPrioStatus = summary.highPrioStatus[role]
 
                   return (
                     <th
@@ -114,7 +114,13 @@ export function PoolMatrix({
                           {role}
                         </span>
 
-                        {noHighPrioLeft && (
+                        {highPrioStatus === 'not-set' && (
+                          <span className="text-label-small text-on-surface-variant">
+                            Not set yet
+                          </span>
+                        )}
+
+                        {highPrioStatus === 'depleted' && (
                           <span className="inline-flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-small bg-error-container px-2 py-0.5 text-label-small text-on-error-container">
                             <Icon
                               name="warning"

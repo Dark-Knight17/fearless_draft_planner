@@ -28,6 +28,7 @@ export interface PoolRoleTabsProps {
   lockedIds: ReadonlySet<string>
   lockGameMap: ReadonlyMap<string, number>
   championsById: ReadonlyMap<string, Champion>
+  initialActiveRole?: Role
   onOpenCell: (cell: PoolCellTarget, triggerElement: HTMLElement | null) => void
   onRemoveChampion: (cell: PoolCellTarget, championId: string) => void
 }
@@ -40,10 +41,11 @@ export function PoolRoleTabs({
   lockedIds,
   lockGameMap,
   championsById,
+  initialActiveRole = 'Top',
   onOpenCell,
   onRemoveChampion,
 }: PoolRoleTabsProps) {
-  const [activeRole, setActiveRole] = useState<Role>('Top')
+  const [activeRole, setActiveRole] = useState<Role>(initialActiveRole)
   const baseId = useId()
   const tabRefs = useRef<Partial<Record<Role, HTMLButtonElement | null>>>({})
   const addButtonRefs = useRef<
@@ -99,7 +101,7 @@ export function PoolRoleTabs({
     }
   }
 
-  const activeRoleNoHighPrio = summary.highPrioLeft[activeRole] === 0
+  const activeHighPrioStatus = summary.highPrioStatus[activeRole]
 
   return (
     <div className="mt-4 expanded:hidden">
@@ -111,7 +113,8 @@ export function PoolRoleTabs({
         >
           {ROLES.map((role) => {
             const isSelected = activeRole === role
-            const noHighPrioLeft = summary.highPrioLeft[role] === 0
+            const isHighPrioDepleted =
+              summary.highPrioStatus[role] === 'depleted'
 
             return (
               <button
@@ -124,7 +127,7 @@ export function PoolRoleTabs({
                 role="tab"
                 aria-selected={isSelected}
                 aria-controls={getPanelId(role)}
-                aria-label={getRoleTabAccessibleName(role, noHighPrioLeft)}
+                aria-label={getRoleTabAccessibleName(role, isHighPrioDepleted)}
                 tabIndex={isSelected ? 0 : -1}
                 onClick={() => setActiveRole(role)}
                 onKeyDown={(event) => handleTabKeyDown(event, role)}
@@ -133,7 +136,7 @@ export function PoolRoleTabs({
                 }`}
               >
                 <span className="whitespace-nowrap">{role}</span>
-                {noHighPrioLeft && (
+                {isHighPrioDepleted && (
                   <span
                     aria-hidden="true"
                     data-role-warning-dot=""
@@ -159,7 +162,13 @@ export function PoolRoleTabs({
         aria-labelledby={getTabId(activeRole)}
         className="mt-4 space-y-3"
       >
-        {activeRoleNoHighPrio && (
+        {activeHighPrioStatus === 'not-set' && (
+          <p className="text-label-medium text-on-surface-variant">
+            Not set yet
+          </p>
+        )}
+
+        {activeHighPrioStatus === 'depleted' && (
           <div className="flex items-center gap-2 rounded-small bg-error-container px-3 py-2 text-label-medium text-on-error-container">
             <Icon name="warning" size={18} className="shrink-0" />
             <span>No High Prio left</span>

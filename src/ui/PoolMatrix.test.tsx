@@ -1,0 +1,172 @@
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import type { Champion } from '../data/championParser'
+import {
+  createInitialPoolState,
+  getPoolSummary,
+  poolBoardReducer,
+} from './poolBoard'
+import { PoolMatrix } from './PoolMatrix'
+import { PoolRoleTabs } from './PoolRoleTabs'
+
+const CATALOG: readonly Champion[] = [
+  {
+    id: 'Hero01',
+    name: 'Hero 01',
+    iconUrl: 'https://example.test/Hero01.png',
+    tags: ['Fighter'],
+  },
+  {
+    id: 'Hero02',
+    name: 'Hero 02',
+    iconUrl: 'https://example.test/Hero02.png',
+    tags: ['Tank'],
+  },
+  {
+    id: 'Hero03',
+    name: 'Hero 03',
+    iconUrl: 'https://example.test/Hero03.png',
+    tags: ['Mage'],
+  },
+]
+const CHAMPIONS_BY_ID = new Map(CATALOG.map((c) => [c.id, c]))
+const KNOWN_IDS = new Set(CATALOG.map((c) => c.id))
+const TEAM_NAMES = { team1: 'Cinder Hawks', team2: 'Glass Harbor' } as const
+
+describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
+  it('shows neutral "Not set yet" with no red warning or dot when every High Prio cell is empty', () => {
+    const emptyState = createInitialPoolState()
+    const html = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={emptyState}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        knownChampionIds={KNOWN_IDS}
+        championsById={CHAMPIONS_BY_ID}
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+
+    expect(html).toContain('Not set yet')
+    expect(html).not.toContain('No High Prio left')
+    expect(html).not.toContain('bg-error-container')
+    expect(html).not.toContain('data-role-warning-dot')
+    expect(html).not.toContain('no High Prio left')
+  })
+
+  it('shows red "No High Prio left" only when filled and all locked, and shows neither when one is available', () => {
+    let state = createInitialPoolState()
+    // Top: empty -> Not set yet
+    // Jungle: Hero01 (locked) -> No High Prio left
+    state = poolBoardReducer(state, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Jungle', prio: 'High Prio' },
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'Hero01',
+    })
+    // Mid: Hero02 (locked) + Hero03 (available) -> neither
+    state = poolBoardReducer(state, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Mid', prio: 'High Prio' },
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'Hero02',
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'Hero03',
+    })
+
+    const lockedIds = new Set(['Hero01', 'Hero02'])
+    const lockGameMap = new Map([
+      ['Hero01', 1],
+      ['Hero02', 1],
+    ])
+    const summary = getPoolSummary(state.pools, 'team1', lockedIds, KNOWN_IDS)
+
+    // Desktop matrix table headers
+    const matrixHtml = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={state}
+        lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
+        knownChampionIds={KNOWN_IDS}
+        championsById={CHAMPIONS_BY_ID}
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    const desktopHeaderMatch = matrixHtml.match(/<thead>[\s\S]*?<\/thead>/)
+    expect(desktopHeaderMatch).not.toBeNull()
+    const thead = desktopHeaderMatch![0]
+    // 3 empty roles (Top, Bot, Support) -> 3 "Not set yet", 1 depleted (Jungle) -> 1 "No High Prio left", 1 available (Mid) -> neither
+    expect(thead.match(/Not set yet/g) ?? []).toHaveLength(3)
+    expect(thead.match(/No High Prio left/g) ?? []).toHaveLength(1)
+
+    // Mobile role tabs: only Jungle gets warning dot and accessible warning name
+    const topTabHtml = renderToStaticMarkup(
+      <PoolRoleTabs
+        activeTeam="team1"
+        activeTeamName={TEAM_NAMES.team1}
+        pools={state.pools}
+        summary={summary}
+        lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
+        championsById={CHAMPIONS_BY_ID}
+        initialActiveRole="Top"
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(topTabHtml.match(/data-role-warning-dot=""/g) ?? []).toHaveLength(1)
+    expect(topTabHtml).toContain('aria-label="Jungle, no High Prio left"')
+    expect(topTabHtml).toContain('aria-label="Top"')
+    expect(topTabHtml).toContain('aria-label="Mid"')
+    expect(topTabHtml).toContain('Not set yet')
+    expect(topTabHtml).not.toContain('No High Prio left')
+
+    const jungleTabHtml = renderToStaticMarkup(
+      <PoolRoleTabs
+        activeTeam="team1"
+        activeTeamName={TEAM_NAMES.team1}
+        pools={state.pools}
+        summary={summary}
+        lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
+        championsById={CHAMPIONS_BY_ID}
+        initialActiveRole="Jungle"
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(jungleTabHtml).toContain('No High Prio left')
+    expect(jungleTabHtml).not.toContain('Not set yet')
+
+    const midTabHtml = renderToStaticMarkup(
+      <PoolRoleTabs
+        activeTeam="team1"
+        activeTeamName={TEAM_NAMES.team1}
+        pools={state.pools}
+        summary={summary}
+        lockedIds={lockedIds}
+        lockGameMap={lockGameMap}
+        championsById={CHAMPIONS_BY_ID}
+        initialActiveRole="Mid"
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(midTabHtml).not.toContain('No High Prio left')
+    expect(midTabHtml).not.toContain('Not set yet')
+  })
+})

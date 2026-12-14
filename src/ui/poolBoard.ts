@@ -33,9 +33,22 @@ export interface PoolCellCount {
   left: number
 }
 
+export type HighPrioStatus = 'not-set' | 'depleted' | 'available'
+
 export interface PoolSummary {
   cells: Record<Role, Record<PrioLevel, PoolCellCount>>
   highPrioLeft: Record<Role, number>
+  highPrioStatus: Record<Role, HighPrioStatus>
+}
+
+export function getHighPrioStatus(count: PoolCellCount): HighPrioStatus {
+  if (count.total <= 0) {
+    return 'not-set'
+  }
+  if (count.left <= 0) {
+    return 'depleted'
+  }
+  return 'available'
 }
 
 function createEmptyRolePool(): RolePool {
@@ -264,6 +277,13 @@ export function getPoolSummary(
       Mid: cells.Mid['High Prio'].left,
       Bot: cells.Bot['High Prio'].left,
       Support: cells.Support['High Prio'].left,
+    },
+    highPrioStatus: {
+      Top: getHighPrioStatus(cells.Top['High Prio']),
+      Jungle: getHighPrioStatus(cells.Jungle['High Prio']),
+      Mid: getHighPrioStatus(cells.Mid['High Prio']),
+      Bot: getHighPrioStatus(cells.Bot['High Prio']),
+      Support: getHighPrioStatus(cells.Support['High Prio']),
     },
   }
 }
