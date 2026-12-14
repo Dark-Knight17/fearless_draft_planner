@@ -1,4 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { CHAMPION_ROLES } from '../data/championRoles'
@@ -50,10 +59,11 @@ import {
   DEFAULT_VISIBLE_TENDENCY_ROWS,
   formatRoleChipAriaLabel,
   formatRoleChipLabel,
+  formatShowMoreLabel,
   getTendencyListSlice,
   reduceInfoToggletip,
+  shouldShowHorizontalFade,
   showMoreTendencyRows,
-  TENDENCY_PAGE_STEP,
 } from './teamTendenciesUi'
 
 export { DEFAULT_VISIBLE_TENDENCY_ROWS }
@@ -64,7 +74,7 @@ const PATCH_WINDOW_OPTIONS: readonly {
 }[] = [
   { value: 'same-patch', label: 'Same patch' },
   { value: 'last-3-patches', label: 'Last 3 patches' },
-  { value: 'all', label: 'All' },
+  { value: 'all', label: 'All patches' },
 ]
 
 const DATE_WINDOW_OPTIONS: readonly {
@@ -73,7 +83,7 @@ const DATE_WINDOW_OPTIONS: readonly {
 }[] = [
   { value: 'last-3-months', label: 'Last 3 months' },
   { value: 'last-6-months', label: 'Last 6 months' },
-  { value: 'all', label: 'All' },
+  { value: 'all', label: 'All dates' },
 ]
 
 const SORT_OPTIONS: readonly {
@@ -143,27 +153,48 @@ function getWindowOptions(
   return mode === 'patch' ? PATCH_WINDOW_OPTIONS : DATE_WINDOW_OPTIONS
 }
 
-function formatChampionMetaLine(
+function renderRowDetails(
   row: TeamTendencyRow,
   lastPlayedLabel: string,
-): string {
+  inBothPools: boolean,
+): ReactNode {
+  const items: { key: string; node: ReactNode }[] = []
+
   const rolesLabel = formatRowRolesLabel(row.roles, row.roleSource)
-  if (rolesLabel.length === 0) {
-    return `Last played ${lastPlayedLabel}`
+  if (rolesLabel.length > 0) {
+    items.push({ key: 'roles', node: rolesLabel })
   }
-
-  return `${rolesLabel} · Last played ${lastPlayedLabel}`
-}
-
-function formatDraftFactsLine(row: TeamTendencyRow): string | null {
-  const parts: string[] = []
+  if (row.roles.length > 1) {
+    items.push({ key: 'flex', node: 'Flex' })
+  }
+  items.push({
+    key: 'last',
+    node: (
+      <>
+        <span aria-hidden="true">Last: {lastPlayedLabel}</span>
+        <span className="sr-only">Last played {lastPlayedLabel}</span>
+      </>
+    ),
+  })
+  if (inBothPools) {
+    items.push({ key: 'shared', node: 'In both pools' })
+  }
   if (row.presencePct !== null) {
-    parts.push(formatPresenceLabel(row.presencePct))
+    items.push({
+      key: 'presence',
+      node: formatPresenceLabel(row.presencePct),
+    })
   }
   if (row.pickPhase !== null) {
-    parts.push(row.pickPhase)
+    items.push({ key: 'phase', node: row.pickPhase })
   }
-  return parts.length > 0 ? parts.join(' · ') : null
+
+  return items.map((item, index) => (
+    <Fragment key={item.key}>
+      {index > 0 && ' · '}
+      {item.node}
+    </Fragment>
+  ))
 }
 
 function getVsTeamDeltaColorClass(delta: VsTeamDelta): string {
@@ -222,6 +253,7 @@ function TeamBanSection({
   const headingRef = useRef<HTMLButtonElement | null>(null)
   const slice = getTendencyListSlice(bans.length, visibleLimit)
   const visibleBans = bans.slice(0, slice.visibleCount)
+  const showMoreLabel = formatShowMoreLabel(slice.remainingCount)
 
   function handleCollapse() {
     onCollapse()
@@ -265,12 +297,12 @@ function TeamBanSection({
               >
                 <thead>
                   <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
-                    <th scope="col" className="pb-2 pr-2 font-medium">
+                    <th scope="col" className="pb-2 pr-1.5 font-medium">
                       Champion
                     </th>
                     <th
                       scope="col"
-                      className="pb-2 pl-2 text-right font-medium whitespace-nowrap"
+                      className="pb-2 pl-1.5 text-right font-medium whitespace-nowrap"
                     >
                       Bans
                     </th>
@@ -296,17 +328,17 @@ function TeamBanSection({
                             : 'text-body-small text-on-surface'
                         }
                       >
-                        <td className="py-2 pr-2 align-middle">
-                          <div className="flex min-w-0 items-center gap-2">
+                        <td className="py-2 pr-1.5 align-middle">
+                          <div className="flex min-w-0 items-center gap-1.5">
                             {champion !== undefined && (
                               <img
                                 src={champion.iconUrl}
                                 alt=""
                                 aria-hidden="true"
                                 loading="lazy"
-                                width={24}
-                                height={24}
-                                className="h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                                width={20}
+                                height={20}
+                                className="h-5 w-5 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
                               />
                             )}
                             <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -326,7 +358,7 @@ function TeamBanSection({
                             </div>
                           </div>
                         </td>
-                        <td className="py-2 pl-2 text-right align-middle text-label-small tabular-nums whitespace-nowrap text-on-surface-variant">
+                        <td className="py-2 pl-1.5 text-right align-middle text-label-small tabular-nums whitespace-nowrap text-on-surface-variant">
                           {formatBanCountLabel(banRow.banCount, draftGameCount)}
                         </td>
                       </tr>
@@ -340,10 +372,10 @@ function TeamBanSection({
                   {slice.canShowMore && (
                     <Button
                       variant="text"
-                      aria-label={`Show ${TENDENCY_PAGE_STEP} more ${title.toLowerCase()} for ${teamName}`}
+                      aria-label={`${showMoreLabel} ${title.toLowerCase()} for ${teamName}`}
                       onClick={() => onShowMore()}
                     >
-                      Show {TENDENCY_PAGE_STEP} more
+                      {showMoreLabel}
                     </Button>
                   )}
                   {slice.canCollapse && (
@@ -410,6 +442,7 @@ export function TeamTendencyCard({
 
   const pickSlice = getTendencyListSlice(availableRows.length, visiblePickLimit)
   const visibleAvailableRows = availableRows.slice(0, pickSlice.visibleCount)
+  const showMorePicksLabel = formatShowMoreLabel(pickSlice.remainingCount)
 
   function handleCollapsePicks() {
     onCollapsePicks()
@@ -420,7 +453,7 @@ export function TeamTendencyCard({
     <section
       aria-labelledby={headingId}
       aria-describedby={sampleId}
-      className="min-w-0 rounded-medium border border-outline-variant bg-surface-container-low p-3 expanded:bg-surface-container"
+      className="min-w-0 rounded-medium border border-outline-variant bg-surface-container-low px-2.5 py-3 medium:p-3 expanded:bg-surface-container"
     >
       <h4
         ref={headingRef}
@@ -457,24 +490,24 @@ export function TeamTendencyCard({
               >
                 <thead>
                   <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
-                    <th scope="col" className="pb-2 pr-1.5 font-medium">
+                    <th scope="col" className="pb-2 pr-1 font-medium">
                       Champion
                     </th>
                     <th
                       scope="col"
-                      className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                      className="px-1 pb-2 text-right font-medium whitespace-nowrap"
                     >
                       Games
                     </th>
                     <th
                       scope="col"
-                      className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                      className="px-1 pb-2 text-right font-medium whitespace-nowrap"
                     >
                       Record
                     </th>
                     <th
                       scope="col"
-                      className="pb-2 pl-1.5 text-right font-medium"
+                      className="pb-2 pl-1 text-right font-medium"
                     >
                       vs team (pts)
                     </th>
@@ -487,15 +520,9 @@ export function TeamTendencyCard({
                         ? championsById.get(row.championId)
                         : undefined
                     const lastPlayedLabel = formatTendencyDate(row.lastPlayedMs)
-                    const metaLine = formatChampionMetaLine(
-                      row,
-                      lastPlayedLabel,
-                    )
-                    const draftFactsLine = formatDraftFactsLine(row)
                     const inBothPools = sharedAvailableTopKeys.has(
                       row.championKey,
                     )
-                    const isFlex = row.roles.length > 1
                     const delta = getVsTeamDelta(
                       row.games,
                       row.wins,
@@ -510,53 +537,43 @@ export function TeamTendencyCard({
                         data-lock-status="Available"
                         className="text-body-small text-on-surface"
                       >
-                        <td className="py-2 pr-1.5 align-middle">
-                          <div className="flex min-w-0 items-center gap-2">
-                            {champion !== undefined && (
-                              <img
-                                src={champion.iconUrl}
-                                alt=""
-                                aria-hidden="true"
-                                loading="lazy"
-                                width={24}
-                                height={24}
-                                className="h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
-                              />
-                            )}
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                <span className="truncate font-medium">
-                                  {row.championName}
-                                </span>
-                                {isFlex && (
-                                  <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
-                                    Flex
-                                  </span>
-                                )}
-                                {inBothPools && (
-                                  <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
-                                    In both pools
-                                  </span>
-                                )}
-                              </div>
-                              <span className="block text-label-small text-on-surface-variant">
-                                {metaLine}
+                        <td className="py-2 pr-1 align-middle">
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="flex min-w-0 items-center gap-1.5">
+                              {champion !== undefined && (
+                                <img
+                                  src={champion.iconUrl}
+                                  alt=""
+                                  aria-hidden="true"
+                                  loading="lazy"
+                                  width={20}
+                                  height={20}
+                                  className="h-5 w-5 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                                />
+                              )}
+                              <span className="min-w-0 truncate font-medium">
+                                {row.championName}
                               </span>
-                              {draftFactsLine !== null && (
-                                <span className="block text-label-small text-on-surface-variant">
-                                  {draftFactsLine}
-                                </span>
+                            </div>
+                            <div
+                              data-tendency-details=""
+                              className="text-label-small text-on-surface-variant"
+                            >
+                              {renderRowDetails(
+                                row,
+                                lastPlayedLabel,
+                                inBothPools,
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                        <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                           {row.games}
                         </td>
-                        <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                        <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                           {formatTendencyRecord(row.games, row.wins)}
                         </td>
-                        <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
+                        <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
                           {delta !== null && (
                             <span className={getVsTeamDeltaColorClass(delta)}>
                               <span aria-hidden="true">{delta.display}</span>
@@ -575,10 +592,10 @@ export function TeamTendencyCard({
                   {pickSlice.canShowMore && (
                     <Button
                       variant="text"
-                      aria-label={`Show ${TENDENCY_PAGE_STEP} more available champions for ${team.name}`}
+                      aria-label={`${showMorePicksLabel} available champions for ${team.name}`}
                       onClick={() => onShowMorePicks()}
                     >
-                      Show {TENDENCY_PAGE_STEP} more
+                      {showMorePicksLabel}
                     </Button>
                   )}
                   {pickSlice.canCollapse && (
@@ -637,24 +654,24 @@ export function TeamTendencyCard({
                   >
                     <thead>
                       <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
-                        <th scope="col" className="pb-2 pr-1.5 font-medium">
+                        <th scope="col" className="pb-2 pr-1 font-medium">
                           Champion
                         </th>
                         <th
                           scope="col"
-                          className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                          className="px-1 pb-2 text-right font-medium whitespace-nowrap"
                         >
                           Games
                         </th>
                         <th
                           scope="col"
-                          className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                          className="px-1 pb-2 text-right font-medium whitespace-nowrap"
                         >
                           Record
                         </th>
                         <th
                           scope="col"
-                          className="pb-2 pl-1.5 text-right font-medium"
+                          className="pb-2 pl-1 text-right font-medium"
                         >
                           vs team (pts)
                         </th>
@@ -669,12 +686,6 @@ export function TeamTendencyCard({
                         const lastPlayedLabel = formatTendencyDate(
                           row.lastPlayedMs,
                         )
-                        const metaLine = formatChampionMetaLine(
-                          row,
-                          lastPlayedLabel,
-                        )
-                        const draftFactsLine = formatDraftFactsLine(row)
-                        const isFlex = row.roles.length > 1
                         const lockInfo = lockInfoByKey.get(row.championKey)
                         const delta = getVsTeamDelta(
                           row.games,
@@ -690,60 +701,55 @@ export function TeamTendencyCard({
                             data-lock-status="Locked"
                             className="text-body-small text-on-surface-variant opacity-65"
                           >
-                            <td className="py-2 pr-1.5 align-middle">
-                              <div className="flex min-w-0 items-start gap-2">
-                                {champion !== undefined && (
-                                  <img
-                                    src={champion.iconUrl}
-                                    alt=""
-                                    aria-hidden="true"
-                                    loading="lazy"
-                                    width={24}
-                                    height={24}
-                                    className="mt-0.5 h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
-                                  />
-                                )}
-                                <div className="min-w-0">
-                                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                    <span className="truncate font-medium">
-                                      {row.championName}
-                                    </span>
-                                    {isFlex && (
-                                      <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
-                                        Flex
-                                      </span>
-                                    )}
-                                  </div>
-                                  {lockInfo !== undefined && (
-                                    <span className="mt-0.5 flex items-start gap-1 text-label-small text-on-surface-variant">
-                                      <Icon
-                                        name="lock"
-                                        size={12}
-                                        className="mt-0.5 shrink-0"
-                                      />
-                                      <span className="break-words">
-                                        {formatChampionLockLabel(lockInfo)}
-                                      </span>
-                                    </span>
+                            <td className="py-2 pr-1 align-middle">
+                              <div className="min-w-0 space-y-0.5">
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  {champion !== undefined && (
+                                    <img
+                                      src={champion.iconUrl}
+                                      alt=""
+                                      aria-hidden="true"
+                                      loading="lazy"
+                                      width={20}
+                                      height={20}
+                                      className="h-5 w-5 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                                    />
                                   )}
-                                  <span className="block text-label-small text-on-surface-variant">
-                                    {metaLine}
+                                  <span className="min-w-0 truncate font-medium">
+                                    {row.championName}
                                   </span>
-                                  {draftFactsLine !== null && (
-                                    <span className="block text-label-small text-on-surface-variant">
-                                      {draftFactsLine}
+                                </div>
+                                {lockInfo !== undefined && (
+                                  <span className="flex items-start gap-1 text-label-small text-on-surface-variant">
+                                    <Icon
+                                      name="lock"
+                                      size={12}
+                                      className="mt-0.5 shrink-0"
+                                    />
+                                    <span className="break-words">
+                                      {formatChampionLockLabel(lockInfo)}
                                     </span>
+                                  </span>
+                                )}
+                                <div
+                                  data-tendency-details=""
+                                  className="text-label-small text-on-surface-variant"
+                                >
+                                  {renderRowDetails(
+                                    row,
+                                    lastPlayedLabel,
+                                    false,
                                   )}
                                 </div>
                               </div>
                             </td>
-                            <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                            <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                               {row.games}
                             </td>
-                            <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                            <td className="px-1 py-2 text-right align-middle tabular-nums whitespace-nowrap">
                               {formatTendencyRecord(row.games, row.wins)}
                             </td>
-                            <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
+                            <td className="py-2 pl-1 text-right align-middle tabular-nums whitespace-nowrap">
                               {delta !== null && (
                                 <span
                                   className={getVsTeamDeltaColorClass(delta)}
@@ -828,7 +834,13 @@ export function TeamTendenciesPanel({
   const sectionHeadingId = useId()
   const teamTabsBaseId = useId()
   const infoPopoverId = useId()
+  const gameLabelId = useId()
+  const windowLabelId = useId()
+  const rosterLabelId = useId()
+  const sortLabelId = useId()
+  const roleLabelId = useId()
   const infoContainerRef = useRef<HTMLDivElement | null>(null)
+  const roleScrollerRef = useRef<HTMLDivElement | null>(null)
 
   const gameNumbers = useMemo(() => {
     const distinct = new Set<number>()
@@ -868,6 +880,7 @@ export function TeamTendenciesPanel({
     initialCurrentRosterOnly,
   )
   const [infoOpen, setInfoOpen] = useState<boolean>(initialInfoOpen)
+  const [showRoleFade, setShowRoleFade] = useState<boolean>(false)
   const [visiblePickCountByTeamId, setVisiblePickCountByTeamId] = useState<
     Readonly<Record<string, number>>
   >({})
@@ -1087,6 +1100,34 @@ export function TeamTendenciesPanel({
     [activeTeamData.split.available],
   )
 
+  const updateRoleFade = useCallback(() => {
+    const element = roleScrollerRef.current
+    if (element === null) {
+      return
+    }
+    const next = shouldShowHorizontalFade(
+      element.scrollLeft,
+      element.clientWidth,
+      element.scrollWidth,
+    )
+    setShowRoleFade((current) => (current === next ? current : next))
+  }, [])
+
+  useEffect(() => {
+    updateRoleFade()
+    const element = roleScrollerRef.current
+    if (element === null) {
+      return
+    }
+    if (typeof ResizeObserver === 'function') {
+      const observer = new ResizeObserver(() => updateRoleFade())
+      observer.observe(element)
+      return () => observer.disconnect()
+    }
+    window.addEventListener('resize', updateRoleFade)
+    return () => window.removeEventListener('resize', updateRoleFade)
+  }, [updateRoleFade, activeAvailableRoleCounts, selectedRole])
+
   const activeAvailableSorted = useMemo(
     () =>
       sortTendencyRows(
@@ -1184,7 +1225,9 @@ export function TeamTendenciesPanel({
   }
 
   function handleToggleInfo() {
-    setInfoOpen((current) => reduceInfoToggletip(current, { type: 'toggle' }).open)
+    setInfoOpen(
+      (current) => reduceInfoToggletip(current, { type: 'toggle' }).open,
+    )
   }
 
   return (
@@ -1192,23 +1235,52 @@ export function TeamTendenciesPanel({
       aria-labelledby={sectionHeadingId}
       className="min-w-0 space-y-3"
     >
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div ref={infoContainerRef} className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3
               id={sectionHeadingId}
-              className="text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
+              className="mr-auto text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
             >
               Team tendencies
             </h3>
-            <IconButton
-              icon="info"
-              size="compact"
-              label="About Team tendencies"
-              aria-expanded={infoOpen}
-              aria-controls={infoPopoverId}
-              onClick={() => handleToggleInfo()}
-            />
+
+            <div className="order-3 basis-full medium:order-2 medium:basis-auto">
+              <ConnectedButtonGroup
+                name={`${teamTabsBaseId}-team`}
+                mode="tabs"
+                ariaLabel="Select team tendencies"
+                options={[
+                  {
+                    value: 'team1',
+                    label: team1.name,
+                    accent: 'team1',
+                    id: team1TabId,
+                    controlsId: team1PanelId,
+                  },
+                  {
+                    value: 'team2',
+                    label: team2.name,
+                    accent: 'team2',
+                    id: team2TabId,
+                    controlsId: team2PanelId,
+                  },
+                ]}
+                value={activeTeam}
+                onChange={setActiveTeam}
+              />
+            </div>
+
+            <div className="order-2 medium:order-3">
+              <IconButton
+                icon="info"
+                size="compact"
+                label="About Team tendencies"
+                aria-expanded={infoOpen}
+                aria-controls={infoPopoverId}
+                onClick={() => handleToggleInfo()}
+              />
+            </div>
           </div>
 
           {infoOpen && (
@@ -1252,105 +1324,147 @@ export function TeamTendenciesPanel({
         </p>
 
         {gameNumbers.length > 1 && (
-          <div
-            role="group"
-            aria-label="Game for Fearless lock status"
-            className="flex flex-wrap items-center gap-2"
-          >
-            {gameNumbers.map((gameNumber) => (
-              <FilterChip
-                key={gameNumber}
-                selected={effectiveGameNumber === gameNumber}
-                onClick={() => setSelectedGameNumber(gameNumber)}
-              >
-                Game {gameNumber}
-              </FilterChip>
-            ))}
+          <div className="space-y-1">
+            <span
+              id={gameLabelId}
+              className="block text-label-small text-on-surface-variant"
+            >
+              Game
+            </span>
+            <div
+              role="group"
+              aria-labelledby={gameLabelId}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {gameNumbers.map((gameNumber) => (
+                <FilterChip
+                  key={gameNumber}
+                  selected={effectiveGameNumber === gameNumber}
+                  onClick={() => setSelectedGameNumber(gameNumber)}
+                >
+                  Game {gameNumber}
+                </FilterChip>
+              ))}
+            </div>
           </div>
         )}
 
-        <ConnectedButtonGroup
-          name={`${teamTabsBaseId}-team`}
-          mode="tabs"
-          ariaLabel="Select team tendencies"
-          options={[
-            {
-              value: 'team1',
-              label: team1.name,
-              accent: 'team1',
-              id: team1TabId,
-              controlsId: team1PanelId,
-            },
-            {
-              value: 'team2',
-              label: team2.name,
-              accent: 'team2',
-              id: team2TabId,
-              controlsId: team2PanelId,
-            },
-          ]}
-          value={activeTeam}
-          onChange={setActiveTeam}
-        />
-
-        <div
-          role="group"
-          aria-label="Time window"
-          className="flex flex-wrap items-center gap-2"
-        >
-          {windowOptions.map((option) => (
-            <FilterChip
-              key={option.value}
-              selected={effectiveWindow === option.value}
-              onClick={() => setSelectedWindow(option.value)}
-            >
-              {option.label}
-            </FilterChip>
-          ))}
+        <div className="space-y-1">
+          <span
+            id={windowLabelId}
+            className="block text-label-small text-on-surface-variant"
+          >
+            Window
+          </span>
+          <div
+            role="group"
+            aria-labelledby={windowLabelId}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {windowOptions.map((option) => (
+              <FilterChip
+                key={option.value}
+                selected={effectiveWindow === option.value}
+                onClick={() => setSelectedWindow(option.value)}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Sort champions"
-          className="flex flex-wrap items-center gap-2"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <FilterChip
-              key={option.value}
-              selected={selectedSort === option.value}
-              onClick={() => setSelectedSort(option.value)}
+        {canFilterAnyCurrentRoster && (
+          <div className="space-y-1">
+            <span
+              id={rosterLabelId}
+              className="block text-label-small text-on-surface-variant"
             >
-              {option.label}
-            </FilterChip>
-          ))}
-          {canFilterAnyCurrentRoster && (
-            <FilterChip
-              selected={currentRosterOnly}
-              onClick={() => setCurrentRosterOnly((current) => !current)}
+              Roster
+            </span>
+            <div
+              role="group"
+              aria-labelledby={rosterLabelId}
+              className="flex flex-wrap items-center gap-1.5"
             >
-              Current roster only
-            </FilterChip>
-          )}
+              <FilterChip
+                selected={currentRosterOnly}
+                onClick={() => setCurrentRosterOnly((current) => !current)}
+              >
+                Current roster only
+              </FilterChip>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-1">
+          <span
+            id={sortLabelId}
+            className="block text-label-small text-on-surface-variant"
+          >
+            Sort
+          </span>
+          <div
+            role="group"
+            aria-labelledby={sortLabelId}
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <FilterChip
+                key={option.value}
+                selected={selectedSort === option.value}
+                onClick={() => setSelectedSort(option.value)}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
         </div>
 
-        <div
-          role="group"
-          aria-label="Filter by role"
-          className="flex min-w-0 max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 py-1 scrollbar-none"
-        >
-          {ROLE_FILTER_OPTIONS.map((role) => (
-            <FilterChip
-              key={role}
-              selected={selectedRole === role}
-              ariaLabel={formatRoleChipAriaLabel(
-                role,
-                activeAvailableRoleCounts,
-              )}
-              onClick={() => setSelectedRole(role)}
+        <div className="space-y-1">
+          <span
+            id={roleLabelId}
+            className="block text-label-small text-on-surface-variant"
+          >
+            Role
+          </span>
+          <div className="relative min-w-0">
+            <div
+              ref={roleScrollerRef}
+              role="group"
+              aria-labelledby={roleLabelId}
+              onScroll={updateRoleFade}
+              className="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-0.5 py-2 scrollbar-none medium:flex-wrap medium:overflow-visible"
             >
-              {formatRoleChipLabel(role, activeAvailableRoleCounts)}
-            </FilterChip>
-          ))}
+              {ROLE_FILTER_OPTIONS.map((role) => {
+                const isSelected = selectedRole === role
+                return (
+                  <FilterChip
+                    key={role}
+                    selected={isSelected}
+                    ariaLabel={formatRoleChipAriaLabel(
+                      role,
+                      activeAvailableRoleCounts,
+                    )}
+                    className={
+                      isSelected
+                        ? '!gap-1 !pl-1 !pr-2 !text-label-medium'
+                        : '!px-1.5 !text-label-medium'
+                    }
+                    onClick={() => setSelectedRole(role)}
+                  >
+                    {formatRoleChipLabel(role, activeAvailableRoleCounts)}
+                  </FilterChip>
+                )
+              })}
+            </div>
+            {showRoleFade && (
+              <div
+                aria-hidden="true"
+                data-role-scroll-fade=""
+                className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-surface to-surface/0 medium:hidden"
+              />
+            )}
+          </div>
         </div>
       </div>
 

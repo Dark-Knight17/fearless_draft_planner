@@ -8,6 +8,8 @@ import type {
   ImportedTeam,
 } from '../data/seriesImport'
 import type { TeamTendenciesResult } from '../data/teamTendencies'
+import poolMatrixSource from './PoolMatrix.tsx?raw'
+import teamTendenciesPanelSource from './TeamTendenciesPanel.tsx?raw'
 import {
   DEFAULT_VISIBLE_TENDENCY_ROWS,
   TeamTendenciesPanel,
@@ -67,6 +69,16 @@ function makeSeries(
     games,
     validGameCount: games.length,
   }
+}
+
+function expectLabelledGroup(html: string, labelText: string) {
+  const labelPattern = new RegExp(
+    `<span id="([^"]+)"[^>]*>${labelText}</span>`,
+  )
+  const match = html.match(labelPattern)
+  expect(match, `Expected visible label "${labelText}"`).not.toBeNull()
+  const labelId = match![1]
+  expect(html).toContain(`role="group" aria-labelledby="${labelId}"`)
 }
 
 describe('TeamTendenciesPanel', () => {
@@ -138,7 +150,48 @@ describe('TeamTendenciesPanel', () => {
 
   const allSeries = [earlierSeries1, earlierSeries2, selectedSeries]
 
-  it('renders single-column ARIA team tabs, shared controls, vs team (pts) column, In both pools tag, and info toggletip', () => {
+  it('reuses the Pools ConnectedButtonGroup team switcher in the header and links every filter group to its visible label', () => {
+    // Both PoolMatrix and TeamTendenciesPanel import and render the exact same ConnectedButtonGroup component
+    expect(poolMatrixSource).toContain(
+      "import { ConnectedButtonGroup } from './ConnectedButtonGroup'",
+    )
+    expect(teamTendenciesPanelSource).toContain(
+      "import { ConnectedButtonGroup } from './ConnectedButtonGroup'",
+    )
+    expect(teamTendenciesPanelSource).toContain('<ConnectedButtonGroup')
+
+    const html = renderToStaticMarkup(
+      <TeamTendenciesPanel
+        series={selectedSeries}
+        allSeries={allSeries}
+        championsById={championsById}
+        resolver={resolver}
+        initialActiveTeam="team1"
+        initialSelectedGame={1}
+      />,
+    )
+
+    // Team switcher sits in the header before the Game chips (not full-width)
+    const tablistIndex = html.indexOf('role="tablist"')
+    const infoBtnIndex = html.indexOf('aria-label="About Team tendencies"')
+    const gameLabelIndex = html.indexOf('>Game<')
+    expect(tablistIndex).toBeGreaterThan(-1)
+    expect(infoBtnIndex).toBeGreaterThan(tablistIndex)
+    expect(gameLabelIndex).toBeGreaterThan(infoBtnIndex)
+
+    // Each filter row has a visible label linked via aria-labelledby
+    expectLabelledGroup(html, 'Game')
+    expectLabelledGroup(html, 'Window')
+    expectLabelledGroup(html, 'Sort')
+    expectLabelledGroup(html, 'Role')
+
+    // Renamed All chips
+    expect(html).toContain('>All patches<')
+    expect(html).toContain('>All roles<')
+    expect(html).not.toContain('>All<')
+  })
+
+  it('renders single-column ARIA team tabs, vs team (pts) column, compact Last: date with sr-only Last played, and info toggletip', () => {
     const team1Html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={selectedSeries}
@@ -152,13 +205,9 @@ describe('TeamTendenciesPanel', () => {
 
     expect(team1Html).toContain('Team tendencies')
     expect(team1Html).toContain('Availability for Game 1 of this series')
-
-    // ARIA tabs pattern reusing ConnectedButtonGroup
     expect(team1Html).toContain('role="tablist"')
     expect(team1Html).toContain('role="tab"')
     expect(team1Html).toContain('role="tabpanel"')
-    expect(team1Html).toContain('aria-selected="true"')
-    expect(team1Html).toContain('aria-selected="false"')
     expect(team1Html).toContain(TEAM_1.name)
     expect(team1Html).toContain(TEAM_2.name)
 
@@ -187,10 +236,15 @@ describe('TeamTendenciesPanel', () => {
     expect(team1Html).toContain('2–1')
     expect(team1Html).not.toContain('2–1 ·')
 
-    // Labelled Last played dates & In both pools tag
-    expect(team1Html).toContain('Last played 4 Oct 2026')
-    expect(team1Html).toContain('Last played 12 Mar 2026')
-    expect(team1Html).toContain('>In both pools<')
+    // Compact "Last: 4 Oct 2026" visible with sr-only "Last played 4 Oct 2026"
+    expect(team1Html).toContain(
+      '<span aria-hidden="true">Last: 4 Oct 2026</span><span class="sr-only">Last played 4 Oct 2026</span>',
+    )
+    expect(team1Html).toContain(
+      '<span aria-hidden="true">Last: 12 Mar 2026</span><span class="sr-only">Last played 12 Mar 2026</span>',
+    )
+    // Inline "In both pools" separated by " · " inside row details
+    expect(team1Html).toContain(' · In both pools')
 
     // Info toggletip closed by default, notes hidden until opened
     expect(team1Html).toContain('aria-label="About Team tendencies"')
@@ -240,8 +294,8 @@ describe('TeamTendenciesPanel', () => {
     expect(team2Html).toContain('Ban data not loaded')
   })
 
-  it('places available rows first, collapses locked champions, and paginates with Show 20 more and Show top 10', () => {
-    // Give TEAM_1 35 available champions across 7 games so we exercise 10 -> 30 -> 35 -> 10
+  it('shows exact Show N more remainders (Show 20 more, Show 3 more, Show top 10) and collapses locked champions', () => {
+    // 35 champs -> 2 locked -> 33 available: 10 shown (23 left -> Show 20 more), 30 shown (3 left -> Show 3 more), 33 shown (Show top 10 only)
     const manyGames: ImportedGame[] = Array.from({ length: 7 }, (_, index) => {
       const start = index * 5 + 1
       const picks = [
@@ -259,7 +313,7 @@ describe('TeamTendenciesPanel', () => {
       makeGame(2, TEAM_2.id, ['Hero 03'], ['Hero 04']),
     ])
 
-    // Initial: top 10 available, Show 20 more visible, Show top 10 absent, 2 locked collapsed
+    // Initial: 10 visible, 23 remaining -> "Show 20 more"
     const page1Html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={bigCur}
@@ -276,7 +330,7 @@ describe('TeamTendenciesPanel', () => {
     expect(page1Html).toContain('>Show 20 more<')
     expect(page1Html).not.toContain('>Show top 10<')
 
-    // After first Show 20 more (30 visible of 33 available): both buttons visible
+    // After first step: 30 visible, 3 remaining -> exact "Show 3 more" + "Show top 10"
     const page2Html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={bigCur}
@@ -290,10 +344,13 @@ describe('TeamTendenciesPanel', () => {
     expect(page2Html.match(/data-lock-status="Available"/g) ?? []).toHaveLength(
       30,
     )
-    expect(page2Html).toContain('>Show 20 more<')
+    expect(page2Html).toContain('>Show 3 more<')
+    expect(page2Html).toContain(
+      'aria-label="Show 3 more available champions for Cinder Hawks"',
+    )
     expect(page2Html).toContain('>Show top 10<')
 
-    // After second Show 20 more (all 33 visible): only Show top 10 visible
+    // Fully expanded: 33 visible -> only "Show top 10"
     const page3Html = renderToStaticMarkup(
       <TeamTendenciesPanel
         series={bigCur}
@@ -307,7 +364,7 @@ describe('TeamTendenciesPanel', () => {
     expect(page3Html.match(/data-lock-status="Available"/g) ?? []).toHaveLength(
       33,
     )
-    expect(page3Html).not.toContain('>Show 20 more<')
+    expect(page3Html).not.toContain('more<')
     expect(page3Html).toContain('>Show top 10<')
 
     // Expanded locked group keeps full lock sources
@@ -325,7 +382,7 @@ describe('TeamTendenciesPanel', () => {
     expect(expandedLockedHtml).toContain('Locked · G1 · picked by Glass Harbor')
   })
 
-  it('embeds counts in scrollable role chips with accessible names, removes separate Available line, and colours vs-team deltas with sr-only text', () => {
+  it('embeds counts in compact role chips with accessible names, wraps on wider widths, and colours vs-team deltas with sr-only text', () => {
     const roleCatalog: Champion[] = [
       { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
       { id: 'Gragas', name: 'Gragas', iconUrl: 'https://example.test/Gragas.png', tags: ['Fighter'] },
@@ -389,11 +446,12 @@ describe('TeamTendenciesPanel', () => {
       />,
     )
 
-    // Separate "Available (approx.):" line removed; counts embedded into role chips with accessible names
+    // Separate "Available:" line removed; counts embedded into role chips with accessible names
     expect(htmlGame2).not.toContain('Available (approx.):')
     expect(htmlGame2).not.toContain('Available (inferred):')
     expect(htmlGame2).toContain('overflow-x-auto')
-    expect(htmlGame2).toContain('>All<')
+    expect(htmlGame2).toContain('medium:flex-wrap')
+    expect(htmlGame2).toContain('>All roles<')
     expect(htmlGame2).toContain('aria-label="Top 1 available"')
     expect(htmlGame2).toContain('>Top 1<')
     expect(htmlGame2).toContain('aria-label="Jungle 1 available"')
@@ -405,9 +463,10 @@ describe('TeamTendenciesPanel', () => {
     expect(htmlGame2).toContain('aria-label="Support 1 available"')
     expect(htmlGame2).toContain('>Support 1<')
 
-    // Fallback approx. role rows keep "(approx.)"
-    expect(htmlGame2).toContain('Top · Jungle (approx.) · Last played 1 Aug 2026')
-    expect(htmlGame2).toContain('>Flex<')
+    // Compact details combine roles, Flex, and Last: date inline separated by " · "
+    expect(htmlGame2).toContain(
+      'Top · Jungle (approx.) · Flex · <span aria-hidden="true">Last: 1 Aug 2026</span><span class="sr-only">Last played 1 Aug 2026</span>',
+    )
 
     // Role filter stays applied across team tabs
     const filteredHtml = renderToStaticMarkup(
@@ -445,6 +504,7 @@ describe('TeamTendenciesPanel', () => {
     )
     expect(html19).toContain('>Last 3 months<')
     expect(html19).toContain('>Last 6 months<')
+    expect(html19).toContain('>All dates<')
     expect(html19).not.toContain('>Same patch<')
     expect(html19).toContain('>Low sample<')
 
@@ -511,8 +571,8 @@ describe('TeamTendenciesPanel', () => {
     expect(html).not.toContain('Low sample')
   })
 
-  it('shows ban tags only when locked ("Locked · G1"), omits Available text on ban rows, and paginates long ban lists', () => {
-    // 14 banned champions so Their bans paginates (10 initially -> Show 20 more -> Show top 10)
+  it('shows ban tags only when locked ("Locked · G1") and shows exact remainder ("Show 4 more") on ban lists', () => {
+    // 14 banned champions -> 10 shown initially, 4 left -> "Show 4 more"
     const banGames: ImportedGame[] = Array.from({ length: 14 }, (_, index) => {
       const banChamp = `Hero ${String(index + 10).padStart(2, '0')}`
       return {
@@ -556,10 +616,10 @@ describe('TeamTendenciesPanel', () => {
     expect(html).toContain('Their bans (14)')
     expect(html).toContain('Banned against them (1)')
 
-    // Ban rows show "Locked · G1" for locked Hero 10 and NOTHING ("Available" absent) for unlocked bans
+    // Ban rows show "Locked · G1" for locked Hero 10 and NOTHING for unlocked bans
     const banRowMatches =
       html.match(/<tr[^>]*data-ban-row=""[^>]*>[\s\S]*?<\/tr>/g) ?? []
-    expect(banRowMatches).toHaveLength(11) // 10 visible in Their bans + 1 in Banned against them
+    expect(banRowMatches).toHaveLength(11)
     const lockedBanRow = banRowMatches.find((row) => row.includes('Hero 10'))
     expect(lockedBanRow).toBeDefined()
     expect(lockedBanRow).toContain('Locked · G1')
@@ -574,8 +634,12 @@ describe('TeamTendenciesPanel', () => {
       expect(row).not.toContain('Locked ·')
     }
 
-    // Long ban list shows Show 20 more initially and Show top 10 once expanded
-    expect(html).toContain('>Show 20 more<')
+    // Exact remainder: 4 left -> "Show 4 more" (not "Show 20 more")
+    expect(html).toContain('>Show 4 more<')
+    expect(html).toContain(
+      'aria-label="Show 4 more their bans for Cinder Hawks"',
+    )
+    expect(html).not.toContain('>Show 20 more<')
     expect(html).not.toContain('>Show top 10<')
 
     const expandedBansHtml = renderToStaticMarkup(
@@ -593,11 +657,11 @@ describe('TeamTendenciesPanel', () => {
     expect(
       expandedBansHtml.match(/<tr[^>]*data-ban-row=""[^>]*>/g) ?? [],
     ).toHaveLength(14)
-    expect(expandedBansHtml).not.toContain('>Show 20 more<')
+    expect(expandedBansHtml).not.toContain('more<')
     expect(expandedBansHtml).toContain('>Show top 10<')
   })
 
-  it('shows inferred roles without "(inferred)", keeps "(approx.)" on fallback rows, applies shared Current roster only across tabs, and never renders player IDs', () => {
+  it('shows inferred roles without "(inferred)", keeps "(approx.)" on fallback rows, labels the Roster group, and never renders player IDs', () => {
     const roleCatalog: Champion[] = [
       { id: 'Ornn', name: 'Ornn', iconUrl: 'https://example.test/Ornn.png', tags: ['Tank'] },
       { id: 'Sion', name: 'Sion', iconUrl: 'https://example.test/Sion.png', tags: ['Tank'] },
@@ -682,7 +746,6 @@ describe('TeamTendenciesPanel', () => {
         ],
         'Orianna',
       ),
-      // Only 2 of 5 starting players + sub p-sub (1 game -> approx. fallback on Kennen)
       makeRosterGame(
         6,
         TEAM_2.id,
@@ -740,15 +803,19 @@ describe('TeamTendenciesPanel', () => {
       />,
     )
 
+    expectLabelledGroup(allOffHtml, 'Roster')
     expect(allOffHtml).toContain('>Current roster only<')
     expect(allOffHtml).not.toContain('secret-pid-')
     expect(allOffHtml).not.toContain('secret-opp-')
 
     // Inferred roles omit "(inferred)"; fallback rows keep "(approx.)"
     expect(allOffHtml).not.toContain('(inferred)')
-    expect(allOffHtml).toContain('Top · Mid · Last played 1 Sept 2026')
-    expect(allOffHtml).toContain('>Flex<')
-    expect(allOffHtml).toContain('Top (approx.) · Last played 1 Sept 2026')
+    expect(allOffHtml).toContain(
+      'Top · Mid · Flex · <span aria-hidden="true">Last: 1 Sept 2026</span><span class="sr-only">Last played 1 Sept 2026</span>',
+    )
+    expect(allOffHtml).toContain(
+      'Top (approx.) · <span aria-hidden="true">Last: 1 Sept 2026</span><span class="sr-only">Last played 1 Sept 2026</span>',
+    )
 
     // Shared Current roster only filters both team1 and team2 when switching tabs
     const team1RosterOnHtml = renderToStaticMarkup(
