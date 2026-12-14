@@ -4,10 +4,21 @@ import { createChampionNameResolver } from './championResolver'
 import type { ImportedGame, ImportedSeries, ImportedTeam } from './seriesImport'
 import {
   aggregateTeamTendencies,
+  comparePatchVersions,
+  formatChampionLockLabel,
   formatTendencyDate,
+  formatTendencyRecord,
   formatTendencySampleLine,
   getChampionLockStatus,
   getLockedChampionsForImportedSeries,
+  getLockInfoByChampionForImportedSeries,
+  getSelectedSeriesPatch,
+  getSharedAvailableTopChampions,
+  getTendencyWindowMode,
+  isLowSample,
+  splitTendencyRowsByLock,
+  subtractUtcMonths,
+  type TeamTendencyRow,
 } from './teamTendencies'
 
 const TEAM_ALPHA: ImportedTeam = { id: 'team-alpha', name: 'Cinder Hawks' }
@@ -43,12 +54,14 @@ function makeGame(
   winnerTeamId: string | null,
   picksByTeamId: Readonly<Record<string, readonly string[]>>,
   finished = true,
+  patch?: string,
 ): ImportedGame {
   return {
     gameNumber,
     finished,
     winnerTeamId,
     picksByTeamId,
+    ...(patch !== undefined ? { patch } : {}),
   }
 }
 
@@ -101,7 +114,6 @@ describe('aggregateTeamTendencies', () => {
           [TEAM_ALPHA.id]: ['Ashblade', 'Bramble'],
           [TEAM_BETA.id]: ['Jadeclaw'],
         }),
-        // Unfinished game should not be counted
         makeGame(
           2,
           null,
@@ -292,12 +304,6 @@ describe('aggregateTeamTendencies', () => {
       ],
     )
 
-    // Expected counts for TEAM_ALPHA:
-    // Dawncrest: 3 games, 2 wins
-    // Ashblade: 2 games, 2 wins
-    // Bramble: 2 games, 1 win
-    // Jadeclaw: 2 games, 1 win (tie with Bramble -> Bramble before Jadeclaw)
-    // Cinderwing: 1 game, 1 win
     const result = aggregateTeamTendencies(
       [series],
       TEAM_ALPHA.id,
@@ -349,7 +355,7 @@ describe('aggregateTeamTendencies', () => {
     )
   })
 
-  it('computes the exact date range across counted games and formats sample lines cleanly', () => {
+  it('computes the exact date range across counted games and formats same-month, same-year, and cross-year sample lines', () => {
     const oldest = makeSeries(
       'series-oldest',
       '2026-03-12T10:00:00Z',
@@ -383,7 +389,6 @@ describe('aggregateTeamTendencies', () => {
         }),
       ],
     )
-    // Unrelated earlier series without TEAM_ALPHA should not widen the range
     const unrelatedEarlier = makeSeries(
       'series-other',
       '2025-01-01T10:00:00Z',
@@ -416,7 +421,17 @@ describe('aggregateTeamTendencies', () => {
       '4 Oct 2026',
     )
 
-    // Cross-year formatting includes both years
+    // Same-month formatting
+    expect(
+      formatTendencySampleLine(11, {
+        earliestIso: '2026-10-05T10:00:00.000Z',
+        latestIso: '2026-10-08T10:00:00.000Z',
+        earliestMs: Date.parse('2026-10-05T10:00:00Z'),
+        latestMs: Date.parse('2026-10-08T10:00:00Z'),
+      }),
+    ).toBe('Based on 11 games, 5–8 Oct 2026')
+
+    // Cross-year formatting
     expect(
       formatTendencySampleLine(2, {
         earliestIso: '2025-11-10T10:00:00.000Z',
@@ -428,8 +443,8 @@ describe('aggregateTeamTendencies', () => {
   })
 })
 
-describe('getLockedChampionsForImportedSeries', () => {
-  it('marks a champion picked in Game 1 as Available when Game 1 is selected and Locked when Game 2 is selected', () => {
+describe('Fearless lock status and lock source attribution', () => {
+  it('attributes lock source accurately for both a team own pick and an opponent pick', () => {
     const catalog = makeCatalog()
     const resolver = createChampionNameResolver(catalog)
 
@@ -439,20 +454,8 @@ describe('getLockedChampionsForImportedSeries', () => {
       [TEAM_ALPHA, TEAM_BETA],
       [
         makeGame(1, TEAM_ALPHA.id, {
-          [TEAM_ALPHA.id]: [
-            'Ashblade',
-            'Bramble',
-            'Cinderwing',
-            'Dawncrest',
-            'Emberhorn',
-          ],
-          [TEAM_BETA.id]: [
-            'Frostveil',
-            'Gloomfang',
-            'Hollowreed',
-            'Ironbloom',
-            'Jadeclaw',
-          ],
+          [TEAM_ALPHA.id]: ['Ashblade', 'Bramble', 'Cinderwing', 'Dawncrest', 'Emberhorn'],
+          [TEAM_BETA.id]: ['Frostveil', 'Gloomfang', 'Hollowreed', 'Ironbloom', 'Jadeclaw'],
         }),
         makeGame(2, TEAM_BETA.id, {
           [TEAM_ALPHA.id]: ['Kestrel'],
@@ -461,25 +464,340 @@ describe('getLockedChampionsForImportedSeries', () => {
       ],
     )
 
+    // Game 1: nothing locked yet
     const lockedForGame1 = getLockedChampionsForImportedSeries(
       selectedSeries,
       1,
       resolver,
     )
     expect(getChampionLockStatus('Ashblade', lockedForGame1)).toBe('Available')
-    expect(getChampionLockStatus('Frostveil', lockedForGame1)).toBe('Available')
-    expect(getChampionLockStatus('Kestrel', lockedForGame1)).toBe('Available')
+    expect(
+      getLockInfoByChampionForImportedSeries(selectedSeries, 1, resolver).size,
+    ).toBe(0)
 
-    const lockedForGame2 = getLockedChampionsForImportedSeries(
+    // Game 2: Game 1 picks locked with exact picking team attribution
+    const lockInfoGame2 = getLockInfoByChampionForImportedSeries(
       selectedSeries,
       2,
       resolver,
     )
-    // Both teams' Game 1 picks are locked (Hard Fearless)
-    expect(getChampionLockStatus('Ashblade', lockedForGame2)).toBe('Locked')
-    expect(getChampionLockStatus('Frostveil', lockedForGame2)).toBe('Locked')
-    // Game 2 picks are still Available before Game 2
-    expect(getChampionLockStatus('Kestrel', lockedForGame2)).toBe('Available')
-    expect(getChampionLockStatus('Loomweaver', lockedForGame2)).toBe('Available')
+    expect(lockInfoGame2.get('Ashblade')).toEqual({
+      gameNumber: 1,
+      pickedByTeamId: TEAM_ALPHA.id,
+      pickedByTeamName: TEAM_ALPHA.name,
+    })
+    expect(formatChampionLockLabel(lockInfoGame2.get('Ashblade')!)).toBe(
+      'Locked · G1 · picked by Cinder Hawks',
+    )
+
+    expect(lockInfoGame2.get('Frostveil')).toEqual({
+      gameNumber: 1,
+      pickedByTeamId: TEAM_BETA.id,
+      pickedByTeamName: TEAM_BETA.name,
+    })
+    expect(formatChampionLockLabel(lockInfoGame2.get('Frostveil')!)).toBe(
+      'Locked · G1 · picked by Glass Harbor',
+    )
+
+    // Game 2 picks are not locked when Game 2 is selected, and become locked for Game 3
+    expect(lockInfoGame2.has('Kestrel')).toBe(false)
+    const lockInfoGame3 = getLockInfoByChampionForImportedSeries(
+      selectedSeries,
+      3,
+      resolver,
+    )
+    expect(formatChampionLockLabel(lockInfoGame3.get('Kestrel')!)).toBe(
+      'Locked · G2 · picked by Cinder Hawks',
+    )
+    expect(formatChampionLockLabel(lockInfoGame3.get('Loomweaver')!)).toBe(
+      'Locked · G2 · picked by Glass Harbor',
+    )
+  })
+
+  it('splits available rows first and puts locked rows in a separate group preserving sort order', () => {
+    const rows: TeamTendencyRow[] = [
+      {
+        championKey: 'Ashblade',
+        championId: 'Ashblade',
+        championName: 'Ashblade',
+        games: 10,
+        wins: 7,
+        lastPlayedIso: '2026-10-04T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-04T00:00:00Z'),
+      },
+      {
+        championKey: 'Bramble',
+        championId: 'Bramble',
+        championName: 'Bramble',
+        games: 8,
+        wins: 4,
+        lastPlayedIso: '2026-10-03T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-03T00:00:00Z'),
+      },
+      {
+        championKey: 'Cinderwing',
+        championId: 'Cinderwing',
+        championName: 'Cinderwing',
+        games: 6,
+        wins: 3,
+        lastPlayedIso: '2026-10-02T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-02T00:00:00Z'),
+      },
+    ]
+
+    const lockedMap = new Map([
+      [
+        'Ashblade',
+        {
+          gameNumber: 1,
+          pickedByTeamId: TEAM_BETA.id,
+          pickedByTeamName: TEAM_BETA.name,
+        },
+      ],
+    ])
+
+    const split = splitTendencyRowsByLock(rows, lockedMap)
+    expect(split.available.map((row) => row.championName)).toEqual([
+      'Bramble',
+      'Cinderwing',
+    ])
+    expect(split.locked.map((row) => row.championName)).toEqual(['Ashblade'])
+  })
+})
+
+describe('record, win rate, and low sample helpers', () => {
+  it('formats record with win rate at 5+ games and omits percentage under 5 games', () => {
+    expect(formatTendencyRecord(13, 6)).toBe('6–7 · 46%')
+    expect(formatTendencyRecord(5, 3)).toBe('3–2 · 60%')
+    expect(formatTendencyRecord(4, 4)).toBe('4–0')
+    expect(formatTendencyRecord(3, 3)).toBe('3–0')
+    expect(formatTendencyRecord(1, 0)).toBe('0–1')
+  })
+
+  it('flags low sample at 19 games and not at 20 or 0', () => {
+    expect(isLowSample(0)).toBe(false)
+    expect(isLowSample(1)).toBe(true)
+    expect(isLowSample(19)).toBe(true)
+    expect(isLowSample(20)).toBe(false)
+    expect(isLowSample(45)).toBe(false)
+  })
+})
+
+describe('time window filtering (patches and dates)', () => {
+  it('sorts patch versions numerically so 14.10 comes after 14.9 and filters Same patch and Last 3 patches', () => {
+    expect(comparePatchVersions('14.10', '14.9')).toBeGreaterThan(0)
+    expect(comparePatchVersions('14.9', '14.10')).toBeLessThan(0)
+    expect(comparePatchVersions('15.1', '14.23')).toBeGreaterThan(0)
+
+    const p14_7 = makeSeries(
+      's-14-7',
+      '2026-02-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(
+          1,
+          TEAM_ALPHA.id,
+          { [TEAM_ALPHA.id]: ['Ashblade'], [TEAM_BETA.id]: ['Frostveil'] },
+          true,
+          '14.7',
+        ),
+      ],
+    )
+    const p14_8 = makeSeries(
+      's-14-8',
+      '2026-03-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(
+          1,
+          TEAM_ALPHA.id,
+          { [TEAM_ALPHA.id]: ['Bramble'], [TEAM_BETA.id]: ['Gloomfang'] },
+          true,
+          '14.8',
+        ),
+      ],
+    )
+    const p14_9 = makeSeries(
+      's-14-9',
+      '2026-04-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(
+          1,
+          TEAM_ALPHA.id,
+          { [TEAM_ALPHA.id]: ['Cinderwing'], [TEAM_BETA.id]: ['Hollowreed'] },
+          true,
+          '14.9',
+        ),
+      ],
+    )
+    const p14_10 = makeSeries(
+      's-14-10',
+      '2026-05-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(
+          1,
+          TEAM_ALPHA.id,
+          { [TEAM_ALPHA.id]: ['Dawncrest'], [TEAM_BETA.id]: ['Ironbloom'] },
+          true,
+          '14.10',
+        ),
+      ],
+    )
+    const selectedOn14_10 = makeSeries(
+      's-selected',
+      '2026-05-10T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(
+          1,
+          TEAM_ALPHA.id,
+          { [TEAM_ALPHA.id]: ['Emberhorn'], [TEAM_BETA.id]: ['Jadeclaw'] },
+          true,
+          '14.10',
+        ),
+      ],
+    )
+
+    expect(getSelectedSeriesPatch(selectedOn14_10)).toBe('14.10')
+    expect(getTendencyWindowMode(selectedOn14_10)).toBe('patch')
+
+    const allSeries = [p14_7, p14_8, p14_9, p14_10, selectedOn14_10]
+    const cutoff = selectedOn14_10.scheduledStart
+
+    const samePatch = aggregateTeamTendencies(allSeries, TEAM_ALPHA.id, cutoff, {
+      window: 'same-patch',
+      selectedPatch: '14.10',
+    })
+    expect(samePatch.gameCount).toBe(1)
+    expect(samePatch.rows.map((row) => row.championName)).toEqual(['Dawncrest'])
+
+    // Last 3 patches numerically: 14.10, 14.9, 14.8 (excludes 14.7)
+    const last3Patches = aggregateTeamTendencies(
+      allSeries,
+      TEAM_ALPHA.id,
+      cutoff,
+      {
+        window: 'last-3-patches',
+        selectedPatch: '14.10',
+      },
+    )
+    expect(last3Patches.gameCount).toBe(3)
+    expect(last3Patches.rows.map((row) => row.championName)).toEqual([
+      'Bramble',
+      'Cinderwing',
+      'Dawncrest',
+    ])
+  })
+
+  it('filters 3-month and 6-month date windows accurately at exact UTC edges', () => {
+    const cutoff = '2026-10-15T12:00:00Z'
+    const cutoffMs = Date.parse(cutoff)
+
+    // Exact 3-month boundary: 2026-07-15T12:00:00Z
+    expect(subtractUtcMonths(cutoffMs, 3)).toBe(Date.parse('2026-07-15T12:00:00Z'))
+    // Exact 6-month boundary: 2026-04-15T12:00:00Z
+    expect(subtractUtcMonths(cutoffMs, 6)).toBe(Date.parse('2026-04-15T12:00:00Z'))
+    // Clamps month-end days cleanly (May 31 - 3 months = Feb 28)
+    expect(subtractUtcMonths(Date.parse('2026-05-31T00:00:00Z'), 3)).toBe(
+      Date.parse('2026-02-28T00:00:00Z'),
+    )
+
+    const inside3mEdge = makeSeries(
+      's-3m-in',
+      '2026-07-15T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_ALPHA.id, { [TEAM_ALPHA.id]: ['Ashblade'] })],
+    )
+    const outside3mEdge = makeSeries(
+      's-3m-out',
+      '2026-07-15T11:59:59Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_ALPHA.id, { [TEAM_ALPHA.id]: ['Bramble'] })],
+    )
+    const inside6mEdge = makeSeries(
+      's-6m-in',
+      '2026-04-15T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_ALPHA.id, { [TEAM_ALPHA.id]: ['Cinderwing'] })],
+    )
+    const outside6mEdge = makeSeries(
+      's-6m-out',
+      '2026-04-15T11:59:59Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [makeGame(1, TEAM_ALPHA.id, { [TEAM_ALPHA.id]: ['Dawncrest'] })],
+    )
+
+    const allSeries = [inside3mEdge, outside3mEdge, inside6mEdge, outside6mEdge]
+
+    const last3Months = aggregateTeamTendencies(allSeries, TEAM_ALPHA.id, cutoff, {
+      window: 'last-3-months',
+    })
+    expect(last3Months.gameCount).toBe(1)
+    expect(last3Months.rows.map((row) => row.championName)).toEqual(['Ashblade'])
+
+    const last6Months = aggregateTeamTendencies(allSeries, TEAM_ALPHA.id, cutoff, {
+      window: 'last-6-months',
+    })
+    expect(last6Months.gameCount).toBe(3)
+    expect(last6Months.rows.map((row) => row.championName)).toEqual([
+      'Ashblade',
+      'Bramble',
+      'Cinderwing',
+    ])
+
+    const allWindow = aggregateTeamTendencies(allSeries, TEAM_ALPHA.id, cutoff, {
+      window: 'all',
+    })
+    expect(allWindow.gameCount).toBe(4)
+
+    // Without patch data on the selected series, window mode falls back to date
+    expect(getTendencyWindowMode(inside3mEdge)).toBe('date')
+  })
+})
+
+describe('getSharedAvailableTopChampions', () => {
+  it('only includes champions appearing in both teams available top 10', () => {
+    const makeRows = (keys: readonly string[]): TeamTendencyRow[] =>
+      keys.map((key, index) => ({
+        championKey: key,
+        championId: key,
+        championName: key,
+        games: 20 - index,
+        wins: 10,
+        lastPlayedIso: '2026-10-01T00:00:00.000Z',
+        lastPlayedMs: Date.parse('2026-10-01T00:00:00Z'),
+      }))
+
+    const team1Available = makeRows([
+      'Champ01',
+      'Champ02',
+      'Champ03',
+      'Champ04',
+      'Champ05',
+      'Champ06',
+      'Champ07',
+      'Champ08',
+      'Champ09',
+      'Champ10',
+      'Champ11', // 11th -> outside top 10
+    ])
+    const team2Available = makeRows([
+      'Champ11', // top 10 for team 2, but 11th for team 1 -> NOT shared
+      'Champ03', // in both top 10s -> shared
+      'Champ99',
+      'Champ98',
+      'Champ97',
+      'Champ96',
+      'Champ95',
+      'Champ94',
+      'Champ93',
+      'Champ92',
+      'Champ01', // 11th for team 2, top 10 for team 1 -> NOT shared
+    ])
+
+    const shared = getSharedAvailableTopChampions(team1Available, team2Available)
+    expect([...shared]).toEqual(['Champ03'])
   })
 })
