@@ -4,18 +4,47 @@ import type { ChampionNameResolver } from '../data/championResolver'
 import type { ImportedSeries, ImportedTeam } from '../data/seriesImport'
 import {
   aggregateTeamTendencies,
+  DEFAULT_TENDENCY_TOP_LIMIT,
+  formatChampionLockLabel,
   formatTendencyDate,
+  formatTendencyRecord,
   formatTendencySampleLine,
-  getChampionLockStatus,
-  getLockedChampionsForImportedSeries,
+  getLockInfoByChampionForImportedSeries,
+  getSelectedSeriesPatch,
   getSeriesCutoffMs,
+  getSharedAvailableTopChampions,
+  getTendencyWindowMode,
+  isLowSample,
+  splitTendencyRowsByLock,
+  type ChampionLockInfo,
   type TeamTendenciesResult,
+  type TeamTendencyRow,
+  type TendencyTimeWindow,
+  type TendencyWindowMode,
 } from '../data/teamTendencies'
 import { Button } from './Button'
 import { FilterChip } from './FilterChip'
 import { Icon } from './Icon'
 
-export const DEFAULT_VISIBLE_TENDENCY_ROWS = 10
+export const DEFAULT_VISIBLE_TENDENCY_ROWS = DEFAULT_TENDENCY_TOP_LIMIT
+
+const PATCH_WINDOW_OPTIONS: readonly {
+  value: TendencyTimeWindow
+  label: string
+}[] = [
+  { value: 'same-patch', label: 'Same patch' },
+  { value: 'last-3-patches', label: 'Last 3 patches' },
+  { value: 'all', label: 'All' },
+]
+
+const DATE_WINDOW_OPTIONS: readonly {
+  value: TendencyTimeWindow
+  label: string
+}[] = [
+  { value: 'last-3-months', label: 'Last 3 months' },
+  { value: 'last-6-months', label: 'Last 6 months' },
+  { value: 'all', label: 'All' },
+]
 
 export interface TeamTendenciesPanelProps {
   series: ImportedSeries
@@ -23,30 +52,49 @@ export interface TeamTendenciesPanelProps {
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
   initialSelectedGame?: number
+  initialWindow?: TendencyTimeWindow
   initialExpandedTeamIds?: readonly string[]
+  initialExpandedLockedTeamIds?: readonly string[]
 }
 
 export interface TeamTendencyCardProps {
   team: ImportedTeam
   accent: 'team1' | 'team2'
   result: TeamTendenciesResult
-  lockedChampions: ReadonlySet<string>
+  availableRows: readonly TeamTendencyRow[]
+  lockedRows: readonly TeamTendencyRow[]
+  lockInfoByKey: ReadonlyMap<string, ChampionLockInfo>
+  sharedAvailableTopKeys: ReadonlySet<string>
   championsById: ReadonlyMap<string, Champion>
   expanded: boolean
+  lockedExpanded: boolean
   onToggleExpand: () => void
+  onToggleLocked: () => void
+}
+
+function getWindowOptions(
+  mode: TendencyWindowMode,
+): readonly { value: TendencyTimeWindow; label: string }[] {
+  return mode === 'patch' ? PATCH_WINDOW_OPTIONS : DATE_WINDOW_OPTIONS
 }
 
 export function TeamTendencyCard({
   team,
   accent,
   result,
-  lockedChampions,
+  availableRows,
+  lockedRows,
+  lockInfoByKey,
+  sharedAvailableTopKeys,
   championsById,
   expanded,
+  lockedExpanded,
   onToggleExpand,
+  onToggleLocked,
 }: TeamTendencyCardProps) {
   const headingId = useId()
   const sampleId = useId()
+  const lockedGroupId = useId()
 
   const dotClasses = accent === 'team1' ? 'bg-team1' : 'bg-team2'
   const teamTextClasses = accent === 'team1' ? 'text-team1' : 'text-team2'
@@ -54,10 +102,11 @@ export function TeamTendencyCard({
     result.gameCount,
     result.dateRange,
   )
-  const hasMoreRows = result.rows.length > DEFAULT_VISIBLE_TENDENCY_ROWS
-  const visibleRows = expanded
-    ? result.rows
-    : result.rows.slice(0, DEFAULT_VISIBLE_TENDENCY_ROWS)
+  const showLowSample = isLowSample(result.gameCount)
+  const hasMoreAvailable = availableRows.length > DEFAULT_VISIBLE_TENDENCY_ROWS
+  const visibleAvailableRows = expanded
+    ? availableRows
+    : availableRows.slice(0, DEFAULT_VISIBLE_TENDENCY_ROWS)
 
   return (
     <section
@@ -78,129 +127,243 @@ export function TeamTendencyCard({
 
       <p
         id={sampleId}
-        className="mt-1 text-body-small text-on-surface-variant"
+        className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-small text-on-surface-variant"
       >
-        {sampleLine}
+        <span>{sampleLine}</span>
+        {showLowSample && (
+          <span className="inline-flex items-center rounded-small border border-outline-variant bg-surface-container-highest px-1.5 py-0.5 text-label-small text-on-surface-variant">
+            Low sample
+          </span>
+        )}
       </p>
 
       {result.gameCount > 0 && result.rows.length > 0 && (
-        <div className="mt-3 min-w-0">
-          <table
-            aria-labelledby={headingId}
-            aria-describedby={sampleId}
-            className="w-full table-auto border-collapse text-left"
-          >
-            <thead>
-              <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
-                <th scope="col" className="pb-2 pr-2 font-medium">
-                  Champion
-                </th>
-                <th
-                  scope="col"
-                  className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
-                >
-                  Games
-                </th>
-                <th
-                  scope="col"
-                  className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
-                >
-                  Wins
-                </th>
-                <th
-                  scope="col"
-                  className="pb-2 pl-1.5 text-right font-medium whitespace-nowrap"
-                >
-                  Status
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant">
-              {visibleRows.map((row) => {
-                const status = getChampionLockStatus(
-                  row.championKey,
-                  lockedChampions,
-                )
-                const isLocked = status === 'Locked'
-                const champion =
-                  row.championId !== null
-                    ? championsById.get(row.championId)
-                    : undefined
-                const lastPlayedLabel = formatTendencyDate(row.lastPlayedMs)
-
-                return (
-                  <tr
-                    key={row.championKey}
-                    data-tendency-row=""
-                    data-lock-status={status}
-                    className={
-                      isLocked
-                        ? 'text-body-small text-on-surface-variant opacity-65'
-                        : 'text-body-small text-on-surface'
-                    }
-                  >
-                    <td className="py-2 pr-2 align-middle">
-                      <div className="flex min-w-0 items-center gap-2">
-                        {champion !== undefined && (
-                          <img
-                            src={champion.iconUrl}
-                            alt=""
-                            aria-hidden="true"
-                            loading="lazy"
-                            width={24}
-                            height={24}
-                            className="h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <span className="block truncate font-medium">
-                            {row.championName}
-                          </span>
-                          <span className="block text-label-small text-on-surface-variant">
-                            Last played {lastPlayedLabel}
-                          </span>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
-                      {row.games}
-                    </td>
-                    <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
-                      {row.wins}
-                    </td>
-                    <td className="py-2 pl-1.5 text-right align-middle whitespace-nowrap">
-                      {isLocked ? (
-                        <span className="inline-flex items-center justify-end gap-1 text-label-small font-medium text-on-surface-variant">
-                          <Icon name="lock" size={14} className="shrink-0" />
-                          <span>Locked</span>
-                        </span>
-                      ) : (
-                        <span className="text-label-small text-on-surface">
-                          Available
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-
-          {hasMoreRows && (
-            <div className="mt-2 flex justify-start">
-              <Button
-                variant="text"
-                aria-label={
-                  expanded
-                    ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS} champions for ${team.name}`
-                    : `Show all champions for ${team.name}`
-                }
-                onClick={() => onToggleExpand()}
+        <div className="mt-3 min-w-0 space-y-3">
+          {availableRows.length > 0 ? (
+            <div className="min-w-0">
+              <table
+                aria-labelledby={headingId}
+                aria-describedby={sampleId}
+                className="w-full table-auto border-collapse text-left"
               >
-                {expanded
-                  ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS}`
-                  : 'Show all'}
-              </Button>
+                <thead>
+                  <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
+                    <th scope="col" className="pb-2 pr-2 font-medium">
+                      Champion
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                    >
+                      Games
+                    </th>
+                    <th
+                      scope="col"
+                      className="pb-2 pl-1.5 text-right font-medium whitespace-nowrap"
+                    >
+                      Record
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-variant">
+                  {visibleAvailableRows.map((row) => {
+                    const champion =
+                      row.championId !== null
+                        ? championsById.get(row.championId)
+                        : undefined
+                    const lastPlayedLabel = formatTendencyDate(row.lastPlayedMs)
+                    const inBothPools = sharedAvailableTopKeys.has(
+                      row.championKey,
+                    )
+
+                    return (
+                      <tr
+                        key={row.championKey}
+                        data-tendency-row=""
+                        data-lock-status="Available"
+                        className="text-body-small text-on-surface"
+                      >
+                        <td className="py-2 pr-2 align-middle">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {champion !== undefined && (
+                              <img
+                                src={champion.iconUrl}
+                                alt=""
+                                aria-hidden="true"
+                                loading="lazy"
+                                width={24}
+                                height={24}
+                                className="h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                <span className="truncate font-medium">
+                                  {row.championName}
+                                </span>
+                                {inBothPools && (
+                                  <span className="inline-flex shrink-0 items-center rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
+                                    In both pools
+                                  </span>
+                                )}
+                              </div>
+                              <span className="block text-label-small text-on-surface-variant">
+                                Last played {lastPlayedLabel}
+                              </span>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                          {row.games}
+                        </td>
+                        <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
+                          {formatTendencyRecord(row.games, row.wins)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+
+              {hasMoreAvailable && (
+                <div className="mt-2 flex justify-start">
+                  <Button
+                    variant="text"
+                    aria-label={
+                      expanded
+                        ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS} available champions for ${team.name}`
+                        : `Show all available champions for ${team.name}`
+                    }
+                    onClick={() => onToggleExpand()}
+                  >
+                    {expanded
+                      ? `Show top ${DEFAULT_VISIBLE_TENDENCY_ROWS}`
+                      : 'Show all'}
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-body-small text-on-surface-variant">
+              All champions from this window are locked in this series.
+            </p>
+          )}
+
+          {lockedRows.length > 0 && (
+            <div className="min-w-0 border-t border-outline-variant pt-2.5">
+              <button
+                type="button"
+                aria-expanded={lockedExpanded}
+                aria-controls={lockedGroupId}
+                onClick={() => onToggleLocked()}
+                className="state-layer focus-ring inline-flex w-full cursor-pointer items-center justify-between gap-2 rounded-small px-2 py-1.5 text-left text-label-large text-on-surface-variant"
+              >
+                <span className="inline-flex min-w-0 items-center gap-1.5">
+                  <Icon name="lock" size={16} className="shrink-0" />
+                  <span className="truncate">
+                    Locked in this series ({lockedRows.length})
+                  </span>
+                </span>
+                <Icon
+                  name="expand_more"
+                  size={18}
+                  className={
+                    lockedExpanded ? 'shrink-0 rotate-180' : 'shrink-0'
+                  }
+                />
+              </button>
+
+              {lockedExpanded && (
+                <div id={lockedGroupId} className="mt-2 min-w-0">
+                  <table
+                    aria-label={`${team.name} locked champions`}
+                    className="w-full table-auto border-collapse text-left"
+                  >
+                    <thead>
+                      <tr className="border-b border-outline-variant text-label-small text-on-surface-variant">
+                        <th scope="col" className="pb-2 pr-2 font-medium">
+                          Champion
+                        </th>
+                        <th
+                          scope="col"
+                          className="px-1.5 pb-2 text-right font-medium whitespace-nowrap"
+                        >
+                          Games
+                        </th>
+                        <th
+                          scope="col"
+                          className="pb-2 pl-1.5 text-right font-medium whitespace-nowrap"
+                        >
+                          Record
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-outline-variant">
+                      {lockedRows.map((row) => {
+                        const champion =
+                          row.championId !== null
+                            ? championsById.get(row.championId)
+                            : undefined
+                        const lastPlayedLabel = formatTendencyDate(
+                          row.lastPlayedMs,
+                        )
+                        const lockInfo = lockInfoByKey.get(row.championKey)
+
+                        return (
+                          <tr
+                            key={row.championKey}
+                            data-tendency-row=""
+                            data-lock-status="Locked"
+                            className="text-body-small text-on-surface-variant opacity-65"
+                          >
+                            <td className="py-2 pr-2 align-middle">
+                              <div className="flex min-w-0 items-start gap-2">
+                                {champion !== undefined && (
+                                  <img
+                                    src={champion.iconUrl}
+                                    alt=""
+                                    aria-hidden="true"
+                                    loading="lazy"
+                                    width={24}
+                                    height={24}
+                                    className="mt-0.5 h-6 w-6 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover"
+                                  />
+                                )}
+                                <div className="min-w-0">
+                                  <span className="block truncate font-medium">
+                                    {row.championName}
+                                  </span>
+                                  {lockInfo !== undefined && (
+                                    <span className="mt-0.5 flex items-start gap-1 text-label-small text-on-surface-variant">
+                                      <Icon
+                                        name="lock"
+                                        size={12}
+                                        className="mt-0.5 shrink-0"
+                                      />
+                                      <span className="break-words">
+                                        {formatChampionLockLabel(lockInfo)}
+                                      </span>
+                                    </span>
+                                  )}
+                                  <span className="block text-label-small text-on-surface-variant">
+                                    Last played {lastPlayedLabel}
+                                  </span>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-1.5 py-2 text-right align-middle tabular-nums whitespace-nowrap">
+                              {row.games}
+                            </td>
+                            <td className="py-2 pl-1.5 text-right align-middle tabular-nums whitespace-nowrap">
+                              {formatTendencyRecord(row.games, row.wins)}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -215,7 +378,9 @@ export function TeamTendenciesPanel({
   championsById,
   resolver,
   initialSelectedGame = 1,
+  initialWindow = 'all',
   initialExpandedTeamIds = [],
+  initialExpandedLockedTeamIds = [],
 }: TeamTendenciesPanelProps) {
   const sectionHeadingId = useId()
   const gameNumbers = useMemo(() => {
@@ -229,21 +394,41 @@ export function TeamTendenciesPanel({
     return sorted.length > 0 ? sorted : [1]
   }, [series.games])
 
+  const selectedSeriesPatch = useMemo(
+    () => getSelectedSeriesPatch(series),
+    [series],
+  )
+  const windowMode = useMemo(() => getTendencyWindowMode(series), [series])
+  const windowOptions = getWindowOptions(windowMode)
+
   const [selectedGameNumber, setSelectedGameNumber] = useState<number>(() =>
     gameNumbers.includes(initialSelectedGame)
       ? initialSelectedGame
       : (gameNumbers[0] ?? 1),
   )
+  const [selectedWindow, setSelectedWindow] = useState<TendencyTimeWindow>(
+    () =>
+      windowOptions.some((option) => option.value === initialWindow)
+        ? initialWindow
+        : 'all',
+  )
   const [expandedTeamIds, setExpandedTeamIds] = useState<ReadonlySet<string>>(
     () => new Set(initialExpandedTeamIds),
   )
+  const [expandedLockedTeamIds, setExpandedLockedTeamIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set(initialExpandedLockedTeamIds))
 
   const effectiveGameNumber = gameNumbers.includes(selectedGameNumber)
     ? selectedGameNumber
     : (gameNumbers[0] ?? 1)
+  const effectiveWindow = windowOptions.some(
+    (option) => option.value === selectedWindow,
+  )
+    ? selectedWindow
+    : 'all'
 
   const cutoffMs = getSeriesCutoffMs(series)
-
   const team1 = series.teams?.[0] ?? null
   const team2 = series.teams?.[1] ?? null
 
@@ -253,6 +438,8 @@ export function TeamTendenciesPanel({
         ? aggregateTeamTendencies(allSeries, team1.id, cutoffMs, {
             resolver,
             championsById,
+            window: effectiveWindow,
+            selectedPatch: selectedSeriesPatch,
           })
         : {
             teamId: team1?.id ?? '',
@@ -260,7 +447,15 @@ export function TeamTendenciesPanel({
             gameCount: 0,
             dateRange: null,
           },
-    [allSeries, team1, cutoffMs, resolver, championsById],
+    [
+      allSeries,
+      team1,
+      cutoffMs,
+      resolver,
+      championsById,
+      effectiveWindow,
+      selectedSeriesPatch,
+    ],
   )
 
   const team2Tendencies = useMemo(
@@ -269,6 +464,8 @@ export function TeamTendenciesPanel({
         ? aggregateTeamTendencies(allSeries, team2.id, cutoffMs, {
             resolver,
             championsById,
+            window: effectiveWindow,
+            selectedPatch: selectedSeriesPatch,
           })
         : {
             teamId: team2?.id ?? '',
@@ -276,17 +473,44 @@ export function TeamTendenciesPanel({
             gameCount: 0,
             dateRange: null,
           },
-    [allSeries, team2, cutoffMs, resolver, championsById],
+    [
+      allSeries,
+      team2,
+      cutoffMs,
+      resolver,
+      championsById,
+      effectiveWindow,
+      selectedSeriesPatch,
+    ],
   )
 
-  const lockedChampions = useMemo(
+  const lockInfoByKey = useMemo(
     () =>
-      getLockedChampionsForImportedSeries(
+      getLockInfoByChampionForImportedSeries(
         series,
         effectiveGameNumber,
         resolver,
       ),
     [series, effectiveGameNumber, resolver],
+  )
+
+  const team1Split = useMemo(
+    () => splitTendencyRowsByLock(team1Tendencies.rows, lockInfoByKey),
+    [team1Tendencies.rows, lockInfoByKey],
+  )
+  const team2Split = useMemo(
+    () => splitTendencyRowsByLock(team2Tendencies.rows, lockInfoByKey),
+    [team2Tendencies.rows, lockInfoByKey],
+  )
+
+  const sharedAvailableTopKeys = useMemo(
+    () =>
+      getSharedAvailableTopChampions(
+        team1Split.available,
+        team2Split.available,
+        DEFAULT_VISIBLE_TENDENCY_ROWS,
+      ),
+    [team1Split.available, team2Split.available],
   )
 
   if (team1 === null || team2 === null) {
@@ -295,6 +519,18 @@ export function TeamTendenciesPanel({
 
   function handleToggleExpand(teamId: string) {
     setExpandedTeamIds((current) => {
+      const next = new Set(current)
+      if (next.has(teamId)) {
+        next.delete(teamId)
+      } else {
+        next.add(teamId)
+      }
+      return next
+    })
+  }
+
+  function handleToggleLocked(teamId: string) {
+    setExpandedLockedTeamIds((current) => {
       const next = new Set(current)
       if (next.has(teamId)) {
         next.delete(teamId)
@@ -318,6 +554,10 @@ export function TeamTendenciesPanel({
           Team tendencies
         </h3>
 
+        <p className="text-body-small text-on-surface-variant">
+          Availability for Game {effectiveGameNumber} of this series
+        </p>
+
         {gameNumbers.length > 1 && (
           <div
             role="group"
@@ -335,6 +575,22 @@ export function TeamTendenciesPanel({
             ))}
           </div>
         )}
+
+        <div
+          role="group"
+          aria-label="Time window"
+          className="flex flex-wrap items-center gap-2"
+        >
+          {windowOptions.map((option) => (
+            <FilterChip
+              key={option.value}
+              selected={effectiveWindow === option.value}
+              onClick={() => setSelectedWindow(option.value)}
+            >
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-4 @[42rem]:grid-cols-2">
@@ -342,19 +598,29 @@ export function TeamTendenciesPanel({
           team={team1}
           accent="team1"
           result={team1Tendencies}
-          lockedChampions={lockedChampions}
+          availableRows={team1Split.available}
+          lockedRows={team1Split.locked}
+          lockInfoByKey={lockInfoByKey}
+          sharedAvailableTopKeys={sharedAvailableTopKeys}
           championsById={championsById}
           expanded={expandedTeamIds.has(team1.id)}
+          lockedExpanded={expandedLockedTeamIds.has(team1.id)}
           onToggleExpand={() => handleToggleExpand(team1.id)}
+          onToggleLocked={() => handleToggleLocked(team1.id)}
         />
         <TeamTendencyCard
           team={team2}
           accent="team2"
           result={team2Tendencies}
-          lockedChampions={lockedChampions}
+          availableRows={team2Split.available}
+          lockedRows={team2Split.locked}
+          lockInfoByKey={lockInfoByKey}
+          sharedAvailableTopKeys={sharedAvailableTopKeys}
           championsById={championsById}
           expanded={expandedTeamIds.has(team2.id)}
+          lockedExpanded={expandedLockedTeamIds.has(team2.id)}
           onToggleExpand={() => handleToggleExpand(team2.id)}
+          onToggleLocked={() => handleToggleLocked(team2.id)}
         />
       </div>
     </section>
