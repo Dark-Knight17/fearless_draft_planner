@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createSeries, recordGame } from '../engine/rules'
 import type { Champion } from './championParser'
 import { createChampionNameResolver } from './championResolver'
 import type { ImportedGame, ImportedSeries, ImportedTeam } from './seriesImport'
@@ -21,8 +22,12 @@ import {
   formatTendencySampleLine,
   formatVsTeamDelta,
   getChampionLockStatus,
+  getLatestDateMsInDataset,
+  getLatestPatchInDataset,
   getLockedChampionsForImportedSeries,
   getLockInfoByChampionForImportedSeries,
+  getLockInfoByChampionForSeries,
+  getMostRecentRosterForTeam,
   getSelectedSeriesPatch,
   getSharedAvailableTopChampions,
   getStartingPlayerIdsForTeam,
@@ -1527,5 +1532,156 @@ describe('player role inference and Current roster only filter', () => {
     expect(currentOnly.bannedAgainstThem.map((b) => b.championName)).toEqual([
       'OppCurrentBan',
     ])
+  })
+
+  it('supports fresh-series rules: no cutoff, numerically latest patch (and latest 3), most recent roster, and planner-series locks', () => {
+    const s1 = makeSeries(
+      'fresh-1',
+      '2026-07-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        {
+          ...makeGame(
+            1,
+            TEAM_ALPHA.id,
+            { [TEAM_ALPHA.id]: ['Ashblade'] },
+            true,
+            '14.7',
+          ),
+          playerPicksByTeamId: {
+            [TEAM_ALPHA.id]: [
+              { champion: 'Ashblade', playerId: 'old-1' },
+              { champion: 'Bramble', playerId: 'old-2' },
+              { champion: 'Cinder', playerId: 'old-3' },
+              { champion: 'Drift', playerId: 'old-4' },
+              { champion: 'Ember', playerId: 'old-5' },
+            ],
+          },
+        },
+      ],
+    )
+    const s2 = makeSeries(
+      'fresh-2',
+      '2026-08-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        {
+          ...makeGame(
+            1,
+            TEAM_ALPHA.id,
+            { [TEAM_ALPHA.id]: ['Ashblade'] },
+            true,
+            '14.8',
+          ),
+          playerPicksByTeamId: {
+            [TEAM_ALPHA.id]: [
+              { champion: 'Ashblade', playerId: 'cur-1' },
+              { champion: 'Bramble', playerId: 'cur-2' },
+              { champion: 'Cinder', playerId: 'cur-3' },
+              { champion: 'Drift', playerId: 'old-4' },
+              { champion: 'Ember', playerId: 'old-5' },
+            ],
+          },
+        },
+      ],
+    )
+    const s3 = makeSeries(
+      'fresh-3',
+      '2026-09-01T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        makeGame(1, TEAM_BETA.id, { [TEAM_ALPHA.id]: ['Bramble'] }, true, '14.9'),
+      ],
+    )
+    const s4 = makeSeries(
+      'fresh-4',
+      '2026-10-05T12:00:00Z',
+      [TEAM_ALPHA, TEAM_BETA],
+      [
+        {
+          ...makeGame(
+            1,
+            TEAM_ALPHA.id,
+            { [TEAM_ALPHA.id]: ['Cinder'] },
+            true,
+            '14.10',
+          ),
+          playerPicksByTeamId: {
+            [TEAM_ALPHA.id]: [
+              { champion: 'Cinder', playerId: 'cur-1' },
+              { champion: 'Bramble', playerId: 'cur-2' },
+              { champion: 'Ashblade', playerId: 'cur-3' },
+              { champion: 'Drift', playerId: 'cur-4' },
+              { champion: 'Ember', playerId: 'cur-5' },
+            ],
+          },
+        },
+      ],
+    )
+    const all = [s1, s2, s3, s4]
+
+    // Latest patch sorts numerically (14.10 > 14.9) and latest date matches s4
+    expect(getLatestPatchInDataset(all)).toBe('14.10')
+    expect(getLatestDateMsInDataset(all)).toBe(
+      Date.parse('2026-10-05T12:00:00Z'),
+    )
+
+    // No cutoff -> all 4 games count
+    const allGames = aggregateTeamTendencies(all, TEAM_ALPHA.id, null, {
+      window: 'all',
+    })
+    expect(allGames.gameCount).toBe(4)
+
+    // Same patch (latest = 14.10) -> only s4 counts
+    const samePatch = aggregateTeamTendencies(all, TEAM_ALPHA.id, null, {
+      window: 'same-patch',
+      selectedPatch: '14.10',
+    })
+    expect(samePatch.gameCount).toBe(1)
+    expect(samePatch.rows.map((r) => r.championName)).toEqual(['Cinder'])
+
+    // Last 3 patches -> 14.10, 14.9, 14.8 (excludes 14.7)
+    const last3 = aggregateTeamTendencies(all, TEAM_ALPHA.id, null, {
+      window: 'last-3-patches',
+      selectedPatch: '14.10',
+    })
+    expect(last3.gameCount).toBe(3)
+
+    // Most recent roster -> cur-1..cur-5 from s4; matches s4 (5/5) and s2 (3/5), excludes s1 (0/5) and s3 (no player IDs)
+    const recentRoster = getMostRecentRosterForTeam(all, TEAM_ALPHA.id)
+    expect(recentRoster).toEqual(['cur-1', 'cur-2', 'cur-3', 'cur-4', 'cur-5'])
+    const rosterFiltered = aggregateTeamTendencies(all, TEAM_ALPHA.id, null, {
+      window: 'all',
+      currentRosterOnly: true,
+      startingPlayerIds: recentRoster,
+    })
+    expect(rosterFiltered.gameCount).toBe(2)
+
+    // Planner-series availability locks via engine rule
+    let plannerSeries = createSeries(3, 'My Hawks', 'My Harbor')
+    const rec = recordGame(plannerSeries, {
+      gameNumber: 1,
+      picks: {
+        team1: ['Ashblade', 'Bramble', 'Cinder', 'Drift', 'Ember'],
+        team2: ['Frost', 'Gale', 'Hollow', 'Iron', 'Jade'],
+      },
+      winner: 'team1',
+    })
+    expect(rec.ok).toBe(true)
+    if (rec.ok) {
+      plannerSeries = rec.value
+    }
+    const locks = getLockInfoByChampionForSeries(plannerSeries)
+    expect(locks.size).toBe(10)
+    expect(locks.get('Ashblade')).toEqual({
+      gameNumber: 1,
+      pickedByTeamId: 'team1',
+      pickedByTeamName: 'My Hawks',
+    })
+    expect(locks.get('Frost')).toEqual({
+      gameNumber: 1,
+      pickedByTeamId: 'team2',
+      pickedByTeamName: 'My Harbor',
+    })
   })
 })

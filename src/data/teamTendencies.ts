@@ -235,9 +235,56 @@ export function subtractUtcMonths(cutoffMs: number, months: number): number {
   )
 }
 
+export function getLatestPatchInDataset(
+  allSeries: readonly ImportedSeries[],
+): string | null {
+  let latestPatch: string | null = null
+
+  for (const series of allSeries) {
+    for (const game of series.games) {
+      if (!game.finished) {
+        continue
+      }
+      const patchKey = normalizePatchKey(game.patch)
+      if (patchKey === null) {
+        continue
+      }
+      if (
+        latestPatch === null ||
+        comparePatchVersions(patchKey, latestPatch) > 0
+      ) {
+        latestPatch = patchKey
+      }
+    }
+  }
+
+  return latestPatch
+}
+
+export function getLatestDateMsInDataset(
+  allSeries: readonly ImportedSeries[],
+): number | null {
+  let latestMs: number | null = null
+
+  for (const series of allSeries) {
+    if (!series.games.some((game) => game.finished)) {
+      continue
+    }
+    const seriesMs = getSeriesCutoffMs(series)
+    if (seriesMs === null) {
+      continue
+    }
+    if (latestMs === null || seriesMs > latestMs) {
+      latestMs = seriesMs
+    }
+  }
+
+  return latestMs
+}
+
 export function getAllowedPatchesForWindow(
   allSeries: readonly ImportedSeries[],
-  cutoffMs: number,
+  cutoffMs: number | null,
   selectedPatch: string,
   window: 'same-patch' | 'last-3-patches',
 ): Set<string> {
@@ -250,10 +297,10 @@ export function getAllowedPatchesForWindow(
     return new Set([normalizedSelected])
   }
 
-  const preCutoffPatches = new Set<string>()
+  const eligiblePatches = new Set<string>()
   for (const series of allSeries) {
     const seriesMs = getSeriesCutoffMs(series)
-    if (seriesMs === null || seriesMs >= cutoffMs) {
+    if (seriesMs === null || (cutoffMs !== null && seriesMs >= cutoffMs)) {
       continue
     }
 
@@ -266,12 +313,12 @@ export function getAllowedPatchesForWindow(
         patchKey !== null &&
         comparePatchVersions(patchKey, normalizedSelected) <= 0
       ) {
-        preCutoffPatches.add(patchKey)
+        eligiblePatches.add(patchKey)
       }
     }
   }
 
-  const sortedDescending = [...preCutoffPatches].sort((left, right) =>
+  const sortedDescending = [...eligiblePatches].sort((left, right) =>
     comparePatchVersions(right, left),
   )
 
@@ -498,6 +545,62 @@ export function getStartingPlayerIdsForTeam(
   return ids
 }
 
+export function getMostRecentRosterForTeam(
+  allSeries: readonly ImportedSeries[],
+  teamId: string,
+): string[] {
+  const normalizedTeamId = teamId.trim()
+  if (normalizedTeamId.length === 0) {
+    return []
+  }
+
+  let bestSeriesMs = -Infinity
+  let bestGameNumber = -Infinity
+  let bestEntries: readonly { champion: string; playerId: string }[] | null =
+    null
+
+  for (const series of allSeries) {
+    const seriesMs = getSeriesCutoffMs(series)
+    if (seriesMs === null) {
+      continue
+    }
+
+    for (const game of series.games) {
+      if (!game.finished) {
+        continue
+      }
+      const entries = game.playerPicksByTeamId?.[normalizedTeamId]
+      if (entries === undefined || entries.length === 0) {
+        continue
+      }
+      if (
+        seriesMs > bestSeriesMs ||
+        (seriesMs === bestSeriesMs && game.gameNumber > bestGameNumber)
+      ) {
+        bestSeriesMs = seriesMs
+        bestGameNumber = game.gameNumber
+        bestEntries = entries
+      }
+    }
+  }
+
+  if (bestEntries === null) {
+    return []
+  }
+
+  const seen = new Set<string>()
+  const ids: string[] = []
+  for (const entry of bestEntries) {
+    const id = entry.playerId.trim()
+    if (id.length > 0 && !seen.has(id)) {
+      seen.add(id)
+      ids.push(id)
+    }
+  }
+
+  return ids
+}
+
 export function matchesCurrentRoster(
   game: ImportedGame,
   teamId: string,
@@ -531,11 +634,11 @@ export function matchesCurrentRoster(
 export function aggregateTeamTendencies(
   allSeries: readonly ImportedSeries[],
   teamId: string,
-  cutoffDate: Date | string | number,
+  cutoffDate: Date | string | number | null,
   options: AggregateTeamTendenciesOptions = {},
 ): TeamTendenciesResult {
   const normalizedTeamId = teamId.trim()
-  const cutoffMs = parseDateToMs(cutoffDate)
+  const cutoffMs = cutoffDate === null ? null : parseDateToMs(cutoffDate)
   const resolver = options.resolver ?? null
   const championsById = options.championsById
   const window: TendencyTimeWindow = options.window ?? 'all'
@@ -558,15 +661,23 @@ export function aggregateTeamTendencies(
     bannedAgainstThem: [],
   }
 
-  if (normalizedTeamId.length === 0 || cutoffMs === null) {
+  if (
+    normalizedTeamId.length === 0 ||
+    (cutoffDate !== null && cutoffMs === null)
+  ) {
     return emptyResult
   }
 
   let minSeriesMs: number | null = null
-  if (window === 'last-3-months') {
-    minSeriesMs = subtractUtcMonths(cutoffMs, 3)
-  } else if (window === 'last-6-months') {
-    minSeriesMs = subtractUtcMonths(cutoffMs, 6)
+  if (window === 'last-3-months' || window === 'last-6-months') {
+    const anchorMs = cutoffMs ?? getLatestDateMsInDataset(allSeries)
+    if (anchorMs === null) {
+      return emptyResult
+    }
+    minSeriesMs = subtractUtcMonths(
+      anchorMs,
+      window === 'last-3-months' ? 3 : 6,
+    )
   }
 
   let allowedPatches: Set<string> | null = null
@@ -594,7 +705,7 @@ export function aggregateTeamTendencies(
 
   for (const series of allSeries) {
     const seriesMs = getSeriesCutoffMs(series)
-    if (seriesMs === null || seriesMs >= cutoffMs) {
+    if (seriesMs === null || (cutoffMs !== null && seriesMs >= cutoffMs)) {
       continue
     }
     if (minSeriesMs !== null && seriesMs < minSeriesMs) {
@@ -1004,6 +1115,53 @@ export function getLockInfoByChampionForImportedSeries(
               pickedByTeamName: teamId,
             })
           }
+        }
+      }
+    }
+  }
+
+  return infoByKey
+}
+
+export function getLockInfoByChampionForSeries(
+  series: Series,
+): Map<string, ChampionLockInfo> {
+  const lockedIds = getLockedChampions(series)
+  const infoByKey = new Map<string, ChampionLockInfo>()
+  if (lockedIds.size === 0) {
+    return infoByKey
+  }
+
+  const orderedGames = [...series.games].sort(
+    (left, right) => left.gameNumber - right.gameNumber,
+  )
+
+  for (const game of orderedGames) {
+    const sides: readonly {
+      teamId: 'team1' | 'team2'
+      teamName: string
+      picks: readonly string[]
+    }[] = [
+      {
+        teamId: 'team1',
+        teamName: series.team1Name,
+        picks: game.picks.team1,
+      },
+      {
+        teamId: 'team2',
+        teamName: series.team2Name,
+        picks: game.picks.team2,
+      },
+    ]
+
+    for (const side of sides) {
+      for (const championId of side.picks) {
+        if (lockedIds.has(championId) && !infoByKey.has(championId)) {
+          infoByKey.set(championId, {
+            gameNumber: game.gameNumber,
+            pickedByTeamId: side.teamId,
+            pickedByTeamName: side.teamName,
+          })
         }
       }
     }
