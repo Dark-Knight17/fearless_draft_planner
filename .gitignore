@@ -40,3 +40,4 @@ stl-hackathon-2026-grid-starter/
 *.sqlite
 *.duckdb
 draft_actions.csv
+!samples/draft_actions.csv

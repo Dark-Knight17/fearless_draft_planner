@@ -1,4 +1,27 @@
 series_id,event,stage,scheduled_start,teams
-sample-bo5-01,Lantern Cup,Finals,2026-04-12T17:00:00Z,Cinder Hawks vs Glass Harbor
-sample-bo3-01,Lantern Cup,Semifinals,2026-04-10T15:00:00Z,Glass Harbor vs Iron Veil
+sample-s01,Lantern Split,Week 1,2026-02-01T14:00:00Z,Cinder Hawks vs Iron Veil
+sample-s02,Lantern Split,Week 1,2026-02-02T14:00:00Z,Glass Harbor vs Silver Boughs
+sample-s03,Lantern Split,Week 1,2026-02-03T14:00:00Z,Amber Crest vs Northwind Spire
+sample-s04,Lantern Split,Week 2,2026-02-07T14:00:00Z,Cinder Hawks vs Silver Boughs
+sample-s05,Lantern Split,Week 2,2026-02-08T14:00:00Z,Glass Harbor vs Iron Veil
+sample-s06,Lantern Split,Week 2,2026-02-12T14:00:00Z,Cinder Hawks vs Glass Harbor
+sample-s07,Lantern Split,Week 3,2026-02-20T14:00:00Z,Cinder Hawks vs Amber Crest
+sample-s08,Lantern Split,Week 3,2026-02-21T14:00:00Z,Glass Harbor vs Northwind Spire
+sample-s09,Lantern Split,Week 3,2026-02-22T14:00:00Z,Iron Veil vs Silver Boughs
+sample-s10,Lantern Split,Week 4,2026-02-27T14:00:00Z,Cinder Hawks vs Northwind Spire
+sample-s11,Lantern Split,Week 4,2026-02-28T14:00:00Z,Glass Harbor vs Amber Crest
+sample-s12,Lantern Split,Week 4,2026-03-04T14:00:00Z,Cinder Hawks vs Iron Veil
+sample-s13,Lantern Split,Week 5,2026-03-07T14:00:00Z,Glass Harbor vs Silver Boughs
+sample-s14,Lantern Split,Week 6,2026-03-14T14:00:00Z,Cinder Hawks vs Glass Harbor
+sample-s15,Lantern Split,Week 6,2026-03-15T14:00:00Z,Iron Veil vs Amber Crest
+sample-s16,Lantern Split,Week 6,2026-03-16T14:00:00Z,Silver Boughs vs Northwind Spire
+sample-s17,Lantern Split,Week 7,2026-03-22T14:00:00Z,Cinder Hawks vs Silver Boughs
+sample-s18,Lantern Split,Week 7,2026-03-23T14:00:00Z,Glass Harbor vs Iron Veil
+sample-s19,Lantern Split,Week 8,2026-03-29T14:00:00Z,Cinder Hawks vs Glass Harbor
+sample-s20,Lantern Split,Week 8,2026-03-30T14:00:00Z,Iron Veil vs Silver Boughs
 sample-unfinished-01,Lantern Cup,Group Stage,2026-04-08T13:00:00Z,Iron Veil vs Cinder Hawks
+sample-s22,Lantern Cup,Play-In,2026-04-09T14:00:00Z,Cinder Hawks vs Silver Boughs
+sample-s23,Lantern Cup,Play-In,2026-04-09T18:00:00Z,Glass Harbor vs Northwind Spire
+sample-bo3-01,Lantern Cup,Semifinals,2026-04-10T15:00:00Z,Glass Harbor vs Iron Veil
+sample-low-01,Lantern Cup,Quarterfinals,2026-04-11T15:00:00Z,Cinder Hawks vs Amber Crest
+sample-bo5-01,Lantern Cup,Finals,2026-04-12T17:00:00Z,Cinder Hawks vs Glass Harbor
