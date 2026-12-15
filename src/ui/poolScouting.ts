@@ -71,23 +71,54 @@ export function formatPickerDeltaDisplay(delta: VsTeamDelta): string {
   return delta.kind === 'neutral' ? delta.display : `${delta.display} pts`
 }
 
+export interface PickerSummarySegment {
+  text: string
+  srText?: string
+}
+
+export function getWindowSummarySegment(
+  window: TendencyTimeWindow,
+  mode: TendencyWindowMode,
+): PickerSummarySegment {
+  const effective = resolveEffectiveScoutingWindow(window, mode)
+  switch (effective) {
+    case 'same-patch':
+      return { text: 'Same patch' }
+    case 'last-3-patches':
+      return { text: 'Last 3', srText: 'Last 3 patches' }
+    case 'last-3-months':
+      return { text: 'Last 3 months' }
+    case 'last-6-months':
+      return { text: 'Last 6 months' }
+    case 'all':
+      return { text: mode === 'patch' ? 'All patches' : 'All dates' }
+  }
+}
+
 export function getWindowSummaryLabel(
   window: TendencyTimeWindow,
   mode: TendencyWindowMode,
 ): string {
-  const effective = resolveEffectiveScoutingWindow(window, mode)
-  switch (effective) {
-    case 'same-patch':
-      return 'Same patch'
-    case 'last-3-patches':
-      return 'Last 3 patches'
-    case 'last-3-months':
-      return 'Last 3 months'
-    case 'last-6-months':
-      return 'Last 6 months'
-    case 'all':
-      return mode === 'patch' ? 'All patches' : 'All dates'
+  return getWindowSummarySegment(window, mode).text
+}
+
+export function formatPickerStatsSummarySegments(options: {
+  window: TendencyTimeWindow
+  windowMode: TendencyWindowMode
+  currentRosterActive: boolean
+  roleScope: PickerRoleScope
+  cellRole: Role
+}): readonly PickerSummarySegment[] {
+  const segments: PickerSummarySegment[] = [
+    getWindowSummarySegment(options.window, options.windowMode),
+  ]
+  if (options.currentRosterActive) {
+    segments.push({ text: 'Current roster' })
   }
+  segments.push({
+    text: options.roleScope === 'cell-role' ? options.cellRole : 'All roles',
+  })
+  return segments
 }
 
 export function formatPickerStatsSummary(options: {
@@ -97,12 +128,9 @@ export function formatPickerStatsSummary(options: {
   roleScope: PickerRoleScope
   cellRole: Role
 }): string {
-  const parts = [getWindowSummaryLabel(options.window, options.windowMode)]
-  if (options.currentRosterActive) {
-    parts.push('Current roster')
-  }
-  parts.push(options.roleScope === 'cell-role' ? options.cellRole : 'All roles')
-  return `Stats: ${parts.join(' · ')}`
+  return formatPickerStatsSummarySegments(options)
+    .map((segment) => segment.text)
+    .join(' · ')
 }
 
 export function formatPickerStatsSrText(

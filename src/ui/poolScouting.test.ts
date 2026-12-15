@@ -8,6 +8,7 @@ import {
   formatPickerDeltaDisplay,
   formatPickerStatsSrText,
   formatPickerStatsSummary,
+  formatPickerStatsSummarySegments,
   formatPlayedGroupHeading,
   formatUnplayedGroupHeading,
   getOpponentGamesByChampionId,
@@ -72,7 +73,7 @@ function makeSeries(
 }
 
 describe('poolScouting helpers', () => {
-  it('formats picker stats summary and accessible screen-reader speech text', () => {
+  it('formats picker stats summary without Stats prefix, with Last 3 visible and Last 3 patches sr-only', () => {
     expect(
       formatPickerStatsSummary({
         window: 'same-patch',
@@ -81,7 +82,31 @@ describe('poolScouting helpers', () => {
         roleScope: 'cell-role',
         cellRole: 'Top',
       }),
-    ).toBe('Stats: Same patch · Current roster · Top')
+    ).toBe('Same patch · Current roster · Top')
+
+    expect(
+      formatPickerStatsSummary({
+        window: 'last-3-patches',
+        windowMode: 'patch',
+        currentRosterActive: true,
+        roleScope: 'cell-role',
+        cellRole: 'Mid',
+      }),
+    ).toBe('Last 3 · Current roster · Mid')
+
+    expect(
+      formatPickerStatsSummarySegments({
+        window: 'last-3-patches',
+        windowMode: 'patch',
+        currentRosterActive: true,
+        roleScope: 'all-roles',
+        cellRole: 'Top',
+      }),
+    ).toEqual([
+      { text: 'Last 3', srText: 'Last 3 patches' },
+      { text: 'Current roster' },
+      { text: 'All roles' },
+    ])
 
     expect(
       formatPickerStatsSummary({
@@ -91,7 +116,7 @@ describe('poolScouting helpers', () => {
         roleScope: 'all-roles',
         cellRole: 'Top',
       }),
-    ).toBe('Stats: All patches · All roles')
+    ).toBe('All patches · All roles')
 
     // Example from spec: Rumble, 13 games, 6 wins 7 losses, 11 points above team average (46.15% vs 35%)
     const delta = getVsTeamDelta(13, 6, 100, 35)

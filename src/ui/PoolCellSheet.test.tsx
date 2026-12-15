@@ -197,8 +197,11 @@ describe('PoolCellSheet scouting stats', () => {
       />,
     )
 
-    // Summary line, Change button (collapsed -> This role / All roles hidden inside Change), Sort chips visible
-    expect(htmlTop).toContain('Stats: All patches · Top')
+    // Summary line (no "Stats:" prefix), Change button pinned right, Sort chips visible, all inside scroller
+    expect(htmlTop).not.toContain('Stats:')
+    expect(htmlTop).toContain('<span>All patches</span><span> · Top</span>')
+    expect(htmlTop).toContain('data-picker-summary-row="" class="flex flex-nowrap')
+    expect(htmlTop).toContain('max-h-[92dvh]')
     expect(htmlTop).toContain('aria-expanded="false"')
     expect(htmlTop).toContain('>Change<')
     expect(htmlTop).not.toContain('>This role<')
@@ -206,6 +209,22 @@ describe('PoolCellSheet scouting stats', () => {
     expect(htmlTop).toContain('>Most played<')
     expect(htmlTop).toContain('>Win rate<')
     expect(htmlTop).toContain('>Name<')
+
+    // Controls (summary, Change, Sort, Class) live inside the scrolling area, while the header stays outside
+    const scrollerIndex = htmlTop.indexOf('data-sheet-grid-scroller=""')
+    expect(scrollerIndex).toBeGreaterThan(-1)
+    expect(htmlTop.indexOf('data-sheet-drag-zone=""')).toBeLessThan(
+      scrollerIndex,
+    )
+    expect(htmlTop.indexOf('data-class-filter-row=""')).toBeGreaterThan(
+      scrollerIndex,
+    )
+    expect(htmlTop.indexOf('data-picker-summary-row=""')).toBeGreaterThan(
+      scrollerIndex,
+    )
+    expect(htmlTop.indexOf('data-picker-group="played"')).toBeGreaterThan(
+      scrollerIndex,
+    )
 
     // Two separate lists with their own headings
     expect(htmlTop).toContain('data-picker-group="played"')
@@ -282,7 +301,10 @@ describe('PoolCellSheet scouting stats', () => {
     )
     expect(htmlAllRoles).toContain('>This role<')
     expect(htmlAllRoles).toContain('>All roles<')
-    expect(htmlAllRoles).toContain('Stats: All patches · All roles')
+    expect(htmlAllRoles).not.toContain('Stats:')
+    expect(htmlAllRoles).toContain(
+      '<span>All patches</span><span> · All roles</span>',
+    )
     expect(htmlAllRoles).toContain('Recorded games in this window')
     expect(htmlAllRoles).toContain('No recorded games in this window')
     const allRolesRows =
@@ -384,7 +406,10 @@ describe('PoolCellSheet scouting stats', () => {
 
     // Both reflect Same patch (14.10 = 3 games; in Top only Ornn was played 3 times, Rumble 0 times)
     expect(panelSamePatch).toContain('Based on 3 games, 15 Sept 2026')
-    expect(pickerSamePatch).toContain('Stats: Same patch · Top')
+    expect(pickerSamePatch).not.toContain('Stats:')
+    expect(pickerSamePatch).toContain(
+      '<span>Same patch</span><span> · Top</span>',
+    )
     expect(pickerSamePatch).toContain('aria-expanded="true"')
     expect(pickerSamePatch).toContain('aria-label="Last 3 patches"')
     const samePatchRows =
@@ -395,6 +420,38 @@ describe('PoolCellSheet scouting stats', () => {
     expect(samePatchRows[0]).toContain('3 games')
     const rumbleSamePatchRow = samePatchRows.find((r) => r.includes('Rumble'))!
     expect(rumbleSamePatchRow).not.toContain('games')
+
+    // Last 3 patches renders visible "Last 3" with accessible "Last 3 patches" and keeps "Current roster"
+    const last3Filter = scoutingFilterReducer(
+      scoutingFilterReducer(sharedFilter, {
+        type: 'setWindow',
+        window: 'last-3-patches',
+      }),
+      { type: 'setCurrentRosterOnly', currentRosterOnly: true },
+    )
+    const pickerLast3 = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={last3Filter}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(pickerLast3).not.toContain('Stats:')
+    expect(pickerLast3).toContain(
+      '<span aria-hidden="true">Last 3</span><span class="sr-only">Last 3 patches</span>',
+    )
+    expect(pickerLast3).toContain('<span> · Current roster</span>')
+    expect(pickerLast3).toContain('<span> · Top</span>')
 
     // Change back via the shared reducer (as if changed in the picker's Change drawer) -> panel reflects All patches (8 games)
     sharedFilter = scoutingFilterReducer(sharedFilter, {
