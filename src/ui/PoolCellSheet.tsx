@@ -21,6 +21,10 @@ import { HorizontalScrollFadeRow } from './HorizontalScrollFadeRow'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
 import { PoolEntry } from './PoolEntry'
+import {
+  ScoutingDataLoadNotice,
+  type ScoutingDataLoadProps,
+} from './ScoutingDataLoadNotice'
 import { TextField } from './TextField'
 import type { PoolCell, PoolCellCount } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
@@ -120,6 +124,7 @@ export interface PoolCellSheetProps {
   lockGameMap: ReadonlyMap<string, number>
   scoutingContext?: LinkedScoutingContext | null
   scoutingFilter?: ScoutingFilterState
+  dataLoadProps?: ScoutingDataLoadProps
   onScoutingWindowChange?: (window: TendencyTimeWindow) => void
   onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   initialRoleScope?: PickerRoleScope
@@ -148,6 +153,7 @@ interface PoolCellSheetContentProps {
   lockGameMap: ReadonlyMap<string, number>
   scoutingContext: LinkedScoutingContext | null
   scoutingFilter: ScoutingFilterState
+  dataLoadProps?: ScoutingDataLoadProps
   onScoutingWindowChange?: (window: TendencyTimeWindow) => void
   onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   initialRoleScope: PickerRoleScope
@@ -204,6 +210,7 @@ function PoolCellSheetContent({
   lockGameMap,
   scoutingContext,
   scoutingFilter,
+  dataLoadProps,
   onScoutingWindowChange,
   onScoutingCurrentRosterChange,
   initialRoleScope,
@@ -788,6 +795,26 @@ function PoolCellSheetContent({
             </HorizontalScrollFadeRow>
           </div>
 
+          {teamResolution.status === 'no-data' && (
+            <div className="border-t border-outline-variant pt-2 pb-1">
+              {dataLoadProps !== undefined ? (
+                <ScoutingDataLoadNotice {...dataLoadProps} compact />
+              ) : (
+                <p className="rounded-medium border border-outline-variant bg-surface-container p-2.5 text-body-small text-on-surface-variant">
+                  Load data to see scouting
+                </p>
+              )}
+            </div>
+          )}
+
+          {teamResolution.status === 'not-found' && (
+            <div className="border-t border-outline-variant pt-2 pb-1">
+              <p className="rounded-medium border border-outline-variant bg-surface-container p-2.5 text-body-small text-on-surface-variant">
+                Linked team not found in the loaded data
+              </p>
+            </div>
+          )}
+
           {isLinked && statsSummarySegments !== null && (
             <div className="space-y-1 border-t border-outline-variant pt-1 pb-0.5">
               <div ref={statsInfoContainerRef} className="space-y-1.5">
@@ -1018,6 +1045,7 @@ export function PoolCellSheet({
   lockGameMap,
   scoutingContext = null,
   scoutingFilter = DEFAULT_SCOUTING_FILTER,
+  dataLoadProps,
   onScoutingWindowChange,
   onScoutingCurrentRosterChange,
   initialRoleScope = 'cell-role',
@@ -1074,6 +1102,7 @@ export function PoolCellSheet({
           lockGameMap={lockGameMap}
           scoutingContext={scoutingContext}
           scoutingFilter={scoutingFilter}
+          dataLoadProps={dataLoadProps}
           onScoutingWindowChange={onScoutingWindowChange}
           onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
           initialRoleScope={initialRoleScope}

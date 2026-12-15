@@ -25,6 +25,7 @@ import {
   formatTendencyRecord,
   formatTendencySampleLine,
   getLockInfoByChampionForImportedSeries,
+  getLockInfoByChampionForSeries,
   getSelectedSeriesPatch,
   getSeriesCutoffMs,
   getSharedAvailableTopChampions,
@@ -48,13 +49,19 @@ import {
   type TendencyWindowMode,
   type VsTeamDelta,
 } from '../data/teamTendencies'
-import type { Team } from '../engine/types'
+import { isSeriesOver } from '../engine/rules'
+import type { Series, Team } from '../engine/types'
 import { Button } from './Button'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterChip } from './FilterChip'
 import { HorizontalScrollFadeRow } from './HorizontalScrollFadeRow'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
+import {
+  ScoutingDataLoadNotice,
+  type ScoutingDataLoadProps,
+} from './ScoutingDataLoadNotice'
+import type { SeriesScoutingContext } from './scoutingFilter'
 import {
   collapseTendencyRows,
   DEFAULT_VISIBLE_TENDENCY_ROWS,
@@ -101,11 +108,17 @@ const ROLE_FILTER_OPTIONS: readonly TendencyRoleFilter[] = [
 ]
 
 export interface TeamTendenciesPanelProps {
-  series: ImportedSeries
+  series?: ImportedSeries
   allSeries: readonly ImportedSeries[]
   hasDraftActions?: boolean
   championsById: ReadonlyMap<string, Champion>
   resolver: ChampionNameResolver | null
+  scoutingContext?: SeriesScoutingContext | null
+  plannerSeries?: Series
+  controlledActiveTeam?: Team
+  hideTeamSwitcher?: boolean
+  onOpenSeriesSettings?: (team?: Team) => void
+  dataLoadProps?: ScoutingDataLoadProps
   selectedWindow?: TendencyTimeWindow
   onWindowChange?: (window: TendencyTimeWindow) => void
   currentRosterOnly?: boolean
@@ -855,6 +868,12 @@ export function TeamTendenciesPanel({
   hasDraftActions,
   championsById,
   resolver,
+  scoutingContext = null,
+  plannerSeries,
+  controlledActiveTeam,
+  hideTeamSwitcher = false,
+  onOpenSeriesSettings,
+  dataLoadProps,
   selectedWindow: controlledWindow,
   onWindowChange,
   currentRosterOnly: controlledCurrentRosterOnly,
@@ -881,25 +900,43 @@ export function TeamTendenciesPanel({
   const roleLabelId = useId()
   const infoContainerRef = useRef<HTMLDivElement | null>(null)
 
+  const isPoolsMode = scoutingContext !== null && plannerSeries !== undefined
+
   const gameNumbers = useMemo(() => {
+    if (isPoolsMode) {
+      const nextGameNumber = isSeriesOver(plannerSeries)
+        ? Math.max(1, plannerSeries.games.length)
+        : plannerSeries.games.length + 1
+      return [nextGameNumber]
+    }
     const distinct = new Set<number>()
-    for (const game of series.games) {
+    for (const game of series?.games ?? []) {
       if (Number.isInteger(game.gameNumber) && game.gameNumber >= 1) {
         distinct.add(game.gameNumber)
       }
     }
     const sorted = [...distinct].sort((left, right) => left - right)
     return sorted.length > 0 ? sorted : [1]
-  }, [series.games])
+  }, [isPoolsMode, plannerSeries, series])
 
-  const selectedSeriesPatch = useMemo(
-    () => getSelectedSeriesPatch(series),
-    [series],
-  )
-  const windowMode = useMemo(() => getTendencyWindowMode(series), [series])
+  const selectedSeriesPatch = useMemo(() => {
+    if (isPoolsMode) {
+      return scoutingContext.selectedPatch
+    }
+    return series !== undefined ? getSelectedSeriesPatch(series) : null
+  }, [isPoolsMode, scoutingContext, series])
+
+  const windowMode = useMemo<TendencyWindowMode>(() => {
+    if (isPoolsMode) {
+      return scoutingContext.windowMode
+    }
+    return series !== undefined ? getTendencyWindowMode(series) : 'date'
+  }, [isPoolsMode, scoutingContext, series])
   const windowOptions = getWindowOptions(windowMode)
 
-  const [activeTeam, setActiveTeam] = useState<Team>(initialActiveTeam)
+  const [internalActiveTeam, setInternalActiveTeam] =
+    useState<Team>(initialActiveTeam)
+  const activeTeam = controlledActiveTeam ?? internalActiveTeam
   const [selectedGameNumber, setSelectedGameNumber] = useState<number>(() =>
     gameNumbers.includes(initialSelectedGame)
       ? initialSelectedGame
@@ -998,7 +1035,10 @@ export function TeamTendenciesPanel({
   }, [infoOpen])
 
   const effectiveHasDraftActions =
-    hasDraftActions ?? hasImportedDraftActions(allSeries)
+    hasDraftActions ??
+    (isPoolsMode
+      ? scoutingContext.hasDraftActions
+      : hasImportedDraftActions(allSeries))
 
   const effectiveGameNumber = gameNumbers.includes(selectedGameNumber)
     ? selectedGameNumber
@@ -1009,29 +1049,78 @@ export function TeamTendenciesPanel({
     ? selectedWindow
     : 'all'
 
-  const cutoffMs = getSeriesCutoffMs(series)
-  const team1 = series.teams?.[0] ?? null
-  const team2 = series.teams?.[1] ?? null
+  const effectiveAllSeries = isPoolsMode
+    ? scoutingContext.allSeries
+    : allSeries
+  const effectiveCutoffMs: number | null = isPoolsMode
+    ? scoutingContext.cutoffMs
+    : series !== undefined
+      ? getSeriesCutoffMs(series)
+      : null
+  const hasValidCutoff = isPoolsMode || effectiveCutoffMs !== null
+
+  const team1Resolution = isPoolsMode ? scoutingContext.teams.team1 : null
+  const team2Resolution = isPoolsMode ? scoutingContext.teams.team2 : null
+  const activeResolution = isPoolsMode ? scoutingContext.teams[activeTeam] : null
+
+  const team1 = useMemo<ImportedTeam | null>(
+    () =>
+      isPoolsMode
+        ? team1Resolution?.status === 'ready'
+          ? { id: team1Resolution.teamId, name: plannerSeries.team1Name }
+          : null
+        : (series?.teams?.[0] ?? null),
+    [isPoolsMode, team1Resolution, plannerSeries, series],
+  )
+  const team2 = useMemo<ImportedTeam | null>(
+    () =>
+      isPoolsMode
+        ? team2Resolution?.status === 'ready'
+          ? { id: team2Resolution.teamId, name: plannerSeries.team2Name }
+          : null
+        : (series?.teams?.[1] ?? null),
+    [isPoolsMode, team2Resolution, plannerSeries, series],
+  )
 
   const inferredPlayerRoles = useMemo(
-    () => inferPlayerRoles(allSeries, { resolver, championsById }),
-    [allSeries, resolver, championsById],
+    () =>
+      isPoolsMode
+        ? scoutingContext.inferredPlayerRoles
+        : inferPlayerRoles(effectiveAllSeries, { resolver, championsById }),
+    [isPoolsMode, scoutingContext, effectiveAllSeries, resolver, championsById],
   )
 
-  const team1StartingPlayerIds = useMemo(
-    () => (team1 !== null ? getStartingPlayerIdsForTeam(series, team1.id) : []),
-    [series, team1],
-  )
-  const team2StartingPlayerIds = useMemo(
-    () => (team2 !== null ? getStartingPlayerIdsForTeam(series, team2.id) : []),
-    [series, team2],
-  )
+  const team1StartingPlayerIds = useMemo(() => {
+    if (isPoolsMode) {
+      return team1Resolution?.status === 'ready'
+        ? team1Resolution.startingPlayerIds
+        : []
+    }
+    return series !== undefined && team1 !== null
+      ? getStartingPlayerIdsForTeam(series, team1.id)
+      : []
+  }, [isPoolsMode, team1Resolution, series, team1])
+
+  const team2StartingPlayerIds = useMemo(() => {
+    if (isPoolsMode) {
+      return team2Resolution?.status === 'ready'
+        ? team2Resolution.startingPlayerIds
+        : []
+    }
+    return series !== undefined && team2 !== null
+      ? getStartingPlayerIdsForTeam(series, team2.id)
+      : []
+  }, [isPoolsMode, team2Resolution, series, team2])
+
   const team1CanFilterCurrentRoster =
     team1StartingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
   const team2CanFilterCurrentRoster =
     team2StartingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
-  const canFilterAnyCurrentRoster =
-    team1CanFilterCurrentRoster || team2CanFilterCurrentRoster
+  const canFilterAnyCurrentRoster = isPoolsMode
+    ? activeTeam === 'team1'
+      ? team1CanFilterCurrentRoster
+      : team2CanFilterCurrentRoster
+    : team1CanFilterCurrentRoster || team2CanFilterCurrentRoster
   const team1CurrentRosterOnly =
     currentRosterOnly && team1CanFilterCurrentRoster
   const team2CurrentRosterOnly =
@@ -1039,16 +1128,21 @@ export function TeamTendenciesPanel({
 
   const team1Tendencies = useMemo(
     () =>
-      team1 !== null && cutoffMs !== null
-        ? aggregateTeamTendencies(allSeries, team1.id, cutoffMs, {
-            resolver,
-            championsById,
-            window: effectiveWindow,
-            selectedPatch: selectedSeriesPatch,
-            playerRoles: inferredPlayerRoles,
-            currentRosterOnly: team1CurrentRosterOnly,
-            startingPlayerIds: team1StartingPlayerIds,
-          })
+      team1 !== null && hasValidCutoff
+        ? aggregateTeamTendencies(
+            effectiveAllSeries,
+            team1.id,
+            effectiveCutoffMs,
+            {
+              resolver,
+              championsById,
+              window: effectiveWindow,
+              selectedPatch: selectedSeriesPatch,
+              playerRoles: inferredPlayerRoles,
+              currentRosterOnly: team1CurrentRosterOnly,
+              startingPlayerIds: team1StartingPlayerIds,
+            },
+          )
         : {
             teamId: team1?.id ?? '',
             rows: [],
@@ -1060,9 +1154,10 @@ export function TeamTendenciesPanel({
             bannedAgainstThem: [],
           },
     [
-      allSeries,
+      effectiveAllSeries,
       team1,
-      cutoffMs,
+      hasValidCutoff,
+      effectiveCutoffMs,
       resolver,
       championsById,
       effectiveWindow,
@@ -1075,16 +1170,21 @@ export function TeamTendenciesPanel({
 
   const team2Tendencies = useMemo(
     () =>
-      team2 !== null && cutoffMs !== null
-        ? aggregateTeamTendencies(allSeries, team2.id, cutoffMs, {
-            resolver,
-            championsById,
-            window: effectiveWindow,
-            selectedPatch: selectedSeriesPatch,
-            playerRoles: inferredPlayerRoles,
-            currentRosterOnly: team2CurrentRosterOnly,
-            startingPlayerIds: team2StartingPlayerIds,
-          })
+      team2 !== null && hasValidCutoff
+        ? aggregateTeamTendencies(
+            effectiveAllSeries,
+            team2.id,
+            effectiveCutoffMs,
+            {
+              resolver,
+              championsById,
+              window: effectiveWindow,
+              selectedPatch: selectedSeriesPatch,
+              playerRoles: inferredPlayerRoles,
+              currentRosterOnly: team2CurrentRosterOnly,
+              startingPlayerIds: team2StartingPlayerIds,
+            },
+          )
         : {
             teamId: team2?.id ?? '',
             rows: [],
@@ -1096,9 +1196,10 @@ export function TeamTendenciesPanel({
             bannedAgainstThem: [],
           },
     [
-      allSeries,
+      effectiveAllSeries,
       team2,
-      cutoffMs,
+      hasValidCutoff,
+      effectiveCutoffMs,
       resolver,
       championsById,
       effectiveWindow,
@@ -1109,15 +1210,18 @@ export function TeamTendenciesPanel({
     ],
   )
 
-  const lockInfoByKey = useMemo(
-    () =>
-      getLockInfoByChampionForImportedSeries(
-        series,
-        effectiveGameNumber,
-        resolver,
-      ),
-    [series, effectiveGameNumber, resolver],
-  )
+  const lockInfoByKey = useMemo(() => {
+    if (isPoolsMode) {
+      return getLockInfoByChampionForSeries(plannerSeries)
+    }
+    return series !== undefined
+      ? getLockInfoByChampionForImportedSeries(
+          series,
+          effectiveGameNumber,
+          resolver,
+        )
+      : new Map<string, ChampionLockInfo>()
+  }, [isPoolsMode, plannerSeries, series, effectiveGameNumber, resolver])
 
   const team1Split = useMemo(
     () => splitTendencyRowsByLock(team1Tendencies.rows, lockInfoByKey),
@@ -1175,7 +1279,69 @@ export function TeamTendenciesPanel({
     [activeTeamData.split.locked, selectedRole, selectedSort],
   )
 
-  if (team1 === null || team2 === null || activeTeamData.team === null) {
+  if (isPoolsMode && activeResolution !== null && activeResolution.status !== 'ready') {
+    const activeDisplayName =
+      activeTeam === 'team1' ? plannerSeries.team1Name : plannerSeries.team2Name
+    return (
+      <section aria-labelledby={sectionHeadingId} className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3
+            id={sectionHeadingId}
+            className="mr-auto text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
+          >
+            Team tendencies
+          </h3>
+        </div>
+
+        {activeResolution.status === 'unlinked' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-medium border border-outline-variant bg-surface-container p-3.5">
+            <p className="text-body-medium text-on-surface-variant">
+              This team isn&apos;t linked to the loaded data
+            </p>
+            {onOpenSeriesSettings !== undefined && (
+              <Button
+                variant="tonal"
+                onClick={() => onOpenSeriesSettings(activeTeam)}
+              >
+                Link team
+              </Button>
+            )}
+          </div>
+        )}
+
+        {activeResolution.status === 'no-data' && (
+          dataLoadProps !== undefined ? (
+            <ScoutingDataLoadNotice {...dataLoadProps} />
+          ) : (
+            <p className="rounded-medium border border-outline-variant bg-surface-container p-3.5 text-body-medium text-on-surface-variant">
+              Load data to see scouting
+            </p>
+          )
+        )}
+
+        {activeResolution.status === 'not-found' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-medium border border-outline-variant bg-surface-container p-3.5">
+            <p className="text-body-medium text-on-surface-variant">
+              Linked team not found in the loaded data ({activeDisplayName})
+            </p>
+            {onOpenSeriesSettings !== undefined && (
+              <Button
+                variant="text"
+                onClick={() => onOpenSeriesSettings(activeTeam)}
+              >
+                Series settings
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  if (
+    (!isPoolsMode && (team1 === null || team2 === null)) ||
+    activeTeamData.team === null
+  ) {
     return null
   }
 
@@ -1275,31 +1441,33 @@ export function TeamTendenciesPanel({
               Team tendencies
             </h3>
 
-            <div className="order-3 basis-full medium:order-2 medium:basis-auto">
-              <ConnectedButtonGroup
-                name={`${teamTabsBaseId}-team`}
-                mode="tabs"
-                ariaLabel="Select team tendencies"
-                options={[
-                  {
-                    value: 'team1',
-                    label: team1.name,
-                    accent: 'team1',
-                    id: team1TabId,
-                    controlsId: team1PanelId,
-                  },
-                  {
-                    value: 'team2',
-                    label: team2.name,
-                    accent: 'team2',
-                    id: team2TabId,
-                    controlsId: team2PanelId,
-                  },
-                ]}
-                value={activeTeam}
-                onChange={setActiveTeam}
-              />
-            </div>
+            {!hideTeamSwitcher && team1 !== null && team2 !== null && (
+              <div className="order-3 basis-full medium:order-2 medium:basis-auto">
+                <ConnectedButtonGroup
+                  name={`${teamTabsBaseId}-team`}
+                  mode="tabs"
+                  ariaLabel="Select team tendencies"
+                  options={[
+                    {
+                      value: 'team1',
+                      label: team1.name,
+                      accent: 'team1',
+                      id: team1TabId,
+                      controlsId: team1PanelId,
+                    },
+                    {
+                      value: 'team2',
+                      label: team2.name,
+                      accent: 'team2',
+                      id: team2TabId,
+                      controlsId: team2PanelId,
+                    },
+                  ]}
+                  value={activeTeam}
+                  onChange={setInternalActiveTeam}
+                />
+              </div>
+            )}
 
             <div className="order-2 medium:order-3">
               <IconButton
@@ -1325,7 +1493,9 @@ export function TeamTendenciesPanel({
                   <span className="font-medium text-on-surface">
                     Current roster only:
                   </span>{' '}
-                  Games with at least 3 of this series&apos; starting players.
+                  {isPoolsMode && scoutingContext.mode === 'fresh'
+                    ? "Games with at least 3 of this team's most recent starting players."
+                    : "Games with at least 3 of this series' starting players."}
                 </li>
                 <li>
                   <span className="font-medium text-on-surface">Roles:</span>{' '}
@@ -1460,7 +1630,7 @@ export function TeamTendenciesPanel({
           </span>
           <HorizontalScrollFadeRow
             ariaLabelledBy={roleLabelId}
-            fadeTone="surface"
+            fadeTone={hideTeamSwitcher ? 'surface-container-low' : 'surface'}
             fadeClassName="medium:hidden"
             scrollerTestAttr="data-role-filter-row"
             scrollerClassName="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-0.5 py-2 scrollbar-none medium:flex-wrap medium:overflow-visible"
@@ -1492,9 +1662,9 @@ export function TeamTendenciesPanel({
       </div>
 
       <div
-        role="tabpanel"
-        id={activePanelId}
-        aria-labelledby={activeTabId}
+        role={hideTeamSwitcher ? undefined : 'tabpanel'}
+        id={hideTeamSwitcher ? undefined : activePanelId}
+        aria-labelledby={hideTeamSwitcher ? undefined : activeTabId}
         className="min-w-0"
       >
         <TeamTendencyCard

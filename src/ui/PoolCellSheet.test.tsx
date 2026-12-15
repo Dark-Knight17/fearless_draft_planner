@@ -10,6 +10,7 @@ import type {
 import { PoolCellSheet } from './PoolCellSheet'
 import {
   buildLinkedScoutingContext,
+  buildSeriesScoutingContext,
   DEFAULT_SCOUTING_FILTER,
   scoutingFilterReducer,
 } from './scoutingFilter'
@@ -471,5 +472,66 @@ describe('PoolCellSheet scouting stats', () => {
       />,
     )
     expect(panelAll).toContain('Based on 8 games, 1 Aug – 15 Sept 2026')
+  })
+
+  it('shows Load data to see scouting or Linked team not found in the picker when a linked team has no data or a missing ID', () => {
+    const noDataCtx = buildSeriesScoutingContext({
+      allSeries: [],
+      linkedTeamIds: { team1: TEAM_1.id },
+      forkedImportedSeries: null,
+      resolver: RESOLVER,
+      championsById: CHAMPIONS_BY_ID,
+    })
+    const noDataHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={noDataCtx}
+        dataLoadProps={{
+          isLoading: false,
+          errorMessage: null,
+          onAddFiles: vi.fn(async () => undefined),
+          onLoadHostedData: vi.fn(async () => undefined),
+        }}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(noDataHtml).toContain('Load data to see scouting')
+    expect(noDataHtml).toContain('Load hosted series data')
+    expect(noDataHtml).not.toContain('data-picker-stat-row')
+
+    const notFoundCtx = buildSeriesScoutingContext({
+      allSeries,
+      linkedTeamIds: { team1: 'team-unknown' },
+      forkedImportedSeries: null,
+      resolver: RESOLVER,
+      championsById: CHAMPIONS_BY_ID,
+    })
+    const notFoundHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={notFoundCtx}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(notFoundHtml).toContain('Linked team not found in the loaded data')
+    expect(notFoundHtml).not.toContain('data-picker-stat-row')
   })
 })

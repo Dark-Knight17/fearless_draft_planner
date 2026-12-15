@@ -9,6 +9,7 @@ import {
 } from 'react'
 import type { Champion } from '../data/championParser'
 import { createChampionNameResolver } from '../data/championResolver'
+import { isHostedSeriesEnabled } from '../data/hostedSeries'
 import {
   clearPoolBoard,
   loadPoolBoard,
@@ -16,21 +17,27 @@ import {
 } from '../data/poolStorage'
 import { buildForkedSeries } from '../data/seriesFork'
 import type { ImportedSeries } from '../data/seriesImport'
-import type { TendencyTimeWindow } from '../data/teamTendencies'
 import {
   clearSeriesProgress,
   createEmptySavedDraft,
   loadSeriesProgress,
+  normalizeLinkedTeamIds,
   saveSeriesProgress,
 } from '../data/seriesStorage'
-import type { SavedDraft, SeriesStorageLike } from '../data/seriesStorage'
+import type {
+  LinkedTeamIds,
+  SavedDraft,
+  SeriesStorageLike,
+} from '../data/seriesStorage'
+import { buildImportedTeamDirectory } from '../data/teamDirectory'
+import type { TendencyTimeWindow } from '../data/teamTendencies'
 import {
   createSeries,
   getLockedChampions,
   getWins,
   isSeriesOver,
 } from '../engine/rules'
-import type { BestOf, Series } from '../engine/types'
+import type { BestOf, Series, Team } from '../engine/types'
 import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
 import { DraftBoard } from './DraftBoard'
@@ -41,6 +48,8 @@ import { PrimaryTabs } from './PrimaryTabs'
 import type { WorkspaceTab } from './PrimaryTabs'
 import type { ForkAttemptResult, ForkSeriesRequest } from './RealSeriesDetail'
 import { RealSeriesView } from './RealSeriesView'
+import type { ScoutingDataLoadProps } from './ScoutingDataLoadNotice'
+import { SeriesSettingsDialog } from './SeriesSettingsDialog'
 import { SeriesSetup } from './SeriesSetup'
 import { SeriesStatusSection } from './SeriesStatusSection'
 import { SnackbarHost } from './SnackbarHost'
@@ -53,7 +62,7 @@ import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
 import { formatForkError } from './realSeries'
 import {
-  buildLinkedScoutingContext,
+  buildSeriesScoutingContext,
   DEFAULT_SCOUTING_FILTER,
   scoutingFilterReducer,
 } from './scoutingFilter'
@@ -70,6 +79,11 @@ interface ImportSourceMeta {
   importedSeries: ImportedSeries
 }
 
+const HOSTED_DATA_BASE_URL =
+  typeof import.meta.env.VITE_HOSTED_DATA_BASE_URL === 'string'
+    ? import.meta.env.VITE_HOSTED_DATA_BASE_URL
+    : undefined
+
 const RESTORED_NOTICE = 'Series restored from this browser.'
 const CORRUPTED_NOTICE = "Saved data couldn't be read and was discarded."
 const CORRUPTED_POOLS_NOTICE = "Saved pools couldn't be read and were discarded."
@@ -81,6 +95,7 @@ const SAVE_FAILED_NOTICE =
 interface InitialSession {
   storage: SeriesStorageLike | undefined
   series: Series | null
+  linkedTeamIds: LinkedTeamIds
   restoredDraft: DraftState | null
   pools: PoolsByTeam | undefined
   notice: string | null
@@ -115,6 +130,7 @@ function loadInitialSession(): InitialSession {
       return {
         storage,
         series: null,
+        linkedTeamIds: {},
         restoredDraft: null,
         pools: undefined,
         notice: null,
@@ -132,6 +148,7 @@ function loadInitialSession(): InitialSession {
     return {
       storage,
       series: loaded.value.series,
+      linkedTeamIds: normalizeLinkedTeamIds(loaded.value.linkedTeamIds),
       restoredDraft: {
         picks: loaded.value.draft.picks,
         bans: loaded.value.draft.bans,
@@ -156,6 +173,7 @@ function loadInitialSession(): InitialSession {
     return {
       storage,
       series: null,
+      linkedTeamIds: {},
       restoredDraft: null,
       pools: undefined,
       notice: CORRUPTED_NOTICE,
@@ -167,6 +185,7 @@ function loadInitialSession(): InitialSession {
   return {
     storage,
     series: null,
+    linkedTeamIds: {},
     restoredDraft: null,
     pools: undefined,
     notice: null,
@@ -195,6 +214,9 @@ export function App() {
   const realSeriesPanelId = `${tabsId}-real-series-panel`
 
   const [series, setSeries] = useState<Series | null>(initialSession.series)
+  const [linkedTeamIds, setLinkedTeamIds] = useState<LinkedTeamIds>(
+    initialSession.linkedTeamIds,
+  )
   const [seriesInstanceId, setSeriesInstanceId] = useState(0)
   const [importSource, setImportSource] = useState<ImportSourceMeta | null>(
     null,
@@ -202,6 +224,18 @@ export function App() {
   const [restoredDraft, setRestoredDraft] = useState<DraftState | null>(
     initialSession.restoredDraft,
   )
+  const latestSavedDraftRef = useRef<SavedDraft>(
+    initialSession.restoredDraft !== null
+      ? {
+          picks: initialSession.restoredDraft.picks,
+          bans: initialSession.restoredDraft.bans,
+          firstPick: initialSession.restoredDraft.firstPick,
+        }
+      : createEmptySavedDraft(),
+  )
+  const [seriesSettingsOpen, setSeriesSettingsOpen] = useState(false)
+  const [seriesSettingsFocusTeam, setSeriesSettingsFocusTeam] =
+    useState<Team | null>(null)
   const [poolState, dispatchPool] = useReducer(
     poolBoardReducer,
     initialSession.pools,
@@ -284,19 +318,32 @@ export function App() {
     }
   }, [catalogState.status])
 
-  function saveSeriesToBrowser(nextSeries: Series, nextDraft: SavedDraft) {
-    const result = saveSeriesProgress(storage, nextSeries, nextDraft)
+  function saveSeriesToBrowser(
+    nextSeries: Series,
+    nextDraft: SavedDraft,
+    nextLinkedTeamIds: LinkedTeamIds = linkedTeamIds,
+  ) {
+    const result = saveSeriesProgress(
+      storage,
+      nextSeries,
+      nextDraft,
+      nextLinkedTeamIds,
+    )
     if (!result.ok && !hasShownSaveFailureRef.current) {
       hasShownSaveFailureRef.current = true
       setStorageNotice(SAVE_FAILED_NOTICE)
     }
   }
 
-  function persistSeriesProgress(nextSeries: Series, nextDraft: SavedDraft) {
+  function persistSeriesProgress(
+    nextSeries: Series,
+    nextDraft: SavedDraft,
+    nextLinkedTeamIds: LinkedTeamIds = linkedTeamIds,
+  ) {
     if (importSource !== null) {
       return
     }
-    saveSeriesToBrowser(nextSeries, nextDraft)
+    saveSeriesToBrowser(nextSeries, nextDraft, nextLinkedTeamIds)
   }
 
   function handlePoolAction(action: PoolAction) {
@@ -334,9 +381,14 @@ export function App() {
     bestOf: BestOf,
     team1Name: string,
     team2Name: string,
+    nextLinkedTeamIds?: LinkedTeamIds,
   ) {
     const nextSeries = createSeries(bestOf, team1Name, team2Name)
+    const normalizedLinks = normalizeLinkedTeamIds(nextLinkedTeamIds)
+    const emptyDraft = createEmptySavedDraft()
+    latestSavedDraftRef.current = emptyDraft
     setSeries(nextSeries)
+    setLinkedTeamIds(normalizedLinks)
     setSeriesInstanceId((current) => current + 1)
     setImportSource(null)
     setRestoredDraft(null)
@@ -346,12 +398,15 @@ export function App() {
     setStorageNotice(null)
     setShowDemoHint(false)
     clearSnackbar()
-    saveSeriesToBrowser(nextSeries, createEmptySavedDraft())
+    saveSeriesToBrowser(nextSeries, emptyDraft, normalizedLinks)
   }
 
   function handleStartDemo() {
     const demo = buildDemoScenario()
+    const emptyDraft = createEmptySavedDraft()
+    latestSavedDraftRef.current = emptyDraft
     setSeries(demo.series)
+    setLinkedTeamIds({})
     setSeriesInstanceId((current) => current + 1)
     setImportSource(null)
     setRestoredDraft(null)
@@ -361,7 +416,7 @@ export function App() {
     setStorageNotice(null)
     setShowDemoHint(true)
     clearSnackbar()
-    saveSeriesToBrowser(demo.series, createEmptySavedDraft())
+    saveSeriesToBrowser(demo.series, emptyDraft, {})
     const poolsResult = savePoolBoard(storage, demo.pools)
     if (!poolsResult.ok && !hasShownSaveFailureRef.current) {
       hasShownSaveFailureRef.current = true
@@ -390,8 +445,17 @@ export function App() {
 
     const forkedSeries = forkResult.value
     const lockedCount = getLockedChampions(forkedSeries).size
+    const forkedLinks: LinkedTeamIds =
+      importedSeries.teams !== null
+        ? {
+            team1: importedSeries.teams[0].id,
+            team2: importedSeries.teams[1].id,
+          }
+        : {}
 
+    latestSavedDraftRef.current = createEmptySavedDraft()
     setSeries(forkedSeries)
+    setLinkedTeamIds(forkedLinks)
     setSeriesInstanceId((current) => current + 1)
     setImportSource({
       event: importedSeries.event.trim(),
@@ -415,7 +479,11 @@ export function App() {
   }
 
   function handleStartOver() {
+    latestSavedDraftRef.current = createEmptySavedDraft()
     setSeries(null)
+    setLinkedTeamIds({})
+    setSeriesSettingsOpen(false)
+    setSeriesSettingsFocusTeam(null)
     setImportSource(null)
     setRestoredDraft(null)
     dispatchPool({ type: 'reset' })
@@ -428,15 +496,34 @@ export function App() {
     clearPoolBoard(storage)
   }
 
+  function handleOpenSeriesSettings(focusTeam?: Team) {
+    setSeriesSettingsFocusTeam(focusTeam ?? null)
+    setSeriesSettingsOpen(true)
+  }
+
+  function handleChangeLinkedTeamId(team: Team, teamId: string | null) {
+    const nextLinks = normalizeLinkedTeamIds({
+      ...linkedTeamIds,
+      [team]: teamId ?? undefined,
+    })
+    setLinkedTeamIds(nextLinks)
+    if (series !== null) {
+      persistSeriesProgress(series, latestSavedDraftRef.current, nextLinks)
+    }
+  }
+
   function handleDraftChange(nextDraft: SavedDraft) {
     if (series === null) {
       return
     }
 
+    latestSavedDraftRef.current = nextDraft
     persistSeriesProgress(series, nextDraft)
   }
 
   function handleRecordGame(nextSeries: Series, announcement: string) {
+    const emptyDraft = createEmptySavedDraft()
+    latestSavedDraftRef.current = emptyDraft
     setSeries(nextSeries)
     setRestoredDraft(null)
     setStatusAnnouncement(null)
@@ -444,7 +531,7 @@ export function App() {
       label: 'Undo',
       onAction: () => handleUndoLastGame(nextSeries),
     })
-    persistSeriesProgress(nextSeries, createEmptySavedDraft())
+    persistSeriesProgress(nextSeries, emptyDraft)
   }
 
   function handleUndoLastGame(seriesToUndo?: Series | null) {
@@ -453,6 +540,7 @@ export function App() {
       return
     }
 
+    latestSavedDraftRef.current = result.savedDraft
     setRestoredDraft(result.restoredDraft)
     setSeries(result.series)
     setStatusAnnouncement(null)
@@ -486,18 +574,38 @@ export function App() {
         : null,
     [catalogState],
   )
+  const teamDirectory = useMemo(
+    () => buildImportedTeamDirectory(importedSeriesState.importedSeries),
+    [importedSeriesState.importedSeries],
+  )
+  const hostedDataEnabled = isHostedSeriesEnabled(HOSTED_DATA_BASE_URL)
+  const scoutingDataLoadProps: ScoutingDataLoadProps = {
+    isLoading: importedSeriesState.isLoading,
+    loadingSource: importedSeriesState.loadingSource,
+    errorMessage: importedSeriesState.errorMessage,
+    onAddFiles: importedSeriesState.addFiles,
+    onLoadHostedData:
+      hostedDataEnabled && HOSTED_DATA_BASE_URL !== undefined
+        ? () => importedSeriesState.loadHostedData(HOSTED_DATA_BASE_URL)
+        : undefined,
+  }
   const linkedScoutingContext = useMemo(
     () =>
-      buildLinkedScoutingContext(
-        importedSeriesState.importedSeries,
-        importSource?.importedSeries ?? null,
-        {
-          resolver: championResolver,
-          championsById,
-        },
-      ),
+      series === null
+        ? null
+        : buildSeriesScoutingContext({
+            allSeries: importedSeriesState.importedSeries,
+            hasDraftActions: importedSeriesState.hasDraftActions,
+            linkedTeamIds,
+            forkedImportedSeries: importSource?.importedSeries ?? null,
+            resolver: championResolver,
+            championsById,
+          }),
     [
+      series,
       importedSeriesState.importedSeries,
+      importedSeriesState.hasDraftActions,
+      linkedTeamIds,
       importSource,
       championResolver,
       championsById,
@@ -542,6 +650,7 @@ export function App() {
         importSourceLabel={importSourceLabel}
         isImported={importSource !== null}
         enableViewTransition={isDraftTabActive}
+        onOpenSeriesSettings={() => handleOpenSeriesSettings()}
         onUndoLastGame={() => handleUndoLastGame()}
         onStartOver={() => setConfirmingStartOver(true)}
       />
@@ -624,6 +733,7 @@ export function App() {
                 rules.
               </p>
               <SeriesSetup
+                teamDirectory={teamDirectory}
                 onStartSeries={handleStartSeries}
                 onStartDemo={handleStartDemo}
               />
@@ -724,6 +834,8 @@ export function App() {
                   poolState={poolState}
                   scoutingContext={linkedScoutingContext}
                   scoutingFilter={scoutingFilter}
+                  dataLoadProps={scoutingDataLoadProps}
+                  onOpenSeriesSettings={handleOpenSeriesSettings}
                   onScoutingWindowChange={handleScoutingWindowChange}
                   onScoutingCurrentRosterChange={
                     handleScoutingCurrentRosterChange
@@ -753,6 +865,22 @@ export function App() {
             onForkSeries={handleForkSeries}
           />
         </div>
+        {series !== null && (
+          <SeriesSettingsDialog
+            open={seriesSettingsOpen}
+            series={series}
+            linkedTeamIds={linkedTeamIds}
+            teamDirectory={teamDirectory}
+            dataLoaded={importedSeriesState.importedSeries.length > 0}
+            dataLoadProps={scoutingDataLoadProps}
+            focusTeam={seriesSettingsFocusTeam}
+            onChangeLinkedTeamId={handleChangeLinkedTeamId}
+            onClose={() => {
+              setSeriesSettingsOpen(false)
+              setSeriesSettingsFocusTeam(null)
+            }}
+          />
+        )}
         <ConfirmDialog
           open={confirmingStartOver}
           title="Start over?"

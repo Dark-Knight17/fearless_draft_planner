@@ -5,9 +5,13 @@ import type { TendencyTimeWindow } from '../data/teamTendencies'
 import { getLockedChampions } from '../engine/rules'
 import type { Series, Team } from '../engine/types'
 import type { ChampionTileStatus } from './ChampionTile'
+import { Button } from './Button'
+import { Card } from './Card'
 import { Icon } from './Icon'
 import { PoolCellSheet } from './PoolCellSheet'
 import { PoolMatrix } from './PoolMatrix'
+import type { ScoutingDataLoadProps } from './ScoutingDataLoadNotice'
+import { TeamTendenciesPanel } from './TeamTendenciesPanel'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
 import { getPoolSummary, poolBoardReducer } from './poolBoard'
 import {
@@ -32,6 +36,9 @@ export interface PoolsViewProps {
   poolState: PoolState
   scoutingContext?: LinkedScoutingContext | null
   scoutingFilter?: ScoutingFilterState
+  dataLoadProps?: ScoutingDataLoadProps
+  initialActiveTeam?: Team
+  onOpenSeriesSettings?: (team?: Team) => void
   onScoutingWindowChange?: (window: TendencyTimeWindow) => void
   onScoutingCurrentRosterChange?: (currentRosterOnly: boolean) => void
   onPoolAction: Dispatch<PoolAction>
@@ -44,11 +51,14 @@ export function PoolsView({
   poolState,
   scoutingContext = null,
   scoutingFilter,
+  dataLoadProps,
+  initialActiveTeam = 'team1',
+  onOpenSeriesSettings,
   onScoutingWindowChange,
   onScoutingCurrentRosterChange,
   onPoolAction,
 }: PoolsViewProps) {
-  const [activeTeam, setActiveTeam] = useState<Team>('team1')
+  const [activeTeam, setActiveTeam] = useState<Team>(initialActiveTeam)
   const [liveAnnouncement, setLiveAnnouncement] = useState('')
   const [sheetTriggerElement, setSheetTriggerElement] =
     useState<HTMLElement | null>(null)
@@ -241,6 +251,44 @@ export function PoolsView({
         onRemoveChampion={handleRemoveChampion}
       />
 
+      {scoutingContext !== null && scoutingContext.hasAnyLink ? (
+        <Card variant="filled" className="!p-3 medium:!p-4">
+          <TeamTendenciesPanel
+            scoutingContext={scoutingContext}
+            plannerSeries={series}
+            allSeries={scoutingContext.allSeries}
+            hasDraftActions={scoutingContext.hasDraftActions}
+            championsById={championsById}
+            resolver={scoutingContext.resolver}
+            controlledActiveTeam={activeTeam}
+            hideTeamSwitcher
+            selectedWindow={effectiveScoutingFilter.window}
+            onWindowChange={onScoutingWindowChange}
+            currentRosterOnly={effectiveScoutingFilter.currentRosterOnly}
+            onCurrentRosterOnlyChange={onScoutingCurrentRosterChange}
+            onOpenSeriesSettings={onOpenSeriesSettings}
+            dataLoadProps={dataLoadProps}
+          />
+        </Card>
+      ) : (
+        <div
+          data-pools-scouting-prompt=""
+          className="flex flex-wrap items-center justify-between gap-2 rounded-medium border border-outline-variant bg-surface-container-low px-4 py-2.5"
+        >
+          <p className="text-body-small text-on-surface-variant">
+            Link teams in series settings to see scouting data
+          </p>
+          {onOpenSeriesSettings !== undefined && (
+            <Button
+              variant="text"
+              onClick={() => onOpenSeriesSettings(activeTeam)}
+            >
+              Series settings
+            </Button>
+          )}
+        </div>
+      )}
+
       <PoolCellSheet
         cell={activeSheetCell}
         triggerElement={sheetTriggerElement}
@@ -253,6 +301,7 @@ export function PoolsView({
         lockGameMap={lockGameMap}
         scoutingContext={scoutingContext}
         scoutingFilter={scoutingFilter}
+        dataLoadProps={dataLoadProps}
         onScoutingWindowChange={onScoutingWindowChange}
         onScoutingCurrentRosterChange={onScoutingCurrentRosterChange}
         onClose={handleCloseSheet}
