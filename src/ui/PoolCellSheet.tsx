@@ -19,15 +19,21 @@ import { DialogShell } from './DialogShell'
 import { FilterChip } from './FilterChip'
 import { HorizontalScrollFadeRow } from './HorizontalScrollFadeRow'
 import { Icon } from './Icon'
+import { IconButton } from './IconButton'
 import { PoolEntry } from './PoolEntry'
 import { TextField } from './TextField'
 import type { PoolCell, PoolCellCount } from './poolBoard'
 import { getPrioRowMeta } from './poolMatrixClasses'
 import {
   buildPickerTeamTendencies,
+  formatPickerDeltaDisplay,
   formatPickerStatsSrText,
   formatPickerStatsSummary,
+  formatPlayedGroupHeading,
+  formatUnplayedGroupHeading,
   sortPickerChampions,
+  splitPickerChampionEntries,
+  type PickerChampionEntry,
   type PickerRoleScope,
   type PickerSortMode,
 } from './poolScouting'
@@ -49,6 +55,7 @@ import {
   shouldStartSheetDrag,
 } from './sheetSwipe'
 import type { SheetPointerSample } from './sheetSwipe'
+import { reduceInfoToggletip } from './teamTendenciesUi'
 
 interface WindowChipOption {
   value: TendencyTimeWindow
@@ -118,6 +125,7 @@ export interface PoolCellSheetProps {
   initialRoleScope?: PickerRoleScope
   initialSortMode?: PickerSortMode
   initialChangeOpen?: boolean
+  initialStatsInfoOpen?: boolean
   onClose: () => void
   onMissingTriggerFocus?: () => void
   onAddChampion: (
@@ -145,6 +153,7 @@ interface PoolCellSheetContentProps {
   initialRoleScope: PickerRoleScope
   initialSortMode: PickerSortMode
   initialChangeOpen: boolean
+  initialStatsInfoOpen: boolean
   onRequestClose: () => void
   onAddChampion: (
     cell: PoolCell,
@@ -200,6 +209,7 @@ function PoolCellSheetContent({
   initialRoleScope,
   initialSortMode,
   initialChangeOpen,
+  initialStatsInfoOpen,
   onRequestClose,
   onAddChampion,
   onRemoveChampion,
@@ -209,8 +219,14 @@ function PoolCellSheetContent({
   const [roleScope, setRoleScope] = useState<PickerRoleScope>(initialRoleScope)
   const [sortMode, setSortMode] = useState<PickerSortMode>(initialSortMode)
   const [changeOpen, setChangeOpen] = useState<boolean>(initialChangeOpen)
+  const [statsInfoOpen, setStatsInfoOpen] =
+    useState<boolean>(initialStatsInfoOpen)
   const classFilterLabelId = useId()
   const changeControlsId = useId()
+  const statsInfoId = useId()
+  const playedHeadingId = useId()
+  const unplayedHeadingId = useId()
+  const statsInfoContainerRef = useRef<HTMLDivElement | null>(null)
   const activeDragRef = useRef<ActiveSheetDrag | null>(null)
   const dialogElRef = useRef<HTMLDialogElement | null>(null)
   const isDismissingRef = useRef(false)
@@ -220,6 +236,51 @@ function PoolCellSheetContent({
     cleanupTransitionRef.current?.()
     cleanupTransitionRef.current = null
   }, [])
+
+  useEffect(() => {
+    if (!statsInfoOpen) {
+      return
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') {
+        return
+      }
+      const next = reduceInfoToggletip(true, {
+        type: 'keyDown',
+        key: event.key,
+      })
+      if (!next.open) {
+        event.preventDefault()
+        event.stopPropagation()
+        setStatsInfoOpen(false)
+        if (next.shouldRestoreFocus) {
+          statsInfoContainerRef.current
+            ?.querySelector<HTMLButtonElement>('button[aria-expanded]')
+            ?.focus()
+        }
+      }
+    }
+
+    function handlePointerDown(event: globalThis.PointerEvent) {
+      const container = statsInfoContainerRef.current
+      if (
+        container !== null &&
+        event.target instanceof Node &&
+        !container.contains(event.target)
+      ) {
+        const next = reduceInfoToggletip(true, { type: 'outsidePointer' })
+        setStatsInfoOpen(next.open)
+      }
+    }
+
+    document.addEventListener('keydown', handleKeyDown)
+    document.addEventListener('pointerdown', handlePointerDown)
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown)
+      document.removeEventListener('pointerdown', handlePointerDown)
+    }
+  }, [statsInfoOpen])
 
   useEffect(() => {
     return () => {
@@ -300,6 +361,13 @@ function PoolCellSheetContent({
         : null,
     [filteredChampions, teamTendencies, sortMode],
   )
+  const groupedPickerEntries = useMemo(
+    () =>
+      sortedPickerEntries !== null
+        ? splitPickerChampionEntries(sortedPickerEntries)
+        : null,
+    [sortedPickerEntries],
+  )
 
   const statsSummaryLine =
     scoutingContext !== null
@@ -312,6 +380,81 @@ function PoolCellSheetContent({
           cellRole: cell.role,
         })
       : null
+
+  function renderPickerStatRow({ champion, stat, delta }: PickerChampionEntry) {
+    const isAdded = cellChampionIds.has(champion.id)
+    const tileStatus: ChampionTileStatus = isAdded
+      ? { kind: 'added', team: cell.team }
+      : { kind: 'available' }
+    const lockedGameNumber = lockGameMap.get(champion.id)
+    const isLocked = lockedGameNumber !== undefined
+
+    return (
+      <li key={champion.id} data-picker-stat-row="">
+        <button
+          type="button"
+          onClick={() => handleTileClick(champion, tileStatus)}
+          className="state-layer focus-ring-inset flex min-h-12 w-full cursor-pointer items-center gap-2.5 px-1.5 py-2 text-left"
+        >
+          <img
+            src={champion.iconUrl}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            width={28}
+            height={28}
+            className={`h-7 w-7 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover ${
+              isLocked ? 'opacity-65' : ''
+            }`}
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span
+                className={`truncate text-body-medium font-medium ${
+                  isLocked ? 'text-on-surface-variant' : 'text-on-surface'
+                }`}
+              >
+                {champion.name}
+              </span>
+              {isAdded && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small bg-secondary-container px-1.5 py-0.5 text-label-small text-on-secondary-container">
+                  <Icon name="check" size={12} />
+                  <span>Added</span>
+                </span>
+              )}
+              {isLocked && (
+                <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
+                  <Icon name="lock" size={12} />
+                  <span>Locked · G{lockedGameNumber}</span>
+                </span>
+              )}
+            </span>
+
+            {stat !== null && (
+              <span className="mt-0.5 block text-label-small tabular-nums text-on-surface-variant">
+                <span aria-hidden="true">
+                  {stat.games} {stat.games === 1 ? 'game' : 'games'}
+                  {' · '}
+                  {formatTendencyRecord(stat.games, stat.wins)}
+                  {delta !== null && (
+                    <>
+                      {' · '}
+                      <span className={getDeltaColorClass(delta)}>
+                        {formatPickerDeltaDisplay(delta)}
+                      </span>
+                    </>
+                  )}
+                </span>
+                <span className="sr-only">
+                  {formatPickerStatsSrText(stat, delta)}
+                </span>
+              </span>
+            )}
+          </span>
+        </button>
+      </li>
+    )
+  }
 
   const trimmedQuery = query.trim()
   const emptyStateMessage =
@@ -639,19 +782,48 @@ function PoolCellSheetContent({
 
           {isLinked && statsSummaryLine !== null && (
             <div className="space-y-2 border-t border-outline-variant pt-2 pb-1">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="min-w-0 text-label-medium text-on-surface-variant">
-                  {statsSummaryLine}
-                </p>
-                <Button
-                  variant="text"
-                  aria-expanded={changeOpen}
-                  aria-controls={changeControlsId}
-                  onClick={() => setChangeOpen((current) => !current)}
-                  className="shrink-0"
-                >
-                  Change
-                </Button>
+              <div ref={statsInfoContainerRef} className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="min-w-0 text-label-medium text-on-surface-variant">
+                    {statsSummaryLine}
+                  </p>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="text"
+                      aria-expanded={changeOpen}
+                      aria-controls={changeControlsId}
+                      onClick={() => setChangeOpen((current) => !current)}
+                    >
+                      Change
+                    </Button>
+                    <IconButton
+                      icon="info"
+                      size="compact"
+                      label="About stats"
+                      aria-expanded={statsInfoOpen}
+                      aria-controls={statsInfoId}
+                      onClick={() =>
+                        setStatsInfoOpen(
+                          (current) =>
+                            reduceInfoToggletip(current, { type: 'toggle' })
+                              .open,
+                        )
+                      }
+                    />
+                  </div>
+                </div>
+
+                {statsInfoOpen && (
+                  <div
+                    id={statsInfoId}
+                    role="region"
+                    aria-label="About stats"
+                    className="rounded-medium border border-outline bg-surface-container-high p-3 text-body-small text-on-surface-variant shadow-level-2"
+                  >
+                    pts: win rate points compared with this team&apos;s overall
+                    win rate.
+                  </div>
+                )}
               </div>
 
               {changeOpen && (
@@ -693,44 +865,41 @@ function PoolCellSheetContent({
                       </FilterChip>
                     </div>
                   )}
+                  <div
+                    role="group"
+                    aria-label="Role scope"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    <FilterChip
+                      selected={roleScope === 'cell-role'}
+                      onClick={() => setRoleScope('cell-role')}
+                    >
+                      This role
+                    </FilterChip>
+                    <FilterChip
+                      selected={roleScope === 'all-roles'}
+                      onClick={() => setRoleScope('all-roles')}
+                    >
+                      All roles
+                    </FilterChip>
+                  </div>
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <div
-                  role="group"
-                  aria-label="Role scope"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
+              <div
+                role="group"
+                aria-label="Sort champions"
+                className="flex flex-wrap items-center gap-1.5"
+              >
+                {PICKER_SORT_OPTIONS.map((option) => (
                   <FilterChip
-                    selected={roleScope === 'cell-role'}
-                    onClick={() => setRoleScope('cell-role')}
+                    key={option.value}
+                    selected={sortMode === option.value}
+                    onClick={() => setSortMode(option.value)}
                   >
-                    This role
+                    {option.label}
                   </FilterChip>
-                  <FilterChip
-                    selected={roleScope === 'all-roles'}
-                    onClick={() => setRoleScope('all-roles')}
-                  >
-                    All roles
-                  </FilterChip>
-                </div>
-
-                <div
-                  role="group"
-                  aria-label="Sort champions"
-                  className="flex flex-wrap items-center gap-1.5"
-                >
-                  {PICKER_SORT_OPTIONS.map((option) => (
-                    <FilterChip
-                      key={option.value}
-                      selected={sortMode === option.value}
-                      onClick={() => setSortMode(option.value)}
-                    >
-                      {option.label}
-                    </FilterChip>
-                  ))}
-                </div>
+                ))}
               </div>
             </div>
           )}
@@ -745,87 +914,42 @@ function PoolCellSheetContent({
           <p className="rounded-medium bg-surface-container px-4 py-8 text-center text-body-medium text-on-surface-variant">
             {emptyStateMessage}
           </p>
-        ) : sortedPickerEntries !== null ? (
-          <section aria-label="Pool champion picker">
-            <ul className="divide-y divide-outline-variant">
-              {sortedPickerEntries.map(({ champion, stat, delta }) => {
-                const isAdded = cellChampionIds.has(champion.id)
-                const tileStatus: ChampionTileStatus = isAdded
-                  ? { kind: 'added', team: cell.team }
-                  : { kind: 'available' }
-                const lockedGameNumber = lockGameMap.get(champion.id)
-                const isLocked = lockedGameNumber !== undefined
+        ) : groupedPickerEntries !== null ? (
+          <div aria-label="Pool champion picker" className="space-y-4">
+            {groupedPickerEntries.played.length > 0 && (
+              <section
+                aria-labelledby={playedHeadingId}
+                data-picker-group="played"
+              >
+                <h3
+                  id={playedHeadingId}
+                  className="pt-1 pb-1 text-label-small text-on-surface-variant"
+                >
+                  {formatPlayedGroupHeading(roleScope, cell.role)}
+                </h3>
+                <ul className="divide-y divide-outline-variant">
+                  {groupedPickerEntries.played.map(renderPickerStatRow)}
+                </ul>
+              </section>
+            )}
 
-                return (
-                  <li key={champion.id} data-picker-stat-row="">
-                    <button
-                      type="button"
-                      onClick={() => handleTileClick(champion, tileStatus)}
-                      className="state-layer focus-ring-inset flex min-h-12 w-full cursor-pointer items-center gap-2.5 px-1.5 py-2 text-left"
-                    >
-                      <img
-                        src={champion.iconUrl}
-                        alt=""
-                        aria-hidden="true"
-                        loading="lazy"
-                        width={28}
-                        height={28}
-                        className={`h-7 w-7 shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-high object-cover ${
-                          isLocked ? 'opacity-65' : ''
-                        }`}
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                          <span
-                            className={`truncate text-body-medium font-medium ${
-                              isLocked
-                                ? 'text-on-surface-variant'
-                                : 'text-on-surface'
-                            }`}
-                          >
-                            {champion.name}
-                          </span>
-                          {isAdded && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small bg-secondary-container px-1.5 py-0.5 text-label-small text-on-secondary-container">
-                              <Icon name="check" size={12} />
-                              <span>Added</span>
-                            </span>
-                          )}
-                          {isLocked && (
-                            <span className="inline-flex shrink-0 items-center gap-0.5 rounded-small border border-outline-variant bg-surface-container-high px-1.5 py-0.5 text-label-small text-on-surface-variant">
-                              <Icon name="lock" size={12} />
-                              <span>Locked · G{lockedGameNumber}</span>
-                            </span>
-                          )}
-                        </span>
-
-                        {stat !== null && (
-                          <span className="mt-0.5 block text-label-small tabular-nums text-on-surface-variant">
-                            <span aria-hidden="true">
-                              {stat.games} {stat.games === 1 ? 'game' : 'games'}
-                              {' · '}
-                              {formatTendencyRecord(stat.games, stat.wins)}
-                              {delta !== null && (
-                                <>
-                                  {' · '}
-                                  <span className={getDeltaColorClass(delta)}>
-                                    {delta.display}
-                                  </span>
-                                </>
-                              )}
-                            </span>
-                            <span className="sr-only">
-                              {formatPickerStatsSrText(stat, delta)}
-                            </span>
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+            {groupedPickerEntries.unplayed.length > 0 && (
+              <section
+                aria-labelledby={unplayedHeadingId}
+                data-picker-group="unplayed"
+              >
+                <h3
+                  id={unplayedHeadingId}
+                  className="pt-1 pb-1 text-label-small text-on-surface-variant"
+                >
+                  {formatUnplayedGroupHeading(roleScope, cell.role)}
+                </h3>
+                <ul className="divide-y divide-outline-variant">
+                  {groupedPickerEntries.unplayed.map(renderPickerStatRow)}
+                </ul>
+              </section>
+            )}
+          </div>
         ) : (
           <section aria-label="Pool champion picker">
             <ul className={CHAMPION_GRID_LIST_CLASSES}>
@@ -876,6 +1000,7 @@ export function PoolCellSheet({
   initialRoleScope = 'cell-role',
   initialSortMode = 'most-played',
   initialChangeOpen = false,
+  initialStatsInfoOpen = false,
   onClose,
   onMissingTriggerFocus,
   onAddChampion,
@@ -931,6 +1056,7 @@ export function PoolCellSheet({
           initialRoleScope={initialRoleScope}
           initialSortMode={initialSortMode}
           initialChangeOpen={initialChangeOpen}
+          initialStatsInfoOpen={initialStatsInfoOpen}
           onRequestClose={() => closeDialogRef.current?.()}
           onAddChampion={onAddChampion}
           onRemoveChampion={onRemoveChampion}

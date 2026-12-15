@@ -197,17 +197,23 @@ describe('PoolCellSheet scouting stats', () => {
       />,
     )
 
-    // Summary line, Change button (aria-expanded=false), role scope & sort chips
+    // Summary line, Change button (collapsed -> This role / All roles hidden inside Change), Sort chips visible
     expect(htmlTop).toContain('Stats: All patches · Top')
     expect(htmlTop).toContain('aria-expanded="false"')
     expect(htmlTop).toContain('>Change<')
-    expect(htmlTop).toContain('>This role<')
-    expect(htmlTop).toContain('>All roles<')
+    expect(htmlTop).not.toContain('>This role<')
+    expect(htmlTop).not.toContain('>All roles<')
     expect(htmlTop).toContain('>Most played<')
     expect(htmlTop).toContain('>Win rate<')
     expect(htmlTop).toContain('>Name<')
 
-    // Rumble (5 games, 4-1 -> 80% vs 75% team -> +5) is first, Ornn (3 games, 2-1) second, zero-game champs last with no stats
+    // Two separate lists with their own headings
+    expect(htmlTop).toContain('data-picker-group="played"')
+    expect(htmlTop).toContain('Recorded games in Top')
+    expect(htmlTop).toContain('data-picker-group="unplayed"')
+    expect(htmlTop).toContain('No recorded games in Top')
+
+    // Rumble (5 games, 4-1 -> 80% vs 75% team -> +5 pts) is first, Ornn (3 games, 2-1) second, zero-game champs in unplayed group
     const rows =
       htmlTop.match(/<li[^>]*data-picker-stat-row=""[^>]*>[\s\S]*?<\/li>/g) ??
       []
@@ -216,7 +222,7 @@ describe('PoolCellSheet scouting stats', () => {
     expect(rows[0]).toContain('Locked · G1')
     expect(rows[0]).toContain('5 games')
     expect(rows[0]).toContain('4–1 · 80%')
-    expect(rows[0]).toContain('>+5<')
+    expect(rows[0]).toContain('>+5 pts<')
     expect(rows[0]).toContain(
       ', 5 games, 4 wins 1 loss, 5 points above team average',
     )
@@ -226,12 +232,35 @@ describe('PoolCellSheet scouting stats', () => {
     expect(rows[1]).toContain('3 games')
     expect(rows[1]).toContain('2–1')
 
-    // Zero-game champion (Ahri in Top cell) appears at end with NO stats
+    // Zero-game champion (Ahri in Top cell) appears in unplayed list with NO stats
     const ahriTopRow = rows.find((row) => row.includes('Ahri'))!
     expect(ahriTopRow).not.toContain('games')
     expect(ahriTopRow).not.toContain('wins')
 
-    // "All roles" widens count: Ahri now shows 8 games, Rumble widens from 5 (Top) to 8 (5 Top + 3 Jungle)
+    // Summary line info toggletip explains "pts" when opened
+    const htmlInfoOpen = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={DEFAULT_SCOUTING_FILTER}
+        initialStatsInfoOpen
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(htmlInfoOpen).toContain(
+      'pts: win rate points compared with this team&#x27;s overall win rate.',
+    )
+
+    // Opening Change reveals This role / All roles; All roles updates summary line and unplayed heading
     const htmlAllRoles = renderToStaticMarkup(
       <PoolCellSheet
         cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
@@ -245,18 +274,73 @@ describe('PoolCellSheet scouting stats', () => {
         scoutingContext={scoutingContext}
         scoutingFilter={DEFAULT_SCOUTING_FILTER}
         initialRoleScope="all-roles"
+        initialChangeOpen
         onClose={vi.fn()}
         onAddChampion={vi.fn(() => true)}
         onRemoveChampion={vi.fn()}
       />,
     )
+    expect(htmlAllRoles).toContain('>This role<')
+    expect(htmlAllRoles).toContain('>All roles<')
     expect(htmlAllRoles).toContain('Stats: All patches · All roles')
+    expect(htmlAllRoles).toContain('Recorded games in this window')
+    expect(htmlAllRoles).toContain('No recorded games in this window')
     const allRolesRows =
       htmlAllRoles.match(
         /<li[^>]*data-picker-stat-row=""[^>]*>[\s\S]*?<\/li>/g,
       ) ?? []
     const ahriAllRow = allRolesRows.find((row) => row.includes('Ahri'))!
     expect(ahriAllRow).toContain('8 games')
+    expect(ahriAllRow).toContain('>±0<')
+
+    // Empty-group hiding:
+    // 1. Only unplayed champions -> played section & heading are hidden
+    const onlyUnplayedHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG.filter((c) => c.id === 'Zed')}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={DEFAULT_SCOUTING_FILTER}
+        initialSortMode="name"
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(onlyUnplayedHtml).not.toContain('data-picker-group="played"')
+    expect(onlyUnplayedHtml).not.toContain('Recorded games in Top')
+    expect(onlyUnplayedHtml).toContain('data-picker-group="unplayed"')
+    expect(onlyUnplayedHtml).toContain('No recorded games in Top')
+
+    // 2. Only played champions -> unplayed section & heading are hidden
+    const onlyPlayedHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG.filter((c) => c.id === 'Rumble' || c.id === 'Ornn')}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        scoutingContext={scoutingContext}
+        scoutingFilter={DEFAULT_SCOUTING_FILTER}
+        initialSortMode="name"
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(onlyPlayedHtml).toContain('data-picker-group="played"')
+    expect(onlyPlayedHtml).toContain('Recorded games in Top')
+    expect(onlyPlayedHtml).not.toContain('data-picker-group="unplayed"')
+    expect(onlyPlayedHtml).not.toContain('No recorded games in Top')
   })
 
   it('syncs shared window and roster filter both ways between TeamTendenciesPanel and PoolCellSheet', () => {

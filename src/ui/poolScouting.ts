@@ -29,6 +29,48 @@ export interface PickerChampionEntry {
   delta: VsTeamDelta | null
 }
 
+export interface PickerChampionGroups {
+  played: PickerChampionEntry[]
+  unplayed: PickerChampionEntry[]
+}
+
+export function splitPickerChampionEntries(
+  entries: readonly PickerChampionEntry[],
+): PickerChampionGroups {
+  const played: PickerChampionEntry[] = []
+  const unplayed: PickerChampionEntry[] = []
+  for (const entry of entries) {
+    if (entry.stat !== null) {
+      played.push(entry)
+    } else {
+      unplayed.push(entry)
+    }
+  }
+  return { played, unplayed }
+}
+
+export function formatPlayedGroupHeading(
+  roleScope: PickerRoleScope,
+  cellRole: Role,
+): string {
+  return roleScope === 'cell-role'
+    ? `Recorded games in ${cellRole}`
+    : 'Recorded games in this window'
+}
+
+export function formatUnplayedGroupHeading(
+  roleScope: PickerRoleScope,
+  cellRole: Role,
+): string {
+  return roleScope === 'cell-role'
+    ? `No recorded games in ${cellRole}`
+    : 'No recorded games in this window'
+}
+
+export function formatPickerDeltaDisplay(delta: VsTeamDelta): string {
+  return delta.kind === 'neutral' ? delta.display : `${delta.display} pts`
+}
+
 export function getWindowSummaryLabel(
   window: TendencyTimeWindow,
   mode: TendencyWindowMode,

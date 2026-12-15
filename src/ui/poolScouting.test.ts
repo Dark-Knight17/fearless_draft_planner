@@ -5,10 +5,14 @@ import type { ImportedGame, ImportedSeries, ImportedTeam } from '../data/seriesI
 import { getVsTeamDelta } from '../data/teamTendencies'
 import {
   buildPickerTeamTendencies,
+  formatPickerDeltaDisplay,
   formatPickerStatsSrText,
   formatPickerStatsSummary,
+  formatPlayedGroupHeading,
+  formatUnplayedGroupHeading,
   getOpponentGamesByChampionId,
   sortPickerChampions,
+  splitPickerChampionEntries,
 } from './poolScouting'
 import { buildLinkedScoutingContext } from './scoutingFilter'
 
@@ -92,6 +96,23 @@ describe('poolScouting helpers', () => {
     // Example from spec: Rumble, 13 games, 6 wins 7 losses, 11 points above team average (46.15% vs 35%)
     const delta = getVsTeamDelta(13, 6, 100, 35)
     expect(delta?.display).toBe('+11')
+    expect(formatPickerDeltaDisplay(delta!)).toBe('+11 pts')
+    expect(formatPickerDeltaDisplay(getVsTeamDelta(10, 4, 100, 44)!)).toBe(
+      '−4 pts',
+    )
+    expect(formatPickerDeltaDisplay(getVsTeamDelta(10, 5, 100, 50)!)).toBe('±0')
+    expect(formatPlayedGroupHeading('cell-role', 'Top')).toBe(
+      'Recorded games in Top',
+    )
+    expect(formatUnplayedGroupHeading('cell-role', 'Top')).toBe(
+      'No recorded games in Top',
+    )
+    expect(formatPlayedGroupHeading('all-roles', 'Top')).toBe(
+      'Recorded games in this window',
+    )
+    expect(formatUnplayedGroupHeading('all-roles', 'Top')).toBe(
+      'No recorded games in this window',
+    )
     expect(
       formatPickerStatsSrText(
         {
@@ -287,6 +308,18 @@ describe('poolScouting helpers', () => {
     expect(byName.map((e) => e.champion.id)).toEqual([
       'Ornn',
       'Rumble',
+      'Ahri',
+      'Jinx',
+      'Nautilus',
+      'Vi',
+      'Zed',
+    ])
+    const splitByName = splitPickerChampionEntries(byName)
+    expect(splitByName.played.map((e) => e.champion.id)).toEqual([
+      'Ornn',
+      'Rumble',
+    ])
+    expect(splitByName.unplayed.map((e) => e.champion.id)).toEqual([
       'Ahri',
       'Jinx',
       'Nautilus',
