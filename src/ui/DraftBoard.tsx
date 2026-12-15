@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Champion } from '../data/championParser'
 import type { SavedDraft } from '../data/seriesStorage'
 import { getLockedChampions, recordGame } from '../engine/rules'
@@ -58,6 +58,8 @@ export interface DraftBoardProps {
   isActive?: boolean
   initialDraft?: DraftState
   initialStatusMessage?: string | null
+  autoFocusFirstTurn?: boolean
+  onDidAutoFocusFirstTurn?: () => void
   onDraftChange?: (draft: SavedDraft) => void
   onRecordGame: (nextSeries: Series, announcement: string) => void
 }
@@ -95,6 +97,8 @@ export function DraftBoard({
   isActive = true,
   initialDraft,
   initialStatusMessage = null,
+  autoFocusFirstTurn = false,
+  onDidAutoFocusFirstTurn,
   onDraftChange,
   onRecordGame,
 }: DraftBoardProps) {
@@ -120,6 +124,17 @@ export function DraftBoard({
   const toolbarRef = useRef<HTMLDivElement>(null)
 
   usePinnedStackHeight(pinnedStackRef, toolbarRef)
+
+  useEffect(() => {
+    if (!autoFocusFirstTurn) {
+      return
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      selectedSlotButtonRef.current?.focus()
+      onDidAutoFocusFirstTurn?.()
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [autoFocusFirstTurn, onDidAutoFocusFirstTurn])
   const {
     collapsed: isBoardCollapsed,
     handleSearchFocus,

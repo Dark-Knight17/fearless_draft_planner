@@ -12,7 +12,13 @@ import {
   unregisterOpenDialog,
 } from './useHasOpenDialog'
 
-export type DialogCloseRef = { current: (() => void) | null }
+export interface DialogCloseOptions {
+  skipFocusRestore?: boolean
+}
+
+export type DialogCloseRef = {
+  current: ((options?: DialogCloseOptions) => void) | null
+}
 
 export interface DialogShellProps {
   open: boolean
@@ -155,18 +161,23 @@ export function DialogShell({
     })
   }, [])
 
-  const closeDialog = useCallback(() => {
-    const dialog = dialogRef.current
-    if (dialog) {
-      unregisterOpenDialog(dialog)
-      if (dialog.open) {
-        dialog.close()
+  const closeDialog = useCallback(
+    (options?: DialogCloseOptions) => {
+      const dialog = dialogRef.current
+      if (dialog) {
+        unregisterOpenDialog(dialog)
+        if (dialog.open) {
+          dialog.close()
+        }
       }
-    }
-    unlockPageScroll()
-    onClose()
-    restoreFocus()
-  }, [onClose, restoreFocus, unlockPageScroll])
+      unlockPageScroll()
+      onClose()
+      if (!options?.skipFocusRestore) {
+        restoreFocus()
+      }
+    },
+    [onClose, restoreFocus, unlockPageScroll],
+  )
 
   function handleKeyDown(event: KeyboardEvent<HTMLDialogElement>) {
     const dialog = dialogRef.current

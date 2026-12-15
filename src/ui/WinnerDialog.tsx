@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import type { Team } from '../engine/types'
 import { Button } from './Button'
-import { DialogShell } from './DialogShell'
+import { DialogShell, type DialogCloseOptions } from './DialogShell'
 import { RecordGameBar } from './RecordGameBar'
 import { TeamMarker } from './TeamMarker'
 import { acceptWinnerChoice } from './winnerChoice'
@@ -21,7 +21,9 @@ export function WinnerDialog({
 }: WinnerDialogProps) {
   const [open, setOpen] = useState(false)
   const acceptedChoiceRef = useRef(false)
-  const closeDialogRef = useRef<(() => void) | null>(null)
+  const closeDialogRef = useRef<((options?: DialogCloseOptions) => void) | null>(
+    null,
+  )
 
   function openDialog() {
     acceptedChoiceRef.current = false
@@ -38,7 +40,7 @@ export function WinnerDialog({
     if (acceptedChoice === null || closeDialog === null) return
 
     acceptedChoiceRef.current = true
-    closeDialog()
+    closeDialog({ skipFocusRestore: true })
     onRecord(acceptedChoice)
   }
 

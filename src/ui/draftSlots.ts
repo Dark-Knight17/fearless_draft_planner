@@ -210,6 +210,10 @@ function findNextEmptySlot(
   return null
 }
 
+export function getFirstTurnSlot(firstPick: Team): DraftSlot {
+  return { team: firstPick, kind: 'ban', index: 0 }
+}
+
 export function createInitialDraftState(firstPick: Team = 'team1'): DraftState {
   return {
     picks: {
@@ -221,7 +225,7 @@ export function createInitialDraftState(firstPick: Team = 'team1'): DraftState {
       team2: createEmptyFiveSlots(),
     },
     firstPick,
-    selectedSlot: null,
+    selectedSlot: getFirstTurnSlot(firstPick),
   }
 }
 
@@ -267,8 +271,22 @@ export function draftSlotsReducer(
       }
     }
 
-    case 'setFirstPick':
-      return { ...state, firstPick: action.team }
+    case 'setFirstPick': {
+      const previousFirstTurn = getFirstTurnSlot(state.firstPick)
+      const isAtDefaultFirstTurn =
+        !hasAnyFilledSlot(state) &&
+        state.selectedSlot !== null &&
+        state.selectedSlot.team === previousFirstTurn.team &&
+        state.selectedSlot.kind === previousFirstTurn.kind &&
+        state.selectedSlot.index === previousFirstTurn.index
+      return {
+        ...state,
+        firstPick: action.team,
+        ...(isAtDefaultFirstTurn
+          ? { selectedSlot: getFirstTurnSlot(action.team) }
+          : {}),
+      }
+    }
 
     case 'assignChampion': {
       if (getUsedChampionIds(state).has(action.championId)) {

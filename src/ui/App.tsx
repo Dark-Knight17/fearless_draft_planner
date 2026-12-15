@@ -59,7 +59,11 @@ import { SnackbarHost } from './SnackbarHost'
 import { TopAppBar } from './TopAppBar'
 import { snackbarReducer } from './snackbarReducer'
 import { buildDemoScenario } from './demoScenario'
-import { resolveFirstPick } from './draftSlots'
+import {
+  getFirstTurnSlot,
+  hasAnyFilledSlot,
+  resolveFirstPick,
+} from './draftSlots'
 import type { DraftState } from './draftSlots'
 import { createInitialPoolState, poolBoardReducer } from './poolBoard'
 import type { PoolAction, PoolsByTeam } from './poolBoard'
@@ -149,19 +153,28 @@ function loadInitialSession(): InitialSession {
       (loadedPools.error.code === 'CorruptedData' ||
         loadedPools.error.code === 'WrongVersion')
 
+    const resolvedFirstPick = resolveFirstPick(
+      loaded.value.draft.firstPick,
+      loaded.value.series,
+      loaded.value.series.games.length + 1,
+    )
+    const restoredDraftBase: DraftState = {
+      picks: loaded.value.draft.picks,
+      bans: loaded.value.draft.bans,
+      firstPick: resolvedFirstPick,
+      selectedSlot: null,
+    }
+    const initialSelectedSlot = hasAnyFilledSlot(restoredDraftBase)
+      ? null
+      : getFirstTurnSlot(resolvedFirstPick)
+
     return {
       storage,
       series: loaded.value.series,
       linkedTeamIds: normalizeLinkedTeamIds(loaded.value.linkedTeamIds),
       restoredDraft: {
-        picks: loaded.value.draft.picks,
-        bans: loaded.value.draft.bans,
-        firstPick: resolveFirstPick(
-          loaded.value.draft.firstPick,
-          loaded.value.series,
-          loaded.value.series.games.length + 1,
-        ),
-        selectedSlot: null,
+        ...restoredDraftBase,
+        selectedSlot: initialSelectedSlot,
       },
       pools:
         loadedPools.ok && loadedPools.value !== null
@@ -240,6 +253,7 @@ export function App() {
   const [seriesSettingsOpen, setSeriesSettingsOpen] = useState(false)
   const [seriesSettingsFocusTeam, setSeriesSettingsFocusTeam] =
     useState<Team | null>(null)
+  const [autoFocusFirstTurn, setAutoFocusFirstTurn] = useState(false)
   const [poolState, dispatchPool] = useReducer(
     poolBoardReducer,
     initialSession.pools,
@@ -564,12 +578,27 @@ export function App() {
     setSeries(nextSeries)
     setRestoredDraft(null)
     setStatusAnnouncement(null)
+    if (!isSeriesOver(nextSeries)) {
+      setAutoFocusFirstTurn(true)
+    } else {
+      setAutoFocusFirstTurn(false)
+      window.requestAnimationFrame(() => {
+        const mainHeading = document.querySelector('h1')
+        if (mainHeading instanceof HTMLElement) {
+          mainHeading.focus()
+        }
+      })
+    }
     showSnackbar(announcement, {
       label: 'Undo',
       onAction: () => handleUndoLastGame(nextSeries),
     })
     persistSeriesProgress(nextSeries, emptyDraft)
   }
+
+  const handleDidAutoFocusFirstTurn = useCallback(() => {
+    setAutoFocusFirstTurn(false)
+  }, [])
 
   function handleUndoLastGame(seriesToUndo?: Series | null) {
     const result = createUndoResultResolver(series)(seriesToUndo)
@@ -817,6 +846,8 @@ export function App() {
                   isActive={isDraftTabActive}
                   initialDraft={restoredDraft ?? undefined}
                   initialStatusMessage={statusAnnouncement}
+                  autoFocusFirstTurn={autoFocusFirstTurn}
+                  onDidAutoFocusFirstTurn={handleDidAutoFocusFirstTurn}
                   onDraftChange={handleDraftChange}
                   onRecordGame={handleRecordGame}
                 />
