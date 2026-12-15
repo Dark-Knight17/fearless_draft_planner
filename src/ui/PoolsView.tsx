@@ -261,7 +261,7 @@ export function PoolsView({
             championsById={championsById}
             resolver={scoutingContext.resolver}
             controlledActiveTeam={activeTeam}
-            hideTeamSwitcher
+            onActiveTeamChange={handleSelectTeam}
             selectedWindow={effectiveScoutingFilter.window}
             onWindowChange={onScoutingWindowChange}
             currentRosterOnly={effectiveScoutingFilter.currentRosterOnly}

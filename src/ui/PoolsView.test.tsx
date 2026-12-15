@@ -135,7 +135,7 @@ describe('PoolsView scouting integration', () => {
     expect(html).not.toContain('Team tendencies')
   })
 
-  it('shows fresh-series tendencies below the matrix without a duplicate switcher, uses planner locks, and handles partial links', () => {
+  it('shows fresh-series tendencies below the matrix with a synced switcher, uses planner locks, and handles partial links', () => {
     let freshSeries = createSeries(3, 'Custom Hawks', 'Custom Harbor')
     const recorded = recordGame(freshSeries, {
       gameNumber: 1,
@@ -168,7 +168,7 @@ describe('PoolsView scouting integration', () => {
       championsById: CHAMPIONS_BY_ID,
     })
 
-    // Active team = team1 (linked) -> shows tendencies panel with no duplicate team switcher, all 4 games (no cutoff), Game 2 availability, Rumble locked from Game 1
+    // Active team = team1 (linked) -> shows tendencies panel WITH synced team switcher, all 4 games (no cutoff), Game 2 availability, Rumble locked from Game 1
     const team1Html = renderToStaticMarkup(
       <PoolsView
         series={freshSeries}
@@ -184,12 +184,20 @@ describe('PoolsView scouting integration', () => {
       />,
     )
     expect(team1Html).toContain('Team tendencies')
-    expect(team1Html).not.toContain('aria-label="Select team tendencies"')
+    expect(team1Html).toContain('aria-label="Select team pool"')
+    expect(team1Html).toContain('aria-label="Select team tendencies"')
+    const team1CheckedRadios = (
+      team1Html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []
+    ).filter((tag) => tag.includes('checked'))
+    expect(team1CheckedRadios).toHaveLength(2)
+    expect(team1CheckedRadios.every((tag) => tag.includes('value="team1"'))).toBe(
+      true,
+    )
     expect(team1Html).toContain('Availability for Game 2 of this series')
     expect(team1Html).toContain('Based on 4 games')
     expect(team1Html).toContain('Locked in this series')
 
-    // Active team = team2 (unlinked) -> shows unlinked message + Link team button, AND Opp 3 tag for team1's Rumble in team2's matrix!
+    // Active team = team2 (unlinked) -> both switchers stay synced on team2, shows unlinked message + Link team button, AND Opp 3 tag for team1's Rumble in team2's matrix!
     const team2Html = renderToStaticMarkup(
       <PoolsView
         series={freshSeries}
@@ -203,6 +211,15 @@ describe('PoolsView scouting integration', () => {
         onOpenSeriesSettings={vi.fn()}
         onPoolAction={vi.fn()}
       />,
+    )
+    expect(team2Html).toContain('aria-label="Select team pool"')
+    expect(team2Html).toContain('aria-label="Select team tendencies"')
+    const team2CheckedRadios = (
+      team2Html.match(/<input[^>]*type="radio"[^>]*>/g) ?? []
+    ).filter((tag) => tag.includes('checked'))
+    expect(team2CheckedRadios).toHaveLength(2)
+    expect(team2CheckedRadios.every((tag) => tag.includes('value="team2"'))).toBe(
+      true,
     )
     expect(team2Html).toContain(
       'This team isn&#x27;t linked to the loaded data',

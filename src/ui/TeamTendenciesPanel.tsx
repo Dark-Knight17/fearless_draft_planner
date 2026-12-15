@@ -2,11 +2,15 @@ import {
   Fragment,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
 import type { Champion } from '../data/championParser'
 import type { ChampionNameResolver } from '../data/championResolver'
 import { CHAMPION_ROLES } from '../data/championRoles'
@@ -116,6 +120,7 @@ export interface TeamTendenciesPanelProps {
   scoutingContext?: SeriesScoutingContext | null
   plannerSeries?: Series
   controlledActiveTeam?: Team
+  onActiveTeamChange?: (team: Team) => void
   hideTeamSwitcher?: boolean
   onOpenSeriesSettings?: (team?: Team) => void
   dataLoadProps?: ScoutingDataLoadProps
@@ -871,6 +876,7 @@ export function TeamTendenciesPanel({
   scoutingContext = null,
   plannerSeries,
   controlledActiveTeam,
+  onActiveTeamChange,
   hideTeamSwitcher = false,
   onOpenSeriesSettings,
   dataLoadProps,
@@ -899,6 +905,8 @@ export function TeamTendenciesPanel({
   const sortLabelId = useId()
   const roleLabelId = useId()
   const infoContainerRef = useRef<HTMLDivElement | null>(null)
+  const panelHeaderRef = useRef<HTMLDivElement | null>(null)
+  const pendingHeaderTopRef = useRef<number | null>(null)
 
   const isPoolsMode = scoutingContext !== null && plannerSeries !== undefined
 
@@ -937,6 +945,37 @@ export function TeamTendenciesPanel({
   const [internalActiveTeam, setInternalActiveTeam] =
     useState<Team>(initialActiveTeam)
   const activeTeam = controlledActiveTeam ?? internalActiveTeam
+
+  function handleSelectTeamFromPanelHeader(nextTeam: Team) {
+    if (nextTeam === activeTeam) {
+      return
+    }
+    if (panelHeaderRef.current !== null && typeof window !== 'undefined') {
+      pendingHeaderTopRef.current =
+        panelHeaderRef.current.getBoundingClientRect().top
+    }
+    if (onActiveTeamChange !== undefined) {
+      onActiveTeamChange(nextTeam)
+    } else {
+      setInternalActiveTeam(nextTeam)
+    }
+  }
+
+  useIsomorphicLayoutEffect(() => {
+    const previousTop = pendingHeaderTopRef.current
+    if (previousTop === null) {
+      return
+    }
+    pendingHeaderTopRef.current = null
+    const header = panelHeaderRef.current
+    if (header === null) {
+      return
+    }
+    const deltaY = header.getBoundingClientRect().top - previousTop
+    if (Math.abs(deltaY) > 0.5) {
+      window.scrollBy(0, deltaY)
+    }
+  }, [activeTeam])
   const [selectedGameNumber, setSelectedGameNumber] = useState<number>(() =>
     gameNumbers.includes(initialSelectedGame)
       ? initialSelectedGame
@@ -1279,18 +1318,76 @@ export function TeamTendenciesPanel({
     [activeTeamData.split.locked, selectedRole, selectedSort],
   )
 
+  const switcherTeam1Label = isPoolsMode
+    ? plannerSeries.team1Name
+    : (team1?.name ?? '')
+  const switcherTeam2Label = isPoolsMode
+    ? plannerSeries.team2Name
+    : (team2?.name ?? '')
+  const showHeaderSwitcher =
+    !hideTeamSwitcher &&
+    (isPoolsMode || (team1 !== null && team2 !== null))
+
+  const team1TabId = `${teamTabsBaseId}-tab-team1`
+  const team2TabId = `${teamTabsBaseId}-tab-team2`
+  const team1PanelId = `${teamTabsBaseId}-panel-team1`
+  const team2PanelId = `${teamTabsBaseId}-panel-team2`
+  const activeTabId = activeTeam === 'team1' ? team1TabId : team2TabId
+  const activePanelId = activeTeam === 'team1' ? team1PanelId : team2PanelId
+
+  function renderHeaderSwitcher() {
+    if (!showHeaderSwitcher) {
+      return null
+    }
+    return (
+      <div
+        data-tendencies-team-switcher=""
+        className="order-3 basis-full medium:order-2 medium:basis-auto"
+      >
+        <ConnectedButtonGroup
+          name={`${teamTabsBaseId}-team`}
+          mode={isPoolsMode ? undefined : 'tabs'}
+          ariaLabel="Select team tendencies"
+          options={[
+            {
+              value: 'team1',
+              label: switcherTeam1Label,
+              accent: 'team1',
+              id: isPoolsMode ? undefined : team1TabId,
+              controlsId: isPoolsMode ? undefined : team1PanelId,
+            },
+            {
+              value: 'team2',
+              label: switcherTeam2Label,
+              accent: 'team2',
+              id: isPoolsMode ? undefined : team2TabId,
+              controlsId: isPoolsMode ? undefined : team2PanelId,
+            },
+          ]}
+          value={activeTeam}
+          onChange={handleSelectTeamFromPanelHeader}
+        />
+      </div>
+    )
+  }
+
   if (isPoolsMode && activeResolution !== null && activeResolution.status !== 'ready') {
     const activeDisplayName =
       activeTeam === 'team1' ? plannerSeries.team1Name : plannerSeries.team2Name
     return (
       <section aria-labelledby={sectionHeadingId} className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div
+          ref={panelHeaderRef}
+          data-tendencies-header=""
+          className="flex flex-wrap items-center gap-2"
+        >
           <h3
             id={sectionHeadingId}
             className="mr-auto text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
           >
             Team tendencies
           </h3>
+          {renderHeaderSwitcher()}
         </div>
 
         {activeResolution.status === 'unlinked' && (
@@ -1346,12 +1443,6 @@ export function TeamTendenciesPanel({
   }
 
   const activeTeamEntity = activeTeamData.team
-  const team1TabId = `${teamTabsBaseId}-tab-team1`
-  const team2TabId = `${teamTabsBaseId}-tab-team2`
-  const team1PanelId = `${teamTabsBaseId}-panel-team1`
-  const team2PanelId = `${teamTabsBaseId}-panel-team2`
-  const activeTabId = activeTeam === 'team1' ? team1TabId : team2TabId
-  const activePanelId = activeTeam === 'team1' ? team1PanelId : team2PanelId
 
   const activePickLimit =
     visiblePickCountByTeamId[activeTeamEntity.id] ?? initialVisiblePickCount
@@ -1433,7 +1524,11 @@ export function TeamTendenciesPanel({
     >
       <div className="flex flex-col gap-2.5">
         <div ref={infoContainerRef} className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+          <div
+            ref={panelHeaderRef}
+            data-tendencies-header=""
+            className="flex flex-wrap items-center gap-2"
+          >
             <h3
               id={sectionHeadingId}
               className="mr-auto text-label-small font-semibold tracking-wider text-on-surface-variant uppercase"
@@ -1441,33 +1536,7 @@ export function TeamTendenciesPanel({
               Team tendencies
             </h3>
 
-            {!hideTeamSwitcher && team1 !== null && team2 !== null && (
-              <div className="order-3 basis-full medium:order-2 medium:basis-auto">
-                <ConnectedButtonGroup
-                  name={`${teamTabsBaseId}-team`}
-                  mode="tabs"
-                  ariaLabel="Select team tendencies"
-                  options={[
-                    {
-                      value: 'team1',
-                      label: team1.name,
-                      accent: 'team1',
-                      id: team1TabId,
-                      controlsId: team1PanelId,
-                    },
-                    {
-                      value: 'team2',
-                      label: team2.name,
-                      accent: 'team2',
-                      id: team2TabId,
-                      controlsId: team2PanelId,
-                    },
-                  ]}
-                  value={activeTeam}
-                  onChange={setInternalActiveTeam}
-                />
-              </div>
-            )}
+            {renderHeaderSwitcher()}
 
             <div className="order-2 medium:order-3">
               <IconButton
@@ -1630,7 +1699,7 @@ export function TeamTendenciesPanel({
           </span>
           <HorizontalScrollFadeRow
             ariaLabelledBy={roleLabelId}
-            fadeTone={hideTeamSwitcher ? 'surface-container-low' : 'surface'}
+            fadeTone={isPoolsMode ? 'surface-container-low' : 'surface'}
             fadeClassName="medium:hidden"
             scrollerTestAttr="data-role-filter-row"
             scrollerClassName="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-0.5 py-2 scrollbar-none medium:flex-wrap medium:overflow-visible"
@@ -1662,9 +1731,11 @@ export function TeamTendenciesPanel({
       </div>
 
       <div
-        role={hideTeamSwitcher ? undefined : 'tabpanel'}
-        id={hideTeamSwitcher ? undefined : activePanelId}
-        aria-labelledby={hideTeamSwitcher ? undefined : activeTabId}
+        role={isPoolsMode || hideTeamSwitcher ? undefined : 'tabpanel'}
+        id={isPoolsMode || hideTeamSwitcher ? undefined : activePanelId}
+        aria-labelledby={
+          isPoolsMode || hideTeamSwitcher ? undefined : activeTabId
+        }
         className="min-w-0"
       >
         <TeamTendencyCard
