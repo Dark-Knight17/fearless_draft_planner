@@ -102,6 +102,7 @@ describe('getPoolEntryPresentation', () => {
         prio: 'Fearless Prio',
         isLocked: true,
         lockedGameNumber: 1,
+        hasOpponentTag: true,
       }),
     ]
 

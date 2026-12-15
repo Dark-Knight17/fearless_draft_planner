@@ -80,7 +80,7 @@ export function PoolCell({
             <span>Add champions</span>
           </p>
         ) : (
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+          <ul className="mt-2 flex flex-wrap items-start gap-1.5">
             {visibleEntries.map(({ championId, champion }) => (
               <PoolEntry
                 key={championId}

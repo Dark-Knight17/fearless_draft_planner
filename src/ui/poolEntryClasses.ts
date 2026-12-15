@@ -7,6 +7,7 @@ export interface PoolEntryPresentationInput {
   prio: PrioLevel
   isLocked: boolean
   lockedGameNumber?: number
+  hasOpponentTag?: boolean
 }
 
 export interface PoolEntryPresentation {
@@ -21,6 +22,9 @@ export interface PoolEntryPresentation {
 
 const BASE_CHIP_CLASSES =
   'isolate inline-flex h-8 max-w-full min-w-0 items-center gap-1 rounded-small border border-outline-variant pl-1 transition-colors duration-[var(--duration-short4)] ease-standard'
+
+const BASE_TAGGED_CHIP_CLASSES =
+  'isolate inline-flex max-w-full min-w-0 flex-col rounded-small border border-outline-variant pl-1 pb-1 transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const BASE_AVATAR_CLASSES =
   'h-6 w-6 rounded-full bg-surface-container-highest object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'
@@ -38,8 +42,10 @@ export function getPoolEntryPresentation({
   prio,
   isLocked,
   lockedGameNumber,
+  hasOpponentTag = false,
 }: PoolEntryPresentationInput): PoolEntryPresentation {
   const removeLabel = `Remove ${championName} from ${teamName} ${role} ${prio}`
+  const chipBase = hasOpponentTag ? BASE_TAGGED_CHIP_CLASSES : BASE_CHIP_CLASSES
 
   if (isLocked) {
     const lockedAccessibleLabel =
@@ -48,7 +54,7 @@ export function getPoolEntryPresentation({
         : 'Locked'
 
     return {
-      chipClasses: `${BASE_CHIP_CLASSES} bg-surface-container`,
+      chipClasses: `${chipBase} bg-surface-container`,
       avatarClasses: `${BASE_AVATAR_CLASSES} grayscale opacity-60`,
       lockBadgeClasses: LOCK_BADGE_CLASSES,
       nameClasses: `${BASE_NAME_CLASSES} text-on-surface-variant line-through`,
@@ -59,7 +65,7 @@ export function getPoolEntryPresentation({
   }
 
   return {
-    chipClasses: `${BASE_CHIP_CLASSES} bg-surface-container-high`,
+    chipClasses: `${chipBase} bg-surface-container-high`,
     avatarClasses: BASE_AVATAR_CLASSES,
     lockBadgeClasses: LOCK_BADGE_CLASSES,
     nameClasses: `${BASE_NAME_CLASSES} text-on-surface`,

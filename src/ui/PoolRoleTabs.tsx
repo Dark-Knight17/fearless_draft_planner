@@ -219,7 +219,7 @@ export function PoolRoleTabs({
                   No champions yet.
                 </p>
               ) : (
-                <ul className="mt-3 flex flex-wrap gap-1.5">
+                <ul className="mt-3 flex flex-wrap items-start gap-1.5">
                   {visibleEntries.map(({ championId, champion }) => (
                     <PoolEntry
                       key={championId}

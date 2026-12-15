@@ -263,7 +263,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     )
   })
 
-  it('keeps Opp and remove button in one non-wrapping unit, stays uniform h-8 height, and truncates only overflowing names while preserving the full accessible name', () => {
+  it('renders tagged chips as two lines with Opp on line 2, untagged chips as one line, top-aligned in cells, and preserves ellipsis and full accessible names', () => {
     const longCatalog: readonly Champion[] = [
       {
         id: 'LongChampion',
@@ -304,15 +304,18 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
         knownChampionIds={longKnownIds}
         championsById={longById}
         hasLinkedOpponent
-        opponentGamesByChampionId={new Map([['LongChampion', 9]])}
+        opponentGamesByChampionId={new Map([['LongChampion', 12]])}
         onSelectTeam={vi.fn()}
         onOpenCell={vi.fn()}
         onRemoveChampion={vi.fn()}
       />,
     )
 
-    const chipItems = html.match(/<li title="[^"]*" class="[^"]*">[\s\S]*?<\/li>/g) ?? []
-    // Two chips appear in both PoolRoleTabs (Mid isn't initial tab so only desktop table has them)
+    // Cells align chips of differing heights to the top
+    expect(html).toContain('flex flex-wrap items-start gap-1.5')
+
+    const chipItems =
+      html.match(/<li title="[^"]*" class="[^"]*">[\s\S]*?<\/li>/g) ?? []
     expect(chipItems.length).toBeGreaterThanOrEqual(2)
 
     const taggedChip = chipItems.find((chip) =>
@@ -320,30 +323,35 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     )!
     const untaggedChip = chipItems.find((chip) => chip.includes('>Koi<'))!
 
-    // Uniform single-line h-8 height (no flex-wrap or !h-auto override)
-    expect(taggedChip).toContain('h-8')
-    expect(taggedChip).not.toContain('flex-wrap')
-    expect(taggedChip).not.toContain('!h-auto')
-    expect(untaggedChip).toContain('h-8')
-
-    // Champion icon stays, champion name takes remaining width and truncates only when overflowing, full accessible name preserved
+    // Tagged chip: two-line flex-col layout with primary row (portrait, name, ×) and Opp 12 on line 2
+    expect(taggedChip).toContain('flex-col')
+    expect(taggedChip).not.toContain('data-chip-trailing')
+    const primaryRowIndex = taggedChip.indexOf('data-chip-primary-row=""')
+    const nameIndex = taggedChip.indexOf('data-chip-name=""')
+    const closeIndex = taggedChip.indexOf(
+      'aria-label="Remove Celestial Starforger from Cinder Hawks Mid High Prio"',
+    )
+    const oppTagIndex = taggedChip.indexOf('data-opponent-tag=""')
+    expect(primaryRowIndex).toBeGreaterThan(-1)
+    expect(nameIndex).toBeGreaterThan(primaryRowIndex)
+    expect(closeIndex).toBeGreaterThan(nameIndex)
+    expect(oppTagIndex).toBeGreaterThan(closeIndex)
     expect(taggedChip).toContain('https://example.test/LongChampion.png')
-    expect(taggedChip).toContain('data-chip-name=""')
     expect(taggedChip).toContain('min-w-0 flex-1 truncate')
     expect(taggedChip).toContain('>Celestial Starforger<')
     expect(taggedChip).toContain(
-      'aria-label="Remove Celestial Starforger from Cinder Hawks Mid High Prio"',
+      '<span aria-hidden="true">Opp 12</span><span class="sr-only">Opponent picked in 12 games</span>',
     )
+    expect(taggedChip).not.toContain('Opp: 12')
 
-    // Opp 9 and close button share one shrink-0 non-wrapping trailing unit
-    const trailingMatch = taggedChip.match(
-      /<span data-chip-trailing="" class="inline-flex shrink-0 items-center[^"]*">[\s\S]*?<\/span><\/li>/,
-    )
-    expect(trailingMatch).not.toBeNull()
-    expect(trailingMatch![0]).toContain('data-opponent-tag=""')
-    expect(trailingMatch![0]).toContain('>Opp 9<')
-    expect(trailingMatch![0]).toContain(
-      'aria-label="Remove Celestial Starforger from Cinder Hawks Mid High Prio"',
+    // Untagged chip: single-line h-8 layout with no second line and same ellipsis + full accessible name
+    expect(untaggedChip).toContain('h-8')
+    expect(untaggedChip).not.toContain('flex-col')
+    expect(untaggedChip).not.toContain('data-chip-primary-row')
+    expect(untaggedChip).not.toContain('data-opponent-tag')
+    expect(untaggedChip).toContain('min-w-0 flex-1 truncate')
+    expect(untaggedChip).toContain(
+      'aria-label="Remove Koi from Cinder Hawks Mid High Prio"',
     )
   })
 })
