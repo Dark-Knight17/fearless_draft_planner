@@ -201,7 +201,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
         onRemoveChampion={vi.fn()}
       />,
     )
-    expect(unlinkedHtml).not.toContain('Opponent:')
+    expect(unlinkedHtml).not.toContain('data-opponent-tag')
     expect(unlinkedHtml).not.toContain('About opponent tags')
 
     // Linked: Hero01 has 3 opponent games (tagged), Hero02 has 2 (not tagged)
@@ -226,12 +226,14 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
         onRemoveChampion={vi.fn()}
       />,
     )
-    expect(linkedClosedHtml).toContain('Opponent: 3 games')
-    expect(linkedClosedHtml).not.toContain('Opponent: 2 games')
+    expect(linkedClosedHtml).toContain(
+      '<span aria-hidden="true">Opp 3</span><span class="sr-only">Opponent picked in 3 games</span>',
+    )
+    expect(linkedClosedHtml).not.toContain('Opp 2')
     expect(linkedClosedHtml).toContain('aria-label="About opponent tags"')
     expect(linkedClosedHtml).toContain('aria-expanded="false"')
     expect(linkedClosedHtml).not.toContain(
-      'Opponent tag: the other team picked this champion in 3 or more games in the current window.',
+      'Opp 12: the other team picked this champion in 12 games, in any role, in the current window.',
     )
 
     // Info toggletip expanded shows the exact rule text
@@ -245,17 +247,19 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
         knownChampionIds={KNOWN_IDS}
         championsById={CHAMPIONS_BY_ID}
         hasLinkedOpponent
-        opponentGamesByChampionId={new Map([['Hero01', 5]])}
+        opponentGamesByChampionId={new Map([['Hero01', 12]])}
         initialOpponentInfoOpen
         onSelectTeam={vi.fn()}
         onOpenCell={vi.fn()}
         onRemoveChampion={vi.fn()}
       />,
     )
-    expect(linkedOpenHtml).toContain('Opponent: 5 games')
+    expect(linkedOpenHtml).toContain(
+      '<span aria-hidden="true">Opp 12</span><span class="sr-only">Opponent picked in 12 games</span>',
+    )
     expect(linkedOpenHtml).toContain('aria-expanded="true"')
     expect(linkedOpenHtml).toContain(
-      'Opponent tag: the other team picked this champion in 3 or more games in the current window.',
+      'Opp 12: the other team picked this champion in 12 games, in any role, in the current window.',
     )
   })
 })

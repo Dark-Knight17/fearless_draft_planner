@@ -159,8 +159,8 @@ export function PoolMatrix({
               aria-label="About opponent tags"
               className="rounded-medium border border-outline bg-surface-container-high p-3 text-body-small text-on-surface-variant shadow-level-2"
             >
-              Opponent tag: the other team picked this champion in 3 or more
-              games in the current window.
+              Opp 12: the other team picked this champion in 12 games, in any
+              role, in the current window.
             </div>
           )}
         </div>

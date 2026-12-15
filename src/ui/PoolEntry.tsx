@@ -70,7 +70,10 @@ export function PoolEntry({
           data-opponent-tag=""
           className="shrink-0 rounded-extra-small border border-outline-variant bg-surface-container-highest px-1.5 py-0.5 text-label-small tabular-nums text-on-surface-variant"
         >
-          Opponent: {opponentGames} games
+          <span aria-hidden="true">Opp {opponentGames}</span>
+          <span className="sr-only">
+            Opponent picked in {opponentGames} games
+          </span>
         </span>
       )}
 
