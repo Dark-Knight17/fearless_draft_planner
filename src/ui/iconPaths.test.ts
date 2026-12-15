@@ -20,6 +20,7 @@ const EXPECTED_ICON_NAMES: readonly IconName[] = [
   'fork_right',
   'upload_file',
   'arrow_upward',
+  'tune',
 ]
 
 describe('ICON_PATHS', () => {

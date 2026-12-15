@@ -11,6 +11,7 @@ interface TopAppBarProps {
   importSourceLabel: string | null
   isImported: boolean
   enableViewTransition?: boolean
+  onOpenSeriesSettings?: () => void
   onUndoLastGame: () => void
   onStartOver: () => void
 }
@@ -22,6 +23,7 @@ export function TopAppBar({
   importSourceLabel,
   isImported,
   enableViewTransition = false,
+  onOpenSeriesSettings,
   onUndoLastGame,
   onStartOver,
 }: TopAppBarProps) {
@@ -43,6 +45,29 @@ export function TopAppBar({
 
           {hasSeries && (
             <div className="flex shrink-0 items-center gap-1">
+              {onOpenSeriesSettings !== undefined && (
+                <>
+                  <span className="medium:hidden">
+                    <IconButton
+                      icon="tune"
+                      label="Series settings"
+                      title="Series settings"
+                      onClick={onOpenSeriesSettings}
+                      className="min-h-12 min-w-12"
+                    />
+                  </span>
+                  <span className="hidden medium:inline-flex">
+                    <Button
+                      variant="text"
+                      leadingIcon={<Icon name="tune" size={18} />}
+                      onClick={onOpenSeriesSettings}
+                    >
+                      Series settings
+                    </Button>
+                  </span>
+                </>
+              )}
+
               {series.games.length > 0 && (
                 <>
                   <span className="medium:hidden">

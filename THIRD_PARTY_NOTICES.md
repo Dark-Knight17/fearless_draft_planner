@@ -25,3 +25,4 @@ This project uses SVG path data from **Material Symbols** by Google, licensed un
 - `fork_right`
 - `upload_file`
 - `arrow_upward`
+- `tune`

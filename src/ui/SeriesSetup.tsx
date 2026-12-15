@@ -1,15 +1,24 @@
 import { useId, useState } from 'react'
+import {
+  normalizeLinkedTeamIds,
+  type LinkedTeamIds,
+} from '../data/seriesStorage'
+import type { ImportedTeamSummary } from '../data/teamDirectory'
 import type { BestOf } from '../engine/types'
 import { Button } from './Button'
 import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
+import { TeamLinkCombobox } from './TeamLinkCombobox'
 import { TextField } from './TextField'
 
 export interface SeriesSetupProps {
+  teamDirectory?: readonly ImportedTeamSummary[]
+  initialLinkedTeamIds?: LinkedTeamIds
   onStartSeries: (
     bestOf: BestOf,
     team1Name: string,
     team2Name: string,
+    linkedTeamIds?: LinkedTeamIds,
   ) => void
   onStartDemo: () => void
 }
@@ -24,13 +33,25 @@ const BEST_OF_OPTIONS: readonly {
   { value: 5, label: 'Bo5', hint: 'First to 3 wins' },
 ]
 
-export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
+export function SeriesSetup({
+  teamDirectory = [],
+  initialLinkedTeamIds,
+  onStartSeries,
+  onStartDemo,
+}: SeriesSetupProps) {
   const formatId = useId()
   const formatLegendId = `${formatId}-legend`
   const formatRadioName = `${formatId}-best-of`
   const [bestOf, setBestOf] = useState<BestOf>(3)
   const [team1Input, setTeam1Input] = useState('Team 1')
   const [team2Input, setTeam2Input] = useState('Team 2')
+  const [team1LinkedId, setTeam1LinkedId] = useState<string | null>(
+    initialLinkedTeamIds?.team1 ?? null,
+  )
+  const [team2LinkedId, setTeam2LinkedId] = useState<string | null>(
+    initialLinkedTeamIds?.team2 ?? null,
+  )
+  const dataLoaded = teamDirectory.length > 0
   const selectedFormat = BEST_OF_OPTIONS.find(
     (option) => option.value === bestOf,
   )
@@ -39,7 +60,11 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
     event.preventDefault()
     const resolvedTeam1 = team1Input.trim() || 'Team 1'
     const resolvedTeam2 = team2Input.trim() || 'Team 2'
-    onStartSeries(bestOf, resolvedTeam1, resolvedTeam2)
+    const linkedTeamIds = normalizeLinkedTeamIds({
+      team1: team1LinkedId ?? undefined,
+      team2: team2LinkedId ?? undefined,
+    })
+    onStartSeries(bestOf, resolvedTeam1, resolvedTeam2, linkedTeamIds)
   }
 
   return (
@@ -82,21 +107,43 @@ export function SeriesSetup({ onStartSeries, onStartDemo }: SeriesSetupProps) {
         </div>
 
         <div className="grid gap-4 medium:grid-cols-2">
-          <TextField
-            label="Team 1 name"
-            value={team1Input}
-            onChange={setTeam1Input}
-            placeholder="Team 1"
-            maxLength={40}
-          />
+          <div className="space-y-3">
+            <TextField
+              label="Team 1 name"
+              value={team1Input}
+              onChange={setTeam1Input}
+              placeholder="Team 1"
+              maxLength={40}
+            />
+            {dataLoaded && (
+              <TeamLinkCombobox
+                teamSlotLabel="Team 1"
+                teams={teamDirectory}
+                selectedTeamId={team1LinkedId}
+                dataLoaded
+                onSelectTeamId={setTeam1LinkedId}
+              />
+            )}
+          </div>
 
-          <TextField
-            label="Team 2 name"
-            value={team2Input}
-            onChange={setTeam2Input}
-            placeholder="Team 2"
-            maxLength={40}
-          />
+          <div className="space-y-3">
+            <TextField
+              label="Team 2 name"
+              value={team2Input}
+              onChange={setTeam2Input}
+              placeholder="Team 2"
+              maxLength={40}
+            />
+            {dataLoaded && (
+              <TeamLinkCombobox
+                teamSlotLabel="Team 2"
+                teams={teamDirectory}
+                selectedTeamId={team2LinkedId}
+                dataLoaded
+                onSelectTeamId={setTeam2LinkedId}
+              />
+            )}
+          </div>
         </div>
 
         <div>

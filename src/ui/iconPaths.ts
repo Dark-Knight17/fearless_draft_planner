@@ -16,6 +16,7 @@ export type IconName =
   | 'fork_right'
   | 'upload_file'
   | 'arrow_upward'
+  | 'tune'
 
 export interface IconDefinition {
   readonly viewBox: string
@@ -92,5 +93,9 @@ export const ICON_PATHS: Record<IconName, IconDefinition> = {
   arrow_upward: {
     viewBox: MATERIAL_SYMBOLS_VIEWBOX,
     path: 'M440-160v-487L216-423l-56-57 320-320 320 320-56 57-224-224v487h-80Z',
+  },
+  tune: {
+    viewBox: MATERIAL_SYMBOLS_VIEWBOX,
+    path: 'M440-120v-240h80v80h320v80H520v80h-80Zm-320-80v-80h240v80H120Zm160-160v-80H120v-80h160v-80h80v240h-80Zm160-80v-80h400v80H440Zm160-160v-240h80v80h160v80H680v80h-80Zm-480-80v-80h400v80H120Z',
   },
 }
