@@ -262,4 +262,88 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
       'Opp 12: the other team picked this champion in 12 games, in any role, in the current window.',
     )
   })
+
+  it('keeps Opp and remove button in one non-wrapping unit, stays uniform h-8 height, and truncates only overflowing names while preserving the full accessible name', () => {
+    const longCatalog: readonly Champion[] = [
+      {
+        id: 'LongChampion',
+        name: 'Celestial Starforger',
+        iconUrl: 'https://example.test/LongChampion.png',
+        tags: ['Mage'],
+      },
+      {
+        id: 'ShortChampion',
+        name: 'Koi',
+        iconUrl: 'https://example.test/ShortChampion.png',
+        tags: ['Tank'],
+      },
+    ]
+    const longById = new Map(longCatalog.map((c) => [c.id, c]))
+    const longKnownIds = new Set(longCatalog.map((c) => c.id))
+    let state = createInitialPoolState()
+    state = poolBoardReducer(state, {
+      type: 'selectCell',
+      cell: { team: 'team1', role: 'Mid', prio: 'High Prio' },
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'LongChampion',
+    })
+    state = poolBoardReducer(state, {
+      type: 'addChampion',
+      championId: 'ShortChampion',
+    })
+
+    const html = renderToStaticMarkup(
+      <PoolMatrix
+        activeTeam="team1"
+        teamNames={TEAM_NAMES}
+        poolState={state}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        knownChampionIds={longKnownIds}
+        championsById={longById}
+        hasLinkedOpponent
+        opponentGamesByChampionId={new Map([['LongChampion', 9]])}
+        onSelectTeam={vi.fn()}
+        onOpenCell={vi.fn()}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+
+    const chipItems = html.match(/<li title="[^"]*" class="[^"]*">[\s\S]*?<\/li>/g) ?? []
+    // Two chips appear in both PoolRoleTabs (Mid isn't initial tab so only desktop table has them)
+    expect(chipItems.length).toBeGreaterThanOrEqual(2)
+
+    const taggedChip = chipItems.find((chip) =>
+      chip.includes('Celestial Starforger'),
+    )!
+    const untaggedChip = chipItems.find((chip) => chip.includes('>Koi<'))!
+
+    // Uniform single-line h-8 height (no flex-wrap or !h-auto override)
+    expect(taggedChip).toContain('h-8')
+    expect(taggedChip).not.toContain('flex-wrap')
+    expect(taggedChip).not.toContain('!h-auto')
+    expect(untaggedChip).toContain('h-8')
+
+    // Champion icon stays, champion name takes remaining width and truncates only when overflowing, full accessible name preserved
+    expect(taggedChip).toContain('https://example.test/LongChampion.png')
+    expect(taggedChip).toContain('data-chip-name=""')
+    expect(taggedChip).toContain('min-w-0 flex-1 truncate')
+    expect(taggedChip).toContain('>Celestial Starforger<')
+    expect(taggedChip).toContain(
+      'aria-label="Remove Celestial Starforger from Cinder Hawks Mid High Prio"',
+    )
+
+    // Opp 9 and close button share one shrink-0 non-wrapping trailing unit
+    const trailingMatch = taggedChip.match(
+      /<span data-chip-trailing="" class="inline-flex shrink-0 items-center[^"]*">[\s\S]*?<\/span><\/li>/,
+    )
+    expect(trailingMatch).not.toBeNull()
+    expect(trailingMatch![0]).toContain('data-opponent-tag=""')
+    expect(trailingMatch![0]).toContain('>Opp 9<')
+    expect(trailingMatch![0]).toContain(
+      'aria-label="Remove Celestial Starforger from Cinder Hawks Mid High Prio"',
+    )
+  })
 })

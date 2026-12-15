@@ -20,7 +20,7 @@ export interface PoolEntryPresentation {
 }
 
 const BASE_CHIP_CLASSES =
-  'isolate inline-flex h-8 max-w-full min-w-0 items-center gap-1.5 rounded-small border border-outline-variant pl-1 transition-colors duration-[var(--duration-short4)] ease-standard'
+  'isolate inline-flex h-8 max-w-full min-w-0 items-center gap-1 rounded-small border border-outline-variant pl-1 transition-colors duration-[var(--duration-short4)] ease-standard'
 
 const BASE_AVATAR_CLASSES =
   'h-6 w-6 rounded-full bg-surface-container-highest object-cover transition-[filter,opacity] duration-[var(--duration-short4)] ease-standard'
@@ -29,7 +29,7 @@ const LOCK_BADGE_CLASSES =
   'absolute -right-1 -bottom-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-surface-container-highest text-on-surface ring-1 ring-outline-variant'
 
 const BASE_NAME_CLASSES =
-  'min-w-0 truncate text-label-large transition-colors duration-[var(--duration-short4)] ease-standard'
+  'min-w-0 flex-1 truncate text-label-large transition-colors duration-[var(--duration-short4)] ease-standard'
 
 export function getPoolEntryPresentation({
   championName,
