@@ -17,6 +17,7 @@ import type { ChampionClass } from './championFilters'
 import { filterChampions } from './championSearch'
 import { DialogShell } from './DialogShell'
 import { FilterChip } from './FilterChip'
+import { HorizontalScrollFadeRow } from './HorizontalScrollFadeRow'
 import { Icon } from './Icon'
 import { PoolEntry } from './PoolEntry'
 import { TextField } from './TextField'
@@ -607,10 +608,13 @@ function PoolCellSheetContent({
             >
               Class
             </span>
-            <div
-              role="group"
-              aria-labelledby={classFilterLabelId}
-              data-class-filter-row=""
+            <HorizontalScrollFadeRow
+              ariaLabelledBy={classFilterLabelId}
+              fadeTone="surface-container-low"
+              wrapperClassName="-mx-4 medium:-mx-6"
+              scrollerTestAttr="data-class-filter-row"
+              scrollerClassName="scrollbar-none flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain px-4 py-2 scroll-px-4 snap-x snap-proximity medium:px-6 medium:scroll-px-6"
+              recheckKey={selectedClass ?? 'all'}
               onFocus={(event) => {
                 if (event.target instanceof HTMLElement) {
                   event.target.scrollIntoView({
@@ -619,7 +623,6 @@ function PoolCellSheetContent({
                   })
                 }
               }}
-              className="scrollbar-none -mx-4 flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain px-4 py-2 scroll-px-4 snap-x snap-proximity medium:-mx-6 medium:px-6 medium:scroll-px-6"
             >
               {CLASS_FILTER_OPTIONS.map((option) => (
                 <FilterChip
@@ -631,7 +634,7 @@ function PoolCellSheetContent({
                   {option.label}
                 </FilterChip>
               ))}
-            </div>
+            </HorizontalScrollFadeRow>
           </div>
 
           {isLinked && statsSummaryLine !== null && (

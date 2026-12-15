@@ -1,6 +1,5 @@
 import {
   Fragment,
-  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -53,6 +52,7 @@ import type { Team } from '../engine/types'
 import { Button } from './Button'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { FilterChip } from './FilterChip'
+import { HorizontalScrollFadeRow } from './HorizontalScrollFadeRow'
 import { Icon } from './Icon'
 import { IconButton } from './IconButton'
 import {
@@ -63,7 +63,6 @@ import {
   formatShowMoreLabel,
   getTendencyListSlice,
   reduceInfoToggletip,
-  shouldShowHorizontalFade,
   showMoreTendencyRows,
 } from './teamTendenciesUi'
 
@@ -881,7 +880,6 @@ export function TeamTendenciesPanel({
   const sortLabelId = useId()
   const roleLabelId = useId()
   const infoContainerRef = useRef<HTMLDivElement | null>(null)
-  const roleScrollerRef = useRef<HTMLDivElement | null>(null)
 
   const gameNumbers = useMemo(() => {
     const distinct = new Set<number>()
@@ -941,7 +939,6 @@ export function TeamTendenciesPanel({
     }
   }
   const [infoOpen, setInfoOpen] = useState<boolean>(initialInfoOpen)
-  const [showRoleFade, setShowRoleFade] = useState<boolean>(false)
   const [visiblePickCountByTeamId, setVisiblePickCountByTeamId] = useState<
     Readonly<Record<string, number>>
   >({})
@@ -1160,69 +1157,6 @@ export function TeamTendenciesPanel({
     () => countAvailableChampionsByRole(activeTeamData.split.available),
     [activeTeamData.split.available],
   )
-
-  const updateRoleFade = useCallback(() => {
-    const element = roleScrollerRef.current
-    if (element === null) {
-      return
-    }
-    const next = shouldShowHorizontalFade(
-      element.scrollLeft,
-      element.clientWidth,
-      element.scrollWidth,
-    )
-    setShowRoleFade((current) => (current === next ? current : next))
-  }, [])
-
-  useEffect(() => {
-    let cancelled = false
-    const runUpdate = () => {
-      if (!cancelled) {
-        updateRoleFade()
-      }
-    }
-
-    runUpdate()
-    const frameId =
-      typeof requestAnimationFrame === 'function'
-        ? requestAnimationFrame(runUpdate)
-        : null
-
-    if (typeof document !== 'undefined' && document.fonts?.ready) {
-      void document.fonts.ready.then(runUpdate)
-    }
-
-    const element = roleScrollerRef.current
-    if (element === null) {
-      return () => {
-        cancelled = true
-        if (frameId !== null && typeof cancelAnimationFrame === 'function') {
-          cancelAnimationFrame(frameId)
-        }
-      }
-    }
-
-    if (typeof ResizeObserver === 'function') {
-      const observer = new ResizeObserver(runUpdate)
-      observer.observe(element)
-      return () => {
-        cancelled = true
-        if (frameId !== null && typeof cancelAnimationFrame === 'function') {
-          cancelAnimationFrame(frameId)
-        }
-        observer.disconnect()
-      }
-    }
-
-    window.addEventListener('resize', runUpdate)
-    return () => {
-      cancelled = true
-      if (frameId !== null && typeof cancelAnimationFrame === 'function') {
-        cancelAnimationFrame(frameId)
-      }
-      window.removeEventListener('resize', runUpdate)
-    }
-  }, [updateRoleFade, activeAvailableRoleCounts, selectedRole])
 
   const activeAvailableSorted = useMemo(
     () =>
@@ -1524,44 +1458,36 @@ export function TeamTendenciesPanel({
           >
             Role
           </span>
-          <div className="relative min-w-0">
-            <div
-              ref={roleScrollerRef}
-              role="group"
-              aria-labelledby={roleLabelId}
-              onScroll={updateRoleFade}
-              className="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-0.5 py-2 scrollbar-none medium:flex-wrap medium:overflow-visible"
-            >
-              {ROLE_FILTER_OPTIONS.map((role) => {
-                const isSelected = selectedRole === role
-                return (
-                  <FilterChip
-                    key={role}
-                    selected={isSelected}
-                    ariaLabel={formatRoleChipAriaLabel(
-                      role,
-                      activeAvailableRoleCounts,
-                    )}
-                    className={
-                      isSelected
-                        ? '!gap-1 !pl-1 !pr-2 !text-label-medium'
-                        : '!px-1.5 !text-label-medium'
-                    }
-                    onClick={() => setSelectedRole(role)}
-                  >
-                    {formatRoleChipLabel(role, activeAvailableRoleCounts)}
-                  </FilterChip>
-                )
-              })}
-            </div>
-            {showRoleFade && (
-              <div
-                aria-hidden="true"
-                data-role-scroll-fade=""
-                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-surface via-surface/80 to-surface/0 medium:hidden"
-              />
-            )}
-          </div>
+          <HorizontalScrollFadeRow
+            ariaLabelledBy={roleLabelId}
+            fadeTone="surface"
+            fadeClassName="medium:hidden"
+            scrollerTestAttr="data-role-filter-row"
+            scrollerClassName="flex min-w-0 max-w-full flex-nowrap items-center gap-1 overflow-x-auto px-0.5 py-2 scrollbar-none medium:flex-wrap medium:overflow-visible"
+            recheckKey={`${selectedRole}:${Object.values(activeAvailableRoleCounts).join(',')}`}
+          >
+            {ROLE_FILTER_OPTIONS.map((role) => {
+              const isSelected = selectedRole === role
+              return (
+                <FilterChip
+                  key={role}
+                  selected={isSelected}
+                  ariaLabel={formatRoleChipAriaLabel(
+                    role,
+                    activeAvailableRoleCounts,
+                  )}
+                  className={
+                    isSelected
+                      ? '!gap-1 !pl-1 !pr-2 !text-label-medium'
+                      : '!px-1.5 !text-label-medium'
+                  }
+                  onClick={() => setSelectedRole(role)}
+                >
+                  {formatRoleChipLabel(role, activeAvailableRoleCounts)}
+                </FilterChip>
+              )
+            })}
+          </HorizontalScrollFadeRow>
         </div>
       </div>
 
