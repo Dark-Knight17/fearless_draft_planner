@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   formatTeamOptionMeta,
+  getRenameToLinkedTeamSuggestion,
   INITIAL_TEAM_LINK_COMBOBOX_STATE,
   reduceTeamLinkComboboxKey,
   resolveTeamNameAfterLink,
@@ -110,5 +111,16 @@ describe('teamLinkCombobox keyboard navigation', () => {
     expect(
       resolveTeamNameAfterLink('Iron Veil', 'Team 2', 'Glass Harbor'),
     ).toBe('Iron Veil')
+  })
+
+  it('suggests renaming to the linked team only when names differ ignoring case and outer spaces', () => {
+    expect(getRenameToLinkedTeamSuggestion('My Squad', 'Cinder Hawks')).toBe(
+      'Cinder Hawks',
+    )
+    expect(getRenameToLinkedTeamSuggestion('  cinder hawks  ', 'Cinder Hawks')).toBeNull()
+    expect(getRenameToLinkedTeamSuggestion('Cinder Hawks', '  Cinder Hawks  ')).toBeNull()
+    expect(getRenameToLinkedTeamSuggestion('Cinder Hawks', null)).toBeNull()
+    expect(getRenameToLinkedTeamSuggestion('Cinder Hawks', undefined)).toBeNull()
+    expect(getRenameToLinkedTeamSuggestion('My Squad', '   ')).toBeNull()
   })
 })

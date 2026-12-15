@@ -10,6 +10,7 @@ import {
 } from './ScoutingDataLoadNotice'
 import { TeamLinkCombobox } from './TeamLinkCombobox'
 import { TextField } from './TextField'
+import { getRenameToLinkedTeamSuggestion } from './teamLinkComboboxState'
 
 export interface SeriesSettingsDialogProps {
   open: boolean
@@ -43,6 +44,22 @@ export function SeriesSettingsDialog({
   onClose,
 }: SeriesSettingsDialogProps) {
   const closeDialogRef = useRef<(() => void) | null>(null)
+  const linkedTeam1 =
+    linkedTeamIds.team1 !== undefined
+      ? (teamDirectory.find((team) => team.id === linkedTeamIds.team1) ?? null)
+      : null
+  const linkedTeam2 =
+    linkedTeamIds.team2 !== undefined
+      ? (teamDirectory.find((team) => team.id === linkedTeamIds.team2) ?? null)
+      : null
+  const team1RenameSuggestion = getRenameToLinkedTeamSuggestion(
+    series.team1Name,
+    linkedTeam1?.name,
+  )
+  const team2RenameSuggestion = getRenameToLinkedTeamSuggestion(
+    series.team2Name,
+    linkedTeam2?.name,
+  )
 
   return (
     <DialogShell
@@ -67,6 +84,18 @@ export function SeriesSettingsDialog({
               placeholder="Team 1"
               maxLength={40}
             />
+            {team1RenameSuggestion !== null && (
+              <div className="-mt-1.5 flex items-start">
+                <Button
+                  variant="text"
+                  data-rename-to-linked="team1"
+                  onClick={() => onChangeTeamName('team1', team1RenameSuggestion)}
+                  className="!h-auto min-h-10 max-w-full !whitespace-normal py-1.5 text-left break-words"
+                >
+                  Rename to {team1RenameSuggestion}
+                </Button>
+              </div>
+            )}
             <TeamLinkCombobox
               teamSlotLabel={series.team1Name || 'Team 1'}
               teams={teamDirectory}
@@ -87,6 +116,18 @@ export function SeriesSettingsDialog({
               placeholder="Team 2"
               maxLength={40}
             />
+            {team2RenameSuggestion !== null && (
+              <div className="-mt-1.5 flex items-start">
+                <Button
+                  variant="text"
+                  data-rename-to-linked="team2"
+                  onClick={() => onChangeTeamName('team2', team2RenameSuggestion)}
+                  className="!h-auto min-h-10 max-w-full !whitespace-normal py-1.5 text-left break-words"
+                >
+                  Rename to {team2RenameSuggestion}
+                </Button>
+              </div>
+            )}
             <TeamLinkCombobox
               teamSlotLabel={series.team2Name || 'Team 2'}
               teams={teamDirectory}

@@ -142,3 +142,20 @@ export function resolveTeamNameAfterLink(
   }
   return currentName
 }
+
+export function getRenameToLinkedTeamSuggestion(
+  currentName: string,
+  linkedTeamName: string | null | undefined,
+): string | null {
+  if (linkedTeamName === null || linkedTeamName === undefined) {
+    return null
+  }
+  const trimmedLinked = linkedTeamName.trim()
+  if (trimmedLinked.length === 0) {
+    return null
+  }
+  if (currentName.trim().toLowerCase() === trimmedLinked.toLowerCase()) {
+    return null
+  }
+  return trimmedLinked
+}
