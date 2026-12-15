@@ -27,7 +27,7 @@ Fearless Draft Planner helps a League of Legends coach plan a best-of-3 or best-
 
 To use the **Real series** tab with hackathon match data, load your own local copy of the GRID CSV files (`series.csv`, `games.csv`, and `rosters.csv`) from your computer. The app parses the files directly in the browser, keeps them in memory only, and never uploads, persists, or bundles them. The licensed dataset is not included in this repository and must not be committed.
 
-To try the **Real series** tab without the GRID dataset, load the three invented CSV files in [`samples/`](samples/README.md) (`samples/series.csv`, `samples/games.csv`, `samples/rosters.csv`).
+To try the **Real series** tab and all scouting features without the GRID dataset, load the four invented CSV files in [`samples/`](samples/README.md) (`samples/series.csv`, `samples/games.csv`, `samples/rosters.csv`, and `samples/draft_actions.csv`). The pack is completely fictional (6 invented teams, 26 series across patches `14.8`–`14.11`, invented player IDs starting at `900001`, a Top/Mid flex pick, a mid-split roster change, a low-sample team, ban data including a skipped-ban game, a 5-game Bo5, a benched row, and an unfinished game) and uses Data Dragon champion names. Regenerate it deterministically with `node scripts/generateSamples.ts`.
 
 The live demo can also load a hosted copy of the hackathon series data, with the organisers' permission, for judging only. It is not part of this repository.
 
