@@ -233,7 +233,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     expect(linkedClosedHtml).toContain('aria-label="About opponent tags"')
     expect(linkedClosedHtml).toContain('aria-expanded="false"')
     expect(linkedClosedHtml).not.toContain(
-      'Opp 12: the other team picked this champion in 12 games, in any role, in the current window.',
+      'Opp X: the other team picked this champion in X games, in any role, in the current window.',
     )
 
     // Info toggletip expanded shows the exact rule text
@@ -259,7 +259,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     )
     expect(linkedOpenHtml).toContain('aria-expanded="true"')
     expect(linkedOpenHtml).toContain(
-      'Opp 12: the other team picked this champion in 12 games, in any role, in the current window.',
+      'Opp X: the other team picked this champion in X games, in any role, in the current window.',
     )
   })
 
