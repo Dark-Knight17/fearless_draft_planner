@@ -9,6 +9,7 @@ import {
   type ScoutingDataLoadProps,
 } from './ScoutingDataLoadNotice'
 import { TeamLinkCombobox } from './TeamLinkCombobox'
+import { TextField } from './TextField'
 
 export interface SeriesSettingsDialogProps {
   open: boolean
@@ -19,7 +20,12 @@ export interface SeriesSettingsDialogProps {
   dataLoadProps: ScoutingDataLoadProps
   triggerElement?: HTMLElement | null
   focusTeam?: Team | null
-  onChangeLinkedTeamId: (team: Team, teamId: string | null) => void
+  onChangeTeamName: (team: Team, name: string) => void
+  onChangeLinkedTeamId: (
+    team: Team,
+    teamId: string | null,
+    selectedTeam?: ImportedTeamSummary | null,
+  ) => void
   onClose: () => void
 }
 
@@ -32,6 +38,7 @@ export function SeriesSettingsDialog({
   dataLoadProps,
   triggerElement,
   focusTeam = null,
+  onChangeTeamName,
   onChangeLinkedTeamId,
   onClose,
 }: SeriesSettingsDialogProps) {
@@ -41,7 +48,7 @@ export function SeriesSettingsDialog({
     <DialogShell
       open={open}
       title="Series settings"
-      body="Link each team to the loaded dataset to show Team tendencies, picker stats, and opponent tags. Linking does not change the team names you entered."
+      body="Link each team to the loaded dataset to show Team tendencies, picker stats, and opponent tags."
       closeOnBackdropClick
       triggerElement={triggerElement}
       onClose={onClose}
@@ -52,27 +59,43 @@ export function SeriesSettingsDialog({
         {!dataLoaded && <ScoutingDataLoadNotice {...dataLoadProps} />}
 
         <div className="space-y-4">
-          <div className="space-y-2">
-            <h3 className="text-title-small text-team1">{series.team1Name}</h3>
+          <div className="space-y-3">
+            <TextField
+              label="Team 1 name"
+              value={series.team1Name}
+              onChange={(value) => onChangeTeamName('team1', value)}
+              placeholder="Team 1"
+              maxLength={40}
+            />
             <TeamLinkCombobox
-              teamSlotLabel={series.team1Name}
+              teamSlotLabel={series.team1Name || 'Team 1'}
               teams={teamDirectory}
               selectedTeamId={linkedTeamIds.team1 ?? null}
               dataLoaded={dataLoaded}
               autoFocusInput={focusTeam === 'team1'}
-              onSelectTeamId={(teamId) => onChangeLinkedTeamId('team1', teamId)}
+              onSelectTeamId={(teamId, selectedTeam) =>
+                onChangeLinkedTeamId('team1', teamId, selectedTeam)
+              }
             />
           </div>
 
-          <div className="space-y-2 border-t border-outline-variant pt-4">
-            <h3 className="text-title-small text-team2">{series.team2Name}</h3>
+          <div className="space-y-3 border-t border-outline-variant pt-4">
+            <TextField
+              label="Team 2 name"
+              value={series.team2Name}
+              onChange={(value) => onChangeTeamName('team2', value)}
+              placeholder="Team 2"
+              maxLength={40}
+            />
             <TeamLinkCombobox
-              teamSlotLabel={series.team2Name}
+              teamSlotLabel={series.team2Name || 'Team 2'}
               teams={teamDirectory}
               selectedTeamId={linkedTeamIds.team2 ?? null}
               dataLoaded={dataLoaded}
               autoFocusInput={focusTeam === 'team2'}
-              onSelectTeamId={(teamId) => onChangeLinkedTeamId('team2', teamId)}
+              onSelectTeamId={(teamId, selectedTeam) =>
+                onChangeLinkedTeamId('team2', teamId, selectedTeam)
+              }
             />
           </div>
         </div>

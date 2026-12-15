@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import type { FocusEvent, InputHTMLAttributes } from 'react'
+import type { FocusEvent, InputHTMLAttributes, RefObject } from 'react'
 import { Icon } from './Icon'
 import type { IconName } from './iconPaths'
 import { getOutlinedFieldClasses } from './outlinedFieldClasses'
@@ -16,6 +16,7 @@ export interface TextFieldProps
   supportingText?: string
   errorText?: string
   clearable?: boolean
+  inputRef?: RefObject<HTMLInputElement | null>
 }
 
 export function TextField({
@@ -26,6 +27,7 @@ export function TextField({
   supportingText,
   errorText,
   clearable = false,
+  inputRef: externalInputRef,
   id,
   type = 'text',
   disabled = false,
@@ -39,7 +41,8 @@ export function TextField({
   const generatedId = useId()
   const inputId = id ?? generatedId
   const supportingId = `${inputId}-supporting`
-  const inputRef = useRef<HTMLInputElement | null>(null)
+  const fallbackInputRef = useRef<HTMLInputElement | null>(null)
+  const inputRef = externalInputRef ?? fallbackInputRef
   const [isFocused, setIsFocused] = useState(false)
 
   const hasError = errorText !== undefined && errorText.length > 0

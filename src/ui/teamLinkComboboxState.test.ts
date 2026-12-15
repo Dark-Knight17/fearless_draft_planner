@@ -3,6 +3,7 @@ import {
   formatTeamOptionMeta,
   INITIAL_TEAM_LINK_COMBOBOX_STATE,
   reduceTeamLinkComboboxKey,
+  resolveTeamNameAfterLink,
 } from './teamLinkComboboxState'
 
 describe('teamLinkCombobox keyboard navigation', () => {
@@ -71,5 +72,43 @@ describe('teamLinkCombobox keyboard navigation', () => {
     expect(
       formatTeamOptionMeta(14, Date.parse('2026-10-09T12:00:00.000Z')),
     ).toBe('14 games · Last played 9 Oct 2026')
+  })
+
+  it('auto-fills team name only when empty, default, or a case-insensitive part of the linked name', () => {
+    // 1. Empty or whitespace -> auto-fills
+    expect(resolveTeamNameAfterLink('', 'Team 1', 'Cinder Hawks')).toBe(
+      'Cinder Hawks',
+    )
+    expect(resolveTeamNameAfterLink('   ', 'Team 2', 'Glass Harbor')).toBe(
+      'Glass Harbor',
+    )
+
+    // 2. Default ("Team 1" / "Team 2", case-insensitive) -> auto-fills
+    expect(resolveTeamNameAfterLink('Team 1', 'Team 1', 'Cinder Hawks')).toBe(
+      'Cinder Hawks',
+    )
+    expect(resolveTeamNameAfterLink('team 2', 'Team 2', 'Glass Harbor')).toBe(
+      'Glass Harbor',
+    )
+    // Typing "Team 2" into Team 1 slot is NOT Team 1's default -> kept
+    expect(resolveTeamNameAfterLink('Team 2', 'Team 1', 'Cinder Hawks')).toBe(
+      'Team 2',
+    )
+
+    // 3. Case-insensitive part of the linked name -> auto-fills
+    expect(resolveTeamNameAfterLink('hawks', 'Team 1', 'Cinder Hawks')).toBe(
+      'Cinder Hawks',
+    )
+    expect(resolveTeamNameAfterLink('GLASS', 'Team 2', 'Glass Harbor')).toBe(
+      'Glass Harbor',
+    )
+
+    // 4. Otherwise -> keeps what the coach typed
+    expect(
+      resolveTeamNameAfterLink('My Scrim Roster', 'Team 1', 'Cinder Hawks'),
+    ).toBe('My Scrim Roster')
+    expect(
+      resolveTeamNameAfterLink('Iron Veil', 'Team 2', 'Glass Harbor'),
+    ).toBe('Iron Veil')
   })
 })

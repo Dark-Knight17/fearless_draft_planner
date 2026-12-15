@@ -29,7 +29,10 @@ import type {
   SavedDraft,
   SeriesStorageLike,
 } from '../data/seriesStorage'
-import { buildImportedTeamDirectory } from '../data/teamDirectory'
+import {
+  buildImportedTeamDirectory,
+  type ImportedTeamSummary,
+} from '../data/teamDirectory'
 import type { TendencyTimeWindow } from '../data/teamTendencies'
 import {
   createSeries,
@@ -66,6 +69,7 @@ import {
   DEFAULT_SCOUTING_FILTER,
   scoutingFilterReducer,
 } from './scoutingFilter'
+import { resolveTeamNameAfterLink } from './teamLinkComboboxState'
 import { useChampionCatalog } from './useChampionCatalog'
 import { useImportedSeries } from './useImportedSeries'
 import { getLockGameMap, getVaultGames } from './vault'
@@ -501,14 +505,47 @@ export function App() {
     setSeriesSettingsOpen(true)
   }
 
-  function handleChangeLinkedTeamId(team: Team, teamId: string | null) {
+  function handleChangeTeamName(team: Team, name: string) {
+    if (series === null) {
+      return
+    }
+    const nextSeries: Series =
+      team === 'team1'
+        ? { ...series, team1Name: name }
+        : { ...series, team2Name: name }
+    setSeries(nextSeries)
+    persistSeriesProgress(nextSeries, latestSavedDraftRef.current, linkedTeamIds)
+  }
+
+  function handleChangeLinkedTeamId(
+    team: Team,
+    teamId: string | null,
+    selectedTeam?: ImportedTeamSummary | null,
+  ) {
     const nextLinks = normalizeLinkedTeamIds({
       ...linkedTeamIds,
       [team]: teamId ?? undefined,
     })
     setLinkedTeamIds(nextLinks)
     if (series !== null) {
-      persistSeriesProgress(series, latestSavedDraftRef.current, nextLinks)
+      let nextSeries = series
+      if (selectedTeam !== undefined && selectedTeam !== null) {
+        const defaultName = team === 'team1' ? 'Team 1' : 'Team 2'
+        const currentName = team === 'team1' ? series.team1Name : series.team2Name
+        const nextName = resolveTeamNameAfterLink(
+          currentName,
+          defaultName,
+          selectedTeam.name,
+        )
+        if (nextName !== currentName) {
+          nextSeries =
+            team === 'team1'
+              ? { ...series, team1Name: nextName }
+              : { ...series, team2Name: nextName }
+          setSeries(nextSeries)
+        }
+      }
+      persistSeriesProgress(nextSeries, latestSavedDraftRef.current, nextLinks)
     }
   }
 
@@ -874,8 +911,29 @@ export function App() {
             dataLoaded={importedSeriesState.importedSeries.length > 0}
             dataLoadProps={scoutingDataLoadProps}
             focusTeam={seriesSettingsFocusTeam}
+            onChangeTeamName={handleChangeTeamName}
             onChangeLinkedTeamId={handleChangeLinkedTeamId}
             onClose={() => {
+              if (series !== null) {
+                const resolvedTeam1 = series.team1Name.trim() || 'Team 1'
+                const resolvedTeam2 = series.team2Name.trim() || 'Team 2'
+                if (
+                  resolvedTeam1 !== series.team1Name ||
+                  resolvedTeam2 !== series.team2Name
+                ) {
+                  const normalizedSeries: Series = {
+                    ...series,
+                    team1Name: resolvedTeam1,
+                    team2Name: resolvedTeam2,
+                  }
+                  setSeries(normalizedSeries)
+                  persistSeriesProgress(
+                    normalizedSeries,
+                    latestSavedDraftRef.current,
+                    linkedTeamIds,
+                  )
+                }
+              }
               setSeriesSettingsOpen(false)
               setSeriesSettingsFocusTeam(null)
             }}

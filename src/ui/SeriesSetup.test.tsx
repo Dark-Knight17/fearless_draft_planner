@@ -37,17 +37,18 @@ describe('SeriesSetup and TeamLinkCombobox', () => {
         onStartDemo={vi.fn()}
       />,
     )
-    // Appears under both Team 1 and Team 2
-    expect(loadedHtml.match(/role="combobox"/g) ?? []).toHaveLength(2)
+    // Team 1 is linked -> search combobox is replaced by compact linked card; Team 2 is unlinked -> search combobox stays
+    expect(loadedHtml.match(/role="combobox"/g) ?? []).toHaveLength(1)
     expect(loadedHtml).toContain('Link to team in loaded data')
-    // Linking keeps the typed team name ("Team 1") untouched while showing linked team + Remove link
-    expect(loadedHtml).toContain('value="Team 1"')
-    expect(loadedHtml).toContain('Linked: Cinder Hawks')
-    expect(loadedHtml).toContain('18 games · Last played 9 Oct 2026')
-    expect(loadedHtml).toContain('>Remove link<')
+    expect(loadedHtml).toContain('data-linked-team-card=""')
+    expect(loadedHtml).toContain('Cinder Hawks')
+    expect(loadedHtml).toContain('18 games')
+    expect(loadedHtml).toContain('Last played 9 Oct 2026')
+    expect(loadedHtml).toContain('aria-label="Remove link to Cinder Hawks"')
+    expect(loadedHtml).toContain('min-h-12 min-w-12')
   })
 
-  it('renders combobox options with name, game count, and last played date, and shows not-found message for missing IDs', () => {
+  it('renders combobox options with name, game count, and last played date, and shows not-found card without search input for missing IDs', () => {
     const openHtml = renderToStaticMarkup(
       <TeamLinkCombobox
         teamSlotLabel="Team 1"
@@ -79,6 +80,7 @@ describe('SeriesSetup and TeamLinkCombobox', () => {
       />,
     )
     expect(notFoundHtml).toContain('Linked team not found in the loaded data')
-    expect(notFoundHtml).toContain('>Remove link<')
+    expect(notFoundHtml).toContain('aria-label="Remove link to Team 1"')
+    expect(notFoundHtml).not.toContain('role="combobox"')
   })
 })

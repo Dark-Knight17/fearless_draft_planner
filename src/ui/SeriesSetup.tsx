@@ -10,6 +10,7 @@ import { Card } from './Card'
 import { ConnectedButtonGroup } from './ConnectedButtonGroup'
 import { TeamLinkCombobox } from './TeamLinkCombobox'
 import { TextField } from './TextField'
+import { resolveTeamNameAfterLink } from './teamLinkComboboxState'
 
 export interface SeriesSetupProps {
   teamDirectory?: readonly ImportedTeamSummary[]
@@ -55,6 +56,30 @@ export function SeriesSetup({
   const selectedFormat = BEST_OF_OPTIONS.find(
     (option) => option.value === bestOf,
   )
+
+  function handleSelectTeam1Link(
+    teamId: string | null,
+    selectedTeam?: ImportedTeamSummary | null,
+  ) {
+    setTeam1LinkedId(teamId)
+    if (selectedTeam !== undefined && selectedTeam !== null) {
+      setTeam1Input((current) =>
+        resolveTeamNameAfterLink(current, 'Team 1', selectedTeam.name),
+      )
+    }
+  }
+
+  function handleSelectTeam2Link(
+    teamId: string | null,
+    selectedTeam?: ImportedTeamSummary | null,
+  ) {
+    setTeam2LinkedId(teamId)
+    if (selectedTeam !== undefined && selectedTeam !== null) {
+      setTeam2Input((current) =>
+        resolveTeamNameAfterLink(current, 'Team 2', selectedTeam.name),
+      )
+    }
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -121,7 +146,7 @@ export function SeriesSetup({
                 teams={teamDirectory}
                 selectedTeamId={team1LinkedId}
                 dataLoaded
-                onSelectTeamId={setTeam1LinkedId}
+                onSelectTeamId={handleSelectTeam1Link}
               />
             )}
           </div>
@@ -140,7 +165,7 @@ export function SeriesSetup({
                 teams={teamDirectory}
                 selectedTeamId={team2LinkedId}
                 dataLoaded
-                onSelectTeamId={setTeam2LinkedId}
+                onSelectTeamId={handleSelectTeam2Link}
               />
             )}
           </div>

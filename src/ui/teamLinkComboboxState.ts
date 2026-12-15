@@ -122,3 +122,23 @@ export function formatTeamOptionMeta(
   const gameWord = gameCount === 1 ? 'game' : 'games'
   return `${gameCount} ${gameWord} · Last played ${formatTendencyDate(lastPlayedMs)}`
 }
+
+export function resolveTeamNameAfterLink(
+  currentName: string,
+  defaultName: 'Team 1' | 'Team 2',
+  linkedTeamName: string,
+): string {
+  const trimmedCurrent = currentName.trim()
+  const trimmedLinked = linkedTeamName.trim()
+  if (trimmedLinked.length === 0) {
+    return currentName
+  }
+  if (
+    trimmedCurrent.length === 0 ||
+    trimmedCurrent.toLowerCase() === defaultName.toLowerCase() ||
+    trimmedLinked.toLowerCase().includes(trimmedCurrent.toLowerCase())
+  ) {
+    return trimmedLinked
+  }
+  return currentName
+}
