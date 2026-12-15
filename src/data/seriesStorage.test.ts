@@ -481,4 +481,52 @@ describe('seriesStorage', () => {
       error: { code: 'StorageFailed' },
     })
   })
+
+  it('saves and loads optional linked team IDs only, and loads old saved series without linkedTeamIds', () => {
+    const series = createSeries(3, 'My Custom Hawks', 'My Custom Harbor')
+    const draft = createEmptySavedDraft()
+
+    // Old saved series payload from before linkedTeamIds existed
+    const legacyStorage = makeMemoryStorage({
+      [SERIES_STORAGE_KEY]: JSON.stringify({
+        version: 1,
+        series: serializeSeries(series),
+        draft,
+      }),
+    })
+    const legacyLoaded = loadSeriesProgress(legacyStorage)
+    expect(legacyLoaded).toEqual({
+      ok: true,
+      value: {
+        series,
+        draft,
+      },
+    })
+
+    // Save with linkedTeamIds (plus extra properties that must never be stored)
+    const storage = makeMemoryStorage()
+    const saveRes = saveSeriesProgress(storage, series, draft, {
+      team1: '  team-ch-01  ',
+      team2: '',
+      extraDatasetField: 'should-not-persist',
+    } as { team1: string; team2: string; extraDatasetField: string })
+    expect(saveRes).toEqual({ ok: true, value: undefined })
+
+    const rawStored = JSON.parse(
+      storage.entries.get(SERIES_STORAGE_KEY) ?? '',
+    ) as Record<string, unknown>
+    expect(rawStored.linkedTeamIds).toEqual({ team1: 'team-ch-01' })
+    expect(rawStored.linkedTeamIds).not.toHaveProperty('team2')
+    expect(rawStored.linkedTeamIds).not.toHaveProperty('extraDatasetField')
+
+    const loaded = loadSeriesProgress(storage)
+    expect(loaded).toEqual({
+      ok: true,
+      value: {
+        series,
+        draft,
+        linkedTeamIds: { team1: 'team-ch-01' },
+      },
+    })
+  })
 })

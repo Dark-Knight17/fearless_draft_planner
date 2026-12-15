@@ -19,9 +19,15 @@ export interface SavedDraft {
   firstPick?: Team
 }
 
+export interface LinkedTeamIds {
+  team1?: string
+  team2?: string
+}
+
 export interface SavedSeriesState {
   series: Series
   draft: SavedDraft
+  linkedTeamIds?: LinkedTeamIds
 }
 
 export type LoadSeriesError =
@@ -45,6 +51,31 @@ interface StoredSeriesEnvelope {
   version: number
   series: string
   draft: SavedDraft
+  linkedTeamIds?: LinkedTeamIds
+}
+
+export function normalizeLinkedTeamIds(
+  raw: LinkedTeamIds | null | undefined,
+): LinkedTeamIds {
+  if (raw === null || raw === undefined) {
+    return {}
+  }
+
+  const normalized: LinkedTeamIds = {}
+  if (typeof raw.team1 === 'string' && raw.team1.trim().length > 0) {
+    normalized.team1 = raw.team1.trim()
+  }
+  if (typeof raw.team2 === 'string' && raw.team2.trim().length > 0) {
+    normalized.team2 = raw.team2.trim()
+  }
+  return normalized
+}
+
+export function hasAnyLinkedTeam(
+  linkedTeamIds: LinkedTeamIds | null | undefined,
+): boolean {
+  const normalized = normalizeLinkedTeamIds(linkedTeamIds)
+  return normalized.team1 !== undefined || normalized.team2 !== undefined
 }
 
 export function createEmptySavedDraft(): SavedDraft {
@@ -64,15 +95,20 @@ export function saveSeriesProgress(
   storage: SeriesStorageLike | undefined,
   series: Series,
   draft: SavedDraft,
+  linkedTeamIds?: LinkedTeamIds,
 ): SeriesStorageResult<void, SaveSeriesError> {
   if (!storage) {
     return storageFailedResult()
   }
 
+  const normalizedLinks = normalizeLinkedTeamIds(linkedTeamIds)
   const envelope: StoredSeriesEnvelope = {
     version: STORAGE_VERSION,
     series: serializeSeries(series),
     draft: cloneSavedDraft(draft),
+    ...(hasAnyLinkedTeam(normalizedLinks)
+      ? { linkedTeamIds: normalizedLinks }
+      : {}),
   }
 
   try {
@@ -145,11 +181,14 @@ export function loadSeriesProgress(
     return corruptedDataResult()
   }
 
+  const linkedTeamIds = parseLinkedTeamIds(parsed.linkedTeamIds)
+
   return {
     ok: true,
     value: {
       series: seriesResult.value,
       draft,
+      ...(linkedTeamIds !== undefined ? { linkedTeamIds } : {}),
     },
   }
 }
@@ -267,6 +306,18 @@ function isDraftCompatibleWithSeries(
   }
 
   return true
+}
+
+function parseLinkedTeamIds(raw: unknown): LinkedTeamIds | undefined {
+  if (!isRecord(raw)) {
+    return undefined
+  }
+
+  const normalized = normalizeLinkedTeamIds({
+    team1: typeof raw.team1 === 'string' ? raw.team1 : undefined,
+    team2: typeof raw.team2 === 'string' ? raw.team2 : undefined,
+  })
+  return hasAnyLinkedTeam(normalized) ? normalized : undefined
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
