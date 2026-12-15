@@ -14,8 +14,8 @@ import type { Team } from '../engine/types'
 import type { Role } from './poolBoard'
 import {
   resolveEffectiveScoutingWindow,
-  type LinkedScoutingContext,
   type ScoutingFilterState,
+  type SeriesScoutingContext,
 } from './scoutingFilter'
 
 export type PickerRoleScope = 'cell-role' | 'all-roles'
@@ -151,33 +151,56 @@ export function formatPickerStatsSrText(
   return `, ${parts.join(', ')}`
 }
 
+export function isTeamReadyInScouting(
+  context: SeriesScoutingContext | null | undefined,
+  team: Team,
+): boolean {
+  return context?.teams[team].status === 'ready'
+}
+
+export function isOpponentReadyInScouting(
+  context: SeriesScoutingContext | null | undefined,
+  activeTeam: Team,
+): boolean {
+  const opponentTeam: Team = activeTeam === 'team1' ? 'team2' : 'team1'
+  return isTeamReadyInScouting(context, opponentTeam)
+}
+
 export function buildPickerTeamTendencies(
-  context: LinkedScoutingContext,
+  context: SeriesScoutingContext,
   team: Team,
   filter: ScoutingFilterState,
   roleScope: PickerRoleScope,
   cellRole: Role,
   championsById: ReadonlyMap<string, Champion>,
-): TeamTendenciesResult {
-  const teamId = context.teamIds[team]
-  const startingPlayerIds = context.startingPlayerIds[team]
+): TeamTendenciesResult | null {
+  const resolved = context.teams[team]
+  if (resolved.status !== 'ready') {
+    return null
+  }
+
   const canFilterRoster =
-    startingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
+    resolved.startingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
   const effectiveWindow = resolveEffectiveScoutingWindow(
     filter.window,
     context.windowMode,
   )
 
-  return aggregateTeamTendencies(context.allSeries, teamId, context.cutoffMs, {
-    resolver: context.resolver,
-    championsById,
-    window: effectiveWindow,
-    selectedPatch: context.selectedPatch,
-    playerRoles: context.inferredPlayerRoles,
-    pickRole: roleScope === 'cell-role' ? cellRole : undefined,
-    currentRosterOnly: canFilterRoster && filter.currentRosterOnly,
-    startingPlayerIds,
-  })
+  return aggregateTeamTendencies(
+    context.allSeries,
+    resolved.teamId,
+    context.cutoffMs,
+    {
+      resolver: context.resolver,
+      championsById,
+      window: effectiveWindow,
+      selectedPatch: context.selectedPatch,
+      playerRoles: context.inferredPlayerRoles,
+      pickRole: roleScope === 'cell-role' ? cellRole : undefined,
+      currentRosterOnly: canFilterRoster && filter.currentRosterOnly,
+      startingPlayerIds: resolved.startingPlayerIds,
+    },
+  )
 }
 
 export function sortPickerChampions(
@@ -252,7 +275,7 @@ export function sortPickerChampions(
 }
 
 export function getOpponentGamesByChampionId(
-  context: LinkedScoutingContext | null | undefined,
+  context: SeriesScoutingContext | null | undefined,
   activeTeam: Team,
   filter: ScoutingFilterState,
   championsById: ReadonlyMap<string, Champion>,
@@ -262,10 +285,13 @@ export function getOpponentGamesByChampionId(
   }
 
   const opponentTeam: Team = activeTeam === 'team1' ? 'team2' : 'team1'
-  const opponentTeamId = context.teamIds[opponentTeam]
-  const opponentStartingPlayerIds = context.startingPlayerIds[opponentTeam]
+  const resolved = context.teams[opponentTeam]
+  if (resolved.status !== 'ready') {
+    return new Map()
+  }
+
   const canFilterRoster =
-    opponentStartingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
+    resolved.startingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
   const effectiveWindow = resolveEffectiveScoutingWindow(
     filter.window,
     context.windowMode,
@@ -273,7 +299,7 @@ export function getOpponentGamesByChampionId(
 
   const tendencies = aggregateTeamTendencies(
     context.allSeries,
-    opponentTeamId,
+    resolved.teamId,
     context.cutoffMs,
     {
       resolver: context.resolver,
@@ -282,7 +308,7 @@ export function getOpponentGamesByChampionId(
       selectedPatch: context.selectedPatch,
       playerRoles: context.inferredPlayerRoles,
       currentRosterOnly: canFilterRoster && filter.currentRosterOnly,
-      startingPlayerIds: opponentStartingPlayerIds,
+      startingPlayerIds: resolved.startingPlayerIds,
     },
   )
 

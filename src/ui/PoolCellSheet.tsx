@@ -315,11 +315,13 @@ function PoolCellSheetContent({
     [champions, query, selectedClass],
   )
 
-  const isLinked = scoutingContext !== null
+  const teamResolution = scoutingContext?.teams[cell.team] ?? {
+    status: 'unlinked' as const,
+  }
+  const isLinked = teamResolution.status === 'ready'
   const canFilterRoster =
-    scoutingContext !== null &&
-    scoutingContext.startingPlayerIds[cell.team].length >=
-      MIN_SHARED_STARTING_PLAYERS
+    teamResolution.status === 'ready' &&
+    teamResolution.startingPlayerIds.length >= MIN_SHARED_STARTING_PLAYERS
   const effectiveWindow =
     scoutingContext !== null
       ? resolveEffectiveScoutingWindow(
@@ -334,7 +336,7 @@ function PoolCellSheetContent({
 
   const teamTendencies = useMemo(
     () =>
-      scoutingContext !== null
+      scoutingContext !== null && isLinked
         ? buildPickerTeamTendencies(
             scoutingContext,
             cell.team,
@@ -346,6 +348,7 @@ function PoolCellSheetContent({
         : null,
     [
       scoutingContext,
+      isLinked,
       cell.team,
       cell.role,
       scoutingFilter,

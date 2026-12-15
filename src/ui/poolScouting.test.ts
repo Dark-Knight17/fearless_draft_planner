@@ -282,7 +282,7 @@ describe('poolScouting helpers', () => {
       'cell-role',
       'Top',
       CHAMPIONS_BY_ID,
-    )
+    )!
     expect(topAll.rows.map((r) => [r.championId, r.games])).toEqual([
       ['Rumble', 5],
       ['Ornn', 3],
@@ -296,7 +296,7 @@ describe('poolScouting helpers', () => {
       'all-roles',
       'Top',
       CHAMPIONS_BY_ID,
-    )
+    )!
     expect(allRolesAll.rows.find((r) => r.championId === 'Rumble')?.games).toBe(
       6,
     )
@@ -310,7 +310,7 @@ describe('poolScouting helpers', () => {
       'cell-role',
       'Top',
       CHAMPIONS_BY_ID,
-    )
+    )!
     expect(topSamePatch.rows.map((r) => [r.championId, r.games])).toEqual([
       ['Ornn', 3],
     ])

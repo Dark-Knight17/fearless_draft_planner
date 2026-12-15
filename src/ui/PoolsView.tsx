@@ -10,7 +10,10 @@ import { PoolCellSheet } from './PoolCellSheet'
 import { PoolMatrix } from './PoolMatrix'
 import type { PoolAction, PoolCell, PoolState } from './poolBoard'
 import { getPoolSummary, poolBoardReducer } from './poolBoard'
-import { getOpponentGamesByChampionId } from './poolScouting'
+import {
+  getOpponentGamesByChampionId,
+  isOpponentReadyInScouting,
+} from './poolScouting'
 import {
   formatPoolAddedAnnouncement,
   formatPoolAlreadyAddedAnnouncement,
@@ -227,7 +230,10 @@ export function PoolsView({
         lockGameMap={lockGameMap}
         knownChampionIds={knownChampionIds}
         championsById={championsById}
-        hasLinkedOpponent={scoutingContext !== null}
+        hasLinkedOpponent={isOpponentReadyInScouting(
+          scoutingContext,
+          activeTeam,
+        )}
         opponentGamesByChampionId={opponentGamesByChampionId}
         headingRef={poolsHeadingRef}
         onSelectTeam={handleSelectTeam}
