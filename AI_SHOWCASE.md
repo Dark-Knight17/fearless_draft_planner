@@ -62,7 +62,7 @@ Then came the reviews. Every round produced a list of fixes. Some were right. So
 
 ## What came out of it
 
-A live demo that works on any device, from phone to desktop. 483 passing tests across 66 test files, covering the rules engine, the data importer, the scouting statistics and the app's logic. Lighthouse scores of 91 for performance and 100 for accessibility, best practices and SEO. And a way of working I would use again:
+A live demo that works on any device, from phone to desktop. 483 passing tests across 66 test files, covering the rules engine, the data importer, the scouting statistics and the app's logic. Lighthouse scores of 98 for performance and 100 for accessibility, best practices and SEO. And a way of working I would use again:
 
 - Start with a knowledge base and a clear goal, knowing exactly what you are building and why, with milestones as the steps to get there.
 - Make the agent plan first, and read the plan.
