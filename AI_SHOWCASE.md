@@ -18,7 +18,7 @@ From all this I built a small knowledge base: the rules, the draft order and the
 
 I worked like a product owner with a small team. Claude turned my goals, screenshots and paper sketches into specs, and reviewed the agent's plans and reports. The coding agent worked inside WebStorm and wrote the code: Junie for most of the build. Gemini did research, read the Material Design 3 pages for me and checked my colours for contrast.
 
-I kept three jobs for myself: deciding what to build, approving every plan, and testing the result, on the live site on my phone and across screen sizes in Chrome DevTools. Nothing reached GitHub until I pushed it.
+I kept three jobs for myself: deciding what to build, approving every plan, and testing the result. Nothing reached GitHub until I pushed it.
 
 ## One rule: plan before code
 
@@ -44,16 +44,29 @@ The same method saved the phone layout. On a phone, the draft board shrinks into
 
 ## When the credits ran out
 
-Around December 6, the AI credits that came with the hackathon ran out. I bought more, and those ran out too. I already had a subscription that included Google Antigravity, so I switched to it in the same WebStorm agent panel, signed in with my own account and kept going. Antigravity built the last stretch: the phone strip, the editing sheets on Pools and Real series, the hosted data and the fixes along the way.
+Around December 6, the AI credits that came with the hackathon ran out. I bought more, and those ran out too. I already had a subscription that included Google Antigravity, so I switched to it in the same WebStorm agent panel, signed in with my own account and kept going. Antigravity built the last stretch: the phone strip, the editing sheets on Pools and Real series, the hosted data, the scouting features and the fixes along the way.
 
-Very little changed. Same IDE, same project, same guidelines file, same plan-first loop, same testing on the live site, on my phone and across screen sizes in Chrome DevTools. The tools were interchangeable. The method was not.
+Very little changed. Same IDE, same project, same guidelines file, same plan-first loop, same testing on the live site. The tools were interchangeable. The method was not.
+
+## Going back to the brief
+
+With the design frozen, I reread the hackathon's resources page. My category suggested two ideas. I had built one, the draft organiser. The other was analysis of real match data, and I had left it out.
+
+The data was already in the app, so I went back for it. The first question was not how to build it but whether it served the coach. Ideas came quickly: ban candidates, suggested priorities, even a prediction of who would win. I said no to all of them. A coach knows things the data does not, like scrim results and player form. Good software gives people what they need to decide, and then gets out of the way. So the rule became: show the facts, never make the call.
+
+This time, the agent's first task wrote no code. It read the data and answered questions. Are each team's five players listed in role order? I had assumed so, and the plan depended on it. The answer came back: only 58 to 64% of the time. The assumption was wrong, and finding out cost one report instead of a week of code. Roles now come from each player's own history, which also made flex picks visible.
+
+The bans lived in compressed event feeds, so the agent wrote a script to pull them out and check every game against the tournament order. Twenty-four games failed. Before accepting that, I asked why. Eighteen of them were real games in which a team had skipped a ban. The check was too strict, not the data. We kept those games with the empty turn in place. Two more had their actions out of order, and we dropped them instead of guessing.
+
+Then came the reviews. Every round produced a list of fixes. Some were right. Some would have broken things that already worked. Most of the work at this stage was deciding what not to build.
 
 ## What came out of it
 
-A live demo that works on any device, from phone to desktop. 401 passing tests across 49 test files, covering the rules engine, the data importer and the app's logic. Lighthouse scores of 99 for performance and 100 for accessibility, best practices and SEO. And a way of working I would use again:
+A live demo that works on any device, from phone to desktop. 483 passing tests across 66 test files, covering the rules engine, the data importer, the scouting statistics and the app's logic. Lighthouse scores of 91 for performance and 100 for accessibility, best practices and SEO. And a way of working I would use again:
 
 - Start with a knowledge base and a clear goal, knowing exactly what you are building and why, with milestones as the steps to get there.
 - Make the agent plan first, and read the plan.
+- Before building on data, have the agent report what the data actually contains.
 - Grow the rules from real failures, and turn the important ones into tests.
 - Never accept "verified" without numbers.
 - When something looks wrong, record it and look at the frames.
