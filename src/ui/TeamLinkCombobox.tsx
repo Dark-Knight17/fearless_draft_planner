@@ -180,16 +180,36 @@ export function TeamLinkCombobox({
                 <p className="break-words text-label-large text-on-surface">
                   {selectedTeam.name}
                 </p>
-                <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-label-small tabular-nums text-on-surface-variant">
-                  <span>
-                    {selectedTeam.gameCount}{' '}
-                    {selectedTeam.gameCount === 1 ? 'game' : 'games'}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    Last played {formatTendencyDate(selectedTeam.lastPlayedMs)}
-                  </span>
-                </p>
+                <div className="overflow-hidden">
+                  <p
+                    data-linked-team-meta=""
+                    className="-ml-3 flex flex-wrap items-baseline gap-y-0.5 text-label-small tabular-nums text-on-surface-variant"
+                  >
+                    <span className="inline-flex max-w-full items-baseline">
+                      <span
+                        aria-hidden="true"
+                        className="w-3 shrink-0 select-none text-center"
+                      >
+                        ·
+                      </span>
+                      <span>
+                        {selectedTeam.gameCount}{' '}
+                        {selectedTeam.gameCount === 1 ? 'game' : 'games'}
+                      </span>
+                    </span>
+                    <span className="inline-flex max-w-full items-baseline">
+                      <span
+                        aria-hidden="true"
+                        className="w-3 shrink-0 select-none text-center"
+                      >
+                        ·
+                      </span>
+                      <span>
+                        Last played {formatTendencyDate(selectedTeam.lastPlayedMs)}
+                      </span>
+                    </span>
+                  </p>
+                </div>
               </>
             ) : dataLoaded ? (
               <p className="text-body-small text-on-surface-variant">
