@@ -144,12 +144,22 @@ export function formatSeriesSheetSubtitle(series: ImportedSeries): string {
   return `${eventLabel} · ${stageLabel}`
 }
 
-export function formatLoadedFilesSummary(seriesCount: number): string {
-  return `3 CSV files loaded · ${seriesCount} series`
+export function formatLoadedFilesSummary(
+  seriesCount: number,
+  hasDraftActions: boolean = false,
+): string {
+  return hasDraftActions
+    ? `4 CSV files loaded · ${seriesCount} series`
+    : '3 CSV files loaded · bans not loaded'
 }
 
-export function formatLoadedFilesAnnouncement(seriesCount: number): string {
-  return `3 CSV files loaded. ${seriesCount} series.`
+export function formatLoadedFilesAnnouncement(
+  seriesCount: number,
+  hasDraftActions: boolean = false,
+): string {
+  return hasDraftActions
+    ? `4 CSV files loaded. ${seriesCount} series.`
+    : '3 CSV files loaded. Bans not loaded.'
 }
 
 export type GameRowHeaderMeta =

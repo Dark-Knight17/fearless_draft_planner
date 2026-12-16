@@ -16,6 +16,7 @@ import {
 
 export interface RealSeriesFileLoaderProps {
   foundTables: ReadonlySet<RequiredTableKind>
+  hasDraftActions?: boolean
   fileCount: number
   seriesCount: number
   isLoading: boolean
@@ -34,6 +35,7 @@ const TABLE_DESCRIPTIONS: Record<RequiredTableKind, string> = {
 
 export function RealSeriesFileLoader({
   foundTables,
+  hasDraftActions = false,
   fileCount,
   seriesCount,
   isLoading,
@@ -84,7 +86,7 @@ export function RealSeriesFileLoader({
       ? 'Loading hosted series data…'
       : 'Reading and parsing CSV files…'
     : showSummaryStrip
-      ? formatLoadedFilesAnnouncement(seriesCount)
+      ? formatLoadedFilesAnnouncement(seriesCount, hasDraftActions)
       : ''
 
   return (
@@ -117,7 +119,7 @@ export function RealSeriesFileLoader({
                 className="shrink-0 text-primary"
               />
               <span className="tabular-nums">
-                {formatLoadedFilesSummary(seriesCount)}
+                {formatLoadedFilesSummary(seriesCount, hasDraftActions)}
               </span>
             </div>
 

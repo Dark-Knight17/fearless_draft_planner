@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { ImportedSeries } from '../data/seriesImport'
 import { RealSeriesDetail } from './RealSeriesDetail'
+import { RealSeriesFileLoader } from './RealSeriesFileLoader'
 import {
   filterImportedSeries,
   formatForkError,
@@ -292,15 +293,56 @@ describe('formatSeriesSheetSubtitle', () => {
 })
 
 describe('formatLoadedFilesSummary and formatLoadedFilesAnnouncement', () => {
-  it('formats visible summary strip and live-region announcement with parsed series count', () => {
-    expect(formatLoadedFilesSummary(4)).toBe('3 CSV files loaded · 4 series')
-    expect(formatLoadedFilesAnnouncement(4)).toBe(
-      '3 CSV files loaded. 4 series.',
+  it('counts 4 CSV files with series count when draft actions are loaded, and 3 CSV files with bans not loaded otherwise', () => {
+    expect(formatLoadedFilesSummary(745, true)).toBe(
+      '4 CSV files loaded · 745 series',
     )
-    expect(formatLoadedFilesSummary(0)).toBe('3 CSV files loaded · 0 series')
-    expect(formatLoadedFilesAnnouncement(0)).toBe(
-      '3 CSV files loaded. 0 series.',
+    expect(formatLoadedFilesAnnouncement(745, true)).toBe(
+      '4 CSV files loaded. 745 series.',
     )
+    expect(formatLoadedFilesSummary(0, true)).toBe(
+      '4 CSV files loaded · 0 series',
+    )
+    expect(formatLoadedFilesSummary(745, false)).toBe(
+      '3 CSV files loaded · bans not loaded',
+    )
+    expect(formatLoadedFilesAnnouncement(745, false)).toBe(
+      '3 CSV files loaded. Bans not loaded.',
+    )
+    expect(formatLoadedFilesSummary(4)).toBe(
+      '3 CSV files loaded · bans not loaded',
+    )
+
+    const allRequired = new Set(['series', 'games', 'rosters'] as const)
+    const withBansHtml = renderToStaticMarkup(
+      createElement(RealSeriesFileLoader, {
+        foundTables: allRequired,
+        hasDraftActions: true,
+        fileCount: 4,
+        seriesCount: 745,
+        isLoading: false,
+        errorMessage: null,
+        onAddFiles: vi.fn(async () => undefined),
+        onClear: vi.fn(),
+      }),
+    )
+    expect(withBansHtml).toContain('4 CSV files loaded · 745 series')
+    expect(withBansHtml).toContain('4 CSV files loaded. 745 series.')
+
+    const withoutBansHtml = renderToStaticMarkup(
+      createElement(RealSeriesFileLoader, {
+        foundTables: allRequired,
+        hasDraftActions: false,
+        fileCount: 3,
+        seriesCount: 745,
+        isLoading: false,
+        errorMessage: null,
+        onAddFiles: vi.fn(async () => undefined),
+        onClear: vi.fn(),
+      }),
+    )
+    expect(withoutBansHtml).toContain('3 CSV files loaded · bans not loaded')
+    expect(withoutBansHtml).toContain('3 CSV files loaded. Bans not loaded.')
   })
 })
 

@@ -164,6 +164,7 @@ export function RealSeriesView({
     <div className="space-y-5">
       <RealSeriesFileLoader
         foundTables={foundTables}
+        hasDraftActions={hasDraftActions}
         fileCount={fileCount}
         seriesCount={importedSeries.length}
         isLoading={isLoading}
