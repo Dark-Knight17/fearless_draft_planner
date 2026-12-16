@@ -285,5 +285,9 @@ export function shouldLoadMoreSeries({
   return sentinelDistance <= threshold
 }
 
+export function formatForkPointOptionLabel(gameNumber: number): string {
+  return `After game ${gameNumber}`
+}
+
 
 

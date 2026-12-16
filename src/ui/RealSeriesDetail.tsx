@@ -11,7 +11,10 @@ import { WarningIcon } from './DraftIcons'
 import { Icon } from './Icon'
 import { SelectField } from './SelectField'
 import { TeamTendenciesPanel } from './TeamTendenciesPanel'
-import { getGameRowHeaderMeta } from './realSeries'
+import {
+  formatForkPointOptionLabel,
+  getGameRowHeaderMeta,
+} from './realSeries'
 import type { ScoutingFilterState } from './scoutingFilter'
 import type { CatalogLoadState } from './useChampionCatalog'
 
@@ -391,7 +394,7 @@ export function RealSeriesDetail({
           Fork into planner
         </h3>
 
-        <div className="grid min-w-0 grid-cols-1 gap-3 medium:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-1 gap-3 medium:grid-cols-[7.5rem_minmax(0,1fr)]">
           <div className="min-w-0">
             <SelectField
               label="Best of"
@@ -418,7 +421,7 @@ export function RealSeriesDetail({
                   ? [{ value: '', label: 'No forkable games' }]
                   : forkableGames.map((gameNumber) => ({
                       value: String(gameNumber),
-                      label: `Fork after game ${gameNumber}`,
+                      label: formatForkPointOptionLabel(gameNumber),
                     }))
               }
               className="min-w-0 w-full"

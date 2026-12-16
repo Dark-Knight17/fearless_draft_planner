@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
 import type { ImportedSeries } from '../data/seriesImport'
+import { RealSeriesDetail } from './RealSeriesDetail'
 import {
   filterImportedSeries,
   formatForkError,
+  formatForkPointOptionLabel,
   formatLoadedFilesAnnouncement,
   formatLoadedFilesSummary,
   formatSeriesCountLine,
@@ -524,6 +528,64 @@ describe('shouldLoadMoreSeries', () => {
         viewportHeight: 0,
       }),
     ).toBe(true)
+  })
+})
+
+describe('formatForkPointOptionLabel and RealSeriesDetail Fork point select', () => {
+  it('formats Fork point options as "After game N" and renders them in RealSeriesDetail without repeating "Fork"', () => {
+    expect(formatForkPointOptionLabel(1)).toBe('After game 1')
+    expect(formatForkPointOptionLabel(2)).toBe('After game 2')
+    expect(formatForkPointOptionLabel(4)).toBe('After game 4')
+
+    const bo3Series = makeSeries({
+      games: [
+        {
+          gameNumber: 1,
+          finished: true,
+          winnerTeamId: 'team-ew',
+          picksByTeamId: {
+            'team-ew': ['Aatrox', 'Lee Sin', 'Ahri', 'Jinx', 'Thresh'],
+            'team-ah': ['Gnar', 'Vi', 'Orianna', 'Ezreal', 'Rakan'],
+          },
+        },
+        {
+          gameNumber: 2,
+          finished: true,
+          winnerTeamId: 'team-ah',
+          picksByTeamId: {
+            'team-ew': ['Renekton', 'Viego', 'Syndra', 'Varus', 'Nautilus'],
+            'team-ah': ['Ornn', 'Sejuani', 'Viktor', 'Caitlyn', 'Braum'],
+          },
+        },
+        {
+          gameNumber: 3,
+          finished: true,
+          winnerTeamId: 'team-ew',
+          picksByTeamId: {
+            'team-ew': ['Rumble', 'Nocturne', 'Sylas', 'Xayah', 'Alistar'],
+            'team-ah': ['Jax', 'Xin Zhao', 'Azir', 'Aphelios', 'Leona'],
+          },
+        },
+      ],
+      validGameCount: 3,
+    })
+
+    const html = renderToStaticMarkup(
+      createElement(RealSeriesDetail, {
+        series: bo3Series,
+        allSeries: [bo3Series],
+        catalogState: { status: 'loading' },
+        championsById: new Map(),
+        resolver: null,
+        hasActiveSeries: false,
+        onForkSeries: vi.fn(() => ({ ok: true as const })),
+      }),
+    )
+
+    expect(html).toContain('Fork point')
+    expect(html).toContain('>After game 1</option>')
+    expect(html).toContain('>After game 2</option>')
+    expect(html).not.toContain('Fork after game')
   })
 })
 
