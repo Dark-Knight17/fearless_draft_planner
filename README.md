@@ -23,13 +23,52 @@ Fearless Draft Planner helps a League of Legends coach plan a best-of-3 or best-
 - **Phone-friendly pinned board:** the pinned draft board collapses into a compact strip on smaller viewports.
 - **Browser persistence:** the active series, in-progress draft, and both teams' role pools save locally in the browser.
 
+### Scouting from real data
+
+Scouting views show facts from loaded match data and leave every decision to the coach — the app never recommends picks, bans, priorities, or scores.
+
+- **Team tendencies:** shown on both the **Real series** and **Pools** tabs, with games, record and win rate, vs-team delta, presence, pick phase, last played date, and collapsible **Their bans** and **Banned against them** lists.
+- **Window, roster, and role filters:** filter by patch window (**Same patch**, **Last 3**, **All patches**), toggle **Current roster only** (games with at least 3 of the 5 starting players), and filter by role with available counts.
+- **Low sample flag:** teams with fewer than 20 games in the current window are tagged **Low sample**.
+- **Availability with lock sources:** available champions appear first; champions locked earlier in the series are grouped below with the game number and picking team.
+- **Picker stats and `Opp` tags on Pools:** when a team is linked to loaded data, the Pools champion picker shows role-scoped stats and the matrix marks champions the opponent picked in 3 or more games (`Opp X`).
+- **Team linking in a fresh series:** link either or both teams to the loaded dataset in series setup or series settings to bring tendencies, picker stats, and `Opp` tags into a new series.
+
 ## Real series import
 
 To use the **Real series** tab with hackathon match data, load your own local copy of the GRID CSV files (`series.csv`, `games.csv`, and `rosters.csv`) from your computer. The app parses the files directly in the browser, keeps them in memory only, and never uploads, persists, or bundles them. The licensed dataset is not included in this repository and must not be committed.
 
-To try the **Real series** tab and all scouting features without the GRID dataset, load the four invented CSV files in [`samples/`](samples/README.md) (`samples/series.csv`, `samples/games.csv`, `samples/rosters.csv`, and `samples/draft_actions.csv`). The pack is completely fictional (6 invented teams, 26 series across patches `14.8`–`14.11`, invented player IDs starting at `900001`, a Top/Mid flex pick, a mid-split roster change, a low-sample team, ban data including a skipped-ban game, a 5-game Bo5, a benched row, and an unfinished game) and uses Data Dragon champion names. Regenerate it deterministically with `node scripts/generateSamples.ts`.
+- **Optional draft actions table (`draft_actions.csv`):** built from the match event feeds with columns `series_id, game_id, sequence, team_id, action, champion`. It unlocks presence, pick phase, and both ban lists. The app works without it and displays **"Ban data not loaded"** where ban data would appear.
 
 The live demo can also load a hosted copy of the hackathon series data, with the organisers' permission, for judging only. It is not part of this repository.
+
+### Rebuilding hosted data files
+
+Both scripts refuse to write inside this repository — always point `<output folder>` to a directory outside the repo, and never commit the generated files.
+
+```bash
+node scripts/trimHostedData.ts <input meta folder> <output folder>
+node scripts/extractDraftActions.ts <input folder> <output folder>
+```
+
+1. **`trimHostedData.ts`** finds `series.csv` in `<input>/lol`, `../lol`, or `<input>` and `games.csv` / `rosters.csv` in `<input>` (or `lol`), keeps only `title == "lol"` rows and the columns the importer needs (including `player_id` in `rosters.csv` for role inference and the roster filter, never player names), and writes `series.csv`, `games.csv`, and `rosters.csv` to `<output folder>`.
+2. **`extractDraftActions.ts`** reads `games.csv` and `rosters.csv` from `<input>` or `<input>/meta` and `.jsonl` / `.jsonl.zst` event feeds from `<input>/lol` (or a sibling `lol` folder), then writes `draft_actions.csv` to `<output folder>`.
+   - The validator checks each game for 10 picks matching `rosters.csv`, 8–10 bans, and valid tournament turn order (turns 1–20). Games with skipped bans are kept with the skipped turn left empty (later turns are not renumbered); games that fail validation are left out. On the hackathon dataset, **1,739** games were checked and **1,731** passed.
+
+### Sample pack
+
+To try the **Real series** tab and every scouting feature without the GRID dataset, load the four invented CSV files in [`samples/`](samples/README.md) (`samples/series.csv`, `samples/games.csv`, `samples/rosters.csv`, and `samples/draft_actions.csv`). Every team, player ID (`900001`+), series, date, and result is fictional (not GRID data), using Riot Data Dragon champion names: 6 teams, 26 series across 4 numeric patches (`14.8`–`14.11`), a Top/Mid flex pick, a mid-split roster change, low-sample teams, ban data including a skipped-ban game, a 5-game Bo5, a benched inactive row, and an unfinished game. Regenerate the pack deterministically with:
+
+```bash
+node scripts/generateSamples.ts
+```
+
+## Limitations
+
+- **Forked games carry picks, not bans:** forking a real series copies its picks (and resulting Fearless locks) into the planner, not per-game bans.
+- **No side data:** blue and red side are not recorded in the imported tables.
+- **Inferred roles:** roles are inferred from each player's picks across the loaded dataset and fall back to the champion role map labelled `approx.` when a player has fewer than 5 games or no role reaches 60%.
+- **Hard Fearless only:** Soft Fearless rules are not implemented.
 
 ## How to run locally
 
@@ -38,7 +77,7 @@ The live demo can also load a hosted copy of the hackathon series data, with the
 ```bash
 npm install
 npm run dev      # Start the Vite dev server
-npm test         # Run the Vitest test suite
+npm test         # Run the Vitest test suite (483 tests across 66 files)
 npm run build    # Type-check with tsc -b and build for production
 npm run lint     # Lint with oxlint
 ```
