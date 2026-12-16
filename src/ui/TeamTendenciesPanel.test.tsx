@@ -264,15 +264,56 @@ describe('TeamTendenciesPanel', () => {
       expect(rowHtml.match(/<td\b/g) ?? []).toHaveLength(3)
     }
 
-    // Compact "Last: 4 Oct 2026" visible with sr-only "Last played 4 Oct 2026"
+    // Compact "Last: 4 Oct 2026" visible once with sr-only " played" so screen readers hear "Last played 4 Oct 2026" once
     expect(team1Html).toContain(
-      '<span aria-hidden="true">Last: 4 Oct 2026</span><span class="sr-only">Last played 4 Oct 2026</span>',
+      'Last<span aria-hidden="true">:</span><span class="sr-only"> played</span> 4 Oct 2026',
     )
     expect(team1Html).toContain(
-      '<span aria-hidden="true">Last: 12 Mar 2026</span><span class="sr-only">Last played 12 Mar 2026</span>',
+      'Last<span aria-hidden="true">:</span><span class="sr-only"> played</span> 12 Mar 2026',
     )
-    // Inline "In both pools" separated by " · " inside row details
-    expect(team1Html).toContain(' · In both pools')
+    // Wrapped details use clipped leading dots (overflow-hidden + -ml-3) so no wrapped line starts with a stray " · "
+    expect(team1Html).toContain('data-tendency-details-list=""')
+    expect(team1Html).toContain('-ml-3 flex flex-wrap')
+    expect(team1Html).toContain('>In both pools<')
+    expect(team1Html).not.toContain(' · In both pools')
+
+    // Accessible text of a rendered row reads "Last played ..." once with no "Last:" or stray leading dot
+    const firstRowMatch = team1Html.match(
+      /<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/,
+    )
+    expect(firstRowMatch).not.toBeNull()
+    const stripAriaHidden = (fragment: string) =>
+      fragment
+        .replace(/<img\b[^>]*>/g, '')
+        .replace(/<span\b[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/span>/g, '')
+        .replace(/<[^>]+>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+    const accessibleRowText = stripAriaHidden(firstRowMatch![0])
+    expect(accessibleRowText).toContain('Last played 4 Oct 2026')
+    expect(accessibleRowText.match(/Last played 4 Oct 2026/g) ?? []).toHaveLength(1)
+    expect(accessibleRowText).not.toContain('Last:')
+
+    const detailsMatch = firstRowMatch![0].match(
+      /<div[^>]*data-tendency-details=""[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/,
+    )
+    expect(detailsMatch).not.toBeNull()
+    const accessibleDetailsText = stripAriaHidden(detailsMatch![0])
+    expect(accessibleDetailsText).toBe('Last played 4 Oct 2026')
+    expect(accessibleDetailsText).not.toMatch(/^\s*·/)
+
+    const sharedRowMatch = team1Html
+      .match(/<tr[^>]*data-tendency-row=""[^>]*>[\s\S]*?<\/tr>/g)
+      ?.find((rowHtml) => rowHtml.includes('In both pools'))
+    expect(sharedRowMatch).toBeDefined()
+    const sharedDetailsMatch = sharedRowMatch!.match(
+      /<div[^>]*data-tendency-details=""[^>]*>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/,
+    )
+    expect(sharedDetailsMatch).not.toBeNull()
+    const accessibleSharedDetails = stripAriaHidden(sharedDetailsMatch![0])
+    expect(accessibleSharedDetails).toMatch(/^Last played .+ In both pools$/)
+    expect(accessibleSharedDetails).not.toContain('Last:')
+    expect(accessibleSharedDetails).not.toContain('·')
 
     // Info toggletip closed by default, notes hidden until opened
     expect(team1Html).toContain('aria-label="About Team tendencies"')
@@ -491,9 +532,11 @@ describe('TeamTendenciesPanel', () => {
     expect(htmlGame2).toContain('aria-label="Support 1 available"')
     expect(htmlGame2).toContain('>Support 1<')
 
-    // Compact details combine roles, Flex, and Last: date inline separated by " · "
+    // Compact details combine roles, Flex, and Last: date in clipped-dot flex items
+    expect(htmlGame2).toContain('>Top · Jungle (approx.)<')
+    expect(htmlGame2).toContain('>Flex<')
     expect(htmlGame2).toContain(
-      'Top · Jungle (approx.) · Flex · <span aria-hidden="true">Last: 1 Aug 2026</span><span class="sr-only">Last played 1 Aug 2026</span>',
+      'Last<span aria-hidden="true">:</span><span class="sr-only"> played</span> 1 Aug 2026',
     )
 
     // Role filter stays applied across team tabs
@@ -838,11 +881,11 @@ describe('TeamTendenciesPanel', () => {
 
     // Inferred roles omit "(inferred)"; fallback rows keep "(approx.)"
     expect(allOffHtml).not.toContain('(inferred)')
+    expect(allOffHtml).toContain('>Top · Mid<')
+    expect(allOffHtml).toContain('>Flex<')
+    expect(allOffHtml).toContain('>Top (approx.)<')
     expect(allOffHtml).toContain(
-      'Top · Mid · Flex · <span aria-hidden="true">Last: 1 Sept 2026</span><span class="sr-only">Last played 1 Sept 2026</span>',
-    )
-    expect(allOffHtml).toContain(
-      'Top (approx.) · <span aria-hidden="true">Last: 1 Sept 2026</span><span class="sr-only">Last played 1 Sept 2026</span>',
+      'Last<span aria-hidden="true">:</span><span class="sr-only"> played</span> 1 Sept 2026',
     )
 
     // Shared Current roster only filters both team1 and team2 when switching tabs

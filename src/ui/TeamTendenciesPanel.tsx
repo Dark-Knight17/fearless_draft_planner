@@ -193,8 +193,8 @@ function renderRowDetails(
     key: 'last',
     node: (
       <>
-        <span aria-hidden="true">Last: {lastPlayedLabel}</span>
-        <span className="sr-only">Last played {lastPlayedLabel}</span>
+        Last<span aria-hidden="true">:</span>
+        <span className="sr-only"> played</span> {lastPlayedLabel}
       </>
     ),
   })
@@ -211,12 +211,29 @@ function renderRowDetails(
     items.push({ key: 'phase', node: row.pickPhase })
   }
 
-  return items.map((item, index) => (
-    <Fragment key={item.key}>
-      {index > 0 && ' · '}
-      {item.node}
-    </Fragment>
-  ))
+  return (
+    <div className="overflow-hidden">
+      <div
+        data-tendency-details-list=""
+        className="-ml-3 flex flex-wrap items-baseline gap-y-0.5"
+      >
+        {items.map((item, index) => (
+          <Fragment key={item.key}>
+            {index > 0 && ' '}
+            <span className="inline-flex max-w-full items-baseline">
+              <span
+                aria-hidden="true"
+                className="w-3 shrink-0 select-none text-center"
+              >
+                ·
+              </span>
+              <span>{item.node}</span>
+            </span>
+          </Fragment>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 function getVsTeamDeltaColorClass(delta: VsTeamDelta): string {
