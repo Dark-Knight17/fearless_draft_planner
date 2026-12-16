@@ -10,7 +10,10 @@ export function formatPoolSheetTitle(
   return `${teamName} · ${role} · ${prio}`
 }
 
-export function formatPoolCountText(count: PoolCellCount): string {
+export function formatPoolCountText(count: PoolCellCount): string | null {
+  if (count.total <= 0) {
+    return null
+  }
   return `${count.left} of ${count.total} left`
 }
 
@@ -68,5 +71,8 @@ export function formatPoolCellAriaLabel(
   prio: PrioLevel,
   count: PoolCellCount,
 ): string {
-  return `${teamName}, ${role}, ${prio}, ${formatPoolCountText(count)}`
+  const countText = formatPoolCountText(count)
+  return countText === null
+    ? `${teamName}, ${role}, ${prio}`
+    : `${teamName}, ${role}, ${prio}, ${countText}`
 }

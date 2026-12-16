@@ -31,6 +31,7 @@ export function PoolCell({
   onRemoveChampion,
 }: PoolCellProps) {
   const presentation = getPoolCellPresentation()
+  const countText = formatPoolCountText(count)
   const cellAriaLabel = formatPoolCellAriaLabel(
     teamName,
     cell.role,
@@ -53,26 +54,28 @@ export function PoolCell({
       />
 
       <div className={presentation.contentClasses}>
-        <div
-          className={
-            visibleEntries.length > 0
-              ? 'flex items-center justify-between gap-2'
-              : 'flex items-center justify-end'
-          }
-        >
-          <span className={presentation.countClasses}>
-            {formatPoolCountText(count)}
-          </span>
-          {visibleEntries.length > 0 && (
-            <span
-              aria-hidden="true"
-              data-pool-cell-add-cue=""
-              className={presentation.addCueClasses}
-            >
-              <Icon name="add" size={18} />
-            </span>
-          )}
-        </div>
+        {(countText !== null || visibleEntries.length > 0) && (
+          <div
+            className={
+              visibleEntries.length > 0
+                ? 'flex items-center justify-between gap-2'
+                : 'flex items-center justify-end'
+            }
+          >
+            {countText !== null && (
+              <span className={presentation.countClasses}>{countText}</span>
+            )}
+            {visibleEntries.length > 0 && (
+              <span
+                aria-hidden="true"
+                data-pool-cell-add-cue=""
+                className={presentation.addCueClasses}
+              >
+                <Icon name="add" size={18} />
+              </span>
+            )}
+          </div>
+        )}
 
         {visibleEntries.length === 0 ? (
           <p className={presentation.emptyHintClasses}>

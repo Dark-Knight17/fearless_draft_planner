@@ -705,9 +705,11 @@ function PoolCellSheetContent({
                 >
                   {titleText}
                 </h2>
-                <p className="mt-0.5 text-label-medium tabular-nums text-on-surface-variant">
-                  {countText}
-                </p>
+                {countText !== null && (
+                  <p className="mt-0.5 text-label-medium tabular-nums text-on-surface-variant">
+                    {countText}
+                  </p>
+                )}
               </div>
             </div>
 

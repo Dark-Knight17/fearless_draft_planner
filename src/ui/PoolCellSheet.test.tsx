@@ -534,4 +534,40 @@ describe('PoolCellSheet scouting stats', () => {
     expect(notFoundHtml).toContain('Linked team not found in the loaded data')
     expect(notFoundHtml).not.toContain('data-picker-stat-row')
   })
+
+  it('hides "0 of 0 left" in the picker header when the cell is empty and shows the count once populated', () => {
+    const emptyHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={[]}
+        count={{ total: 0, left: 0 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set()}
+        lockGameMap={new Map()}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(emptyHtml).not.toContain('0 of 0 left')
+
+    const populatedHtml = renderToStaticMarkup(
+      <PoolCellSheet
+        cell={{ team: 'team1', role: 'Top', prio: 'High Prio' }}
+        teamNames={TEAM_NAMES}
+        championIds={['Aatrox', 'Gnar']}
+        count={{ total: 2, left: 1 }}
+        champions={CATALOG}
+        championsById={CHAMPIONS_BY_ID}
+        lockedIds={new Set(['Aatrox'])}
+        lockGameMap={new Map([['Aatrox', 1]])}
+        onClose={vi.fn()}
+        onAddChampion={vi.fn(() => true)}
+        onRemoveChampion={vi.fn()}
+      />,
+    )
+    expect(populatedHtml).toContain('1 of 2 left')
+  })
 })

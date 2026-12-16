@@ -21,9 +21,10 @@ describe('poolSheet pure helpers', () => {
     ).toBe('Glass Harbor · Support · Fearless Prio')
   })
 
-  it('formats remaining champion counts', () => {
+  it('formats remaining champion counts and returns null when empty', () => {
     expect(formatPoolCountText({ left: 2, total: 3 })).toBe('2 of 3 left')
-    expect(formatPoolCountText({ left: 0, total: 0 })).toBe('0 of 0 left')
+    expect(formatPoolCountText({ left: 0, total: 1 })).toBe('0 of 1 left')
+    expect(formatPoolCountText({ left: 0, total: 0 })).toBeNull()
   })
 
   it('targets title on coarse pointers and search on fine pointers', () => {
@@ -73,5 +74,12 @@ describe('poolSheet pure helpers', () => {
         total: 3,
       }),
     ).toBe('Cinder Hawks, Jungle, High Prio, 2 of 3 left')
+
+    expect(
+      formatPoolCellAriaLabel('Cinder Hawks', 'Jungle', 'High Prio', {
+        left: 0,
+        total: 0,
+      }),
+    ).toBe('Cinder Hawks, Jungle, High Prio')
   })
 })

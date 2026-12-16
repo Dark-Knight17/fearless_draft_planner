@@ -209,9 +209,14 @@ export function PoolRoleTabs({
                   </div>
                 </div>
 
-                <span className="shrink-0 text-label-medium tabular-nums text-on-surface-variant">
-                  {formatPoolCountText(count)}
-                </span>
+                {(() => {
+                  const countText = formatPoolCountText(count)
+                  return countText !== null ? (
+                    <span className="shrink-0 text-label-medium tabular-nums text-on-surface-variant">
+                      {countText}
+                    </span>
+                  ) : null
+                })()}
               </div>
 
               {visibleEntries.length === 0 ? (

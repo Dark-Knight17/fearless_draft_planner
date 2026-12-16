@@ -56,6 +56,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     expect(html).not.toContain('bg-error-container')
     expect(html).not.toContain('data-role-warning-dot')
     expect(html).not.toContain('no High Prio left')
+    expect(html).not.toContain('0 of 0 left')
   })
 
   it('shows red "No High Prio left" only when filled and all locked, and shows neither when one is available', () => {
@@ -112,6 +113,9 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     // 3 empty roles (Top, Bot, Support) -> 3 "Not set yet", 1 depleted (Jungle) -> 1 "No High Prio left", 1 available (Mid) -> neither
     expect(thead.match(/Not set yet/g) ?? []).toHaveLength(3)
     expect(thead.match(/No High Prio left/g) ?? []).toHaveLength(1)
+    expect(matrixHtml).not.toContain('0 of 0 left')
+    expect(matrixHtml).toContain('0 of 1 left')
+    expect(matrixHtml).toContain('1 of 2 left')
 
     // Mobile role tabs: only Jungle gets warning dot and accessible warning name
     const topTabHtml = renderToStaticMarkup(
@@ -134,6 +138,7 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     expect(topTabHtml).toContain('aria-label="Mid"')
     expect(topTabHtml).toContain('Not set yet')
     expect(topTabHtml).not.toContain('No High Prio left')
+    expect(topTabHtml).not.toContain('0 of 0 left')
 
     const jungleTabHtml = renderToStaticMarkup(
       <PoolRoleTabs
@@ -168,6 +173,8 @@ describe('PoolMatrix and PoolRoleTabs High Prio status', () => {
     )
     expect(midTabHtml).not.toContain('No High Prio left')
     expect(midTabHtml).not.toContain('Not set yet')
+    expect(midTabHtml).not.toContain('0 of 0 left')
+    expect(midTabHtml).toContain('1 of 2 left')
   })
 
   it('shows Opponent tags only when the other team is linked and picked a champion in >= 3 games, with an info toggletip explaining the rule', () => {
