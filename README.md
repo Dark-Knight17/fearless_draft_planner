@@ -3,7 +3,7 @@
 Fearless Draft Planner helps a League of Legends coach plan a best-of-3 or best-of-5 series under Fearless Draft rules: every champion picked in a game is locked for both teams for the rest of the series, so each game shrinks the available pool and changes draft priority.
 
 - **Live demo:** https://fearless-draft-planner.vercel.app
-- **Demo video:** (link coming)
+- **Demo video:** [Watch on YouTube](https://youtu.be/UhC87GFHVWM)
 
 ## Try it in 30 seconds
 
